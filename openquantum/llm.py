@@ -1,0 +1,158 @@
+"""OpenAI-compatible LLM client and deterministic mock client for dry-runs."""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Protocol
+
+from openquantum.config import LLMConfig
+
+
+@dataclass(frozen=True)
+class LLMResponse:
+    """Normalized response returned by an LLM client."""
+
+    content: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    model: str = ""
+
+
+class LLMClient(Protocol):
+    """Protocol implemented by live and mock LLM clients."""
+
+    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+        """Return a completion for the given system and user prompts."""
+        ...
+
+
+class OpenAICompatibleClient:
+    """Minimal stdlib client for `/v1/chat/completions` endpoints."""
+
+    def __init__(self, config: LLMConfig, max_retries: int = 2) -> None:
+        self.config = config
+        self.max_retries = max_retries
+
+    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+        if not self.config.api_key:
+            raise ValueError(
+                "Missing API key. Set OPENAI_API_KEY (or pass --api-key) before running live."
+            )
+
+        endpoint = f"{self.config.base_url.rstrip('/')}/chat/completions"
+        payload = {
+            "model": self.config.model,
+            "temperature": self.config.temperature,
+            "max_tokens": self.config.max_tokens,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        body = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.config.api_key}",
+        }
+
+        last_err: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                choices = raw.get("choices") or []
+                if not choices:
+                    raise RuntimeError(f"LLM endpoint returned no choices: {raw}")
+                message = choices[0].get("message") or {}
+                content = str(message.get("content") or "")
+                usage = raw.get("usage") or {}
+                return LLMResponse(
+                    content=content,
+                    prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                    completion_tokens=int(usage.get("completion_tokens") or 0),
+                    model=str(raw.get("model") or self.config.model),
+                )
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")
+                last_err = RuntimeError(
+                    f"HTTP {exc.code} from {endpoint}: {err_body[:500]}"
+                )
+                if exc.code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise last_err from exc
+            except urllib.error.URLError as exc:
+                last_err = RuntimeError(f"Connection error calling {endpoint}: {exc.reason}")
+                if attempt < self.max_retries:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise last_err from exc
+
+        assert last_err is not None
+        raise last_err
+
+
+class MockLLMClient:
+    """Deterministic 3-step mock client for `--dry-run` and unit testing."""
+
+    def __init__(self, cost_def_short: str = "arcsinK25ConstCost") -> None:
+        self.cost_def_short = cost_def_short
+        self.calls = 0
+
+    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+        del system_prompt, user_prompt
+        self.calls += 1
+
+        if self.calls == 1:
+            # Deliberately emit a broken candidate to exercise the repair loop.
+            lean = (
+                "namespace QuantumComputation.Specs\n"
+                "def arcsinAncillas (p : ArcsinPrec) : ℕ := 64\n"
+                f"def {self.cost_def_short} : ℕ := 500000\n"
+                "def brokenStep : ℕ := TYPE_ERROR_MARKER\n"
+                "end QuantumComputation.Specs\n"
+            )
+            return LLMResponse(
+                content=f"Initial attempt:\n```lean\n{lean}```\n",
+                prompt_tokens=120,
+                completion_tokens=60,
+                model="mock-llm",
+            )
+
+        if self.calls == 2:
+            lean = (
+                "namespace QuantumComputation.Specs\n"
+                "def arcsinAncillas (p : ArcsinPrec) : ℕ := 60\n"
+                "def arcsinProgram := ()\n"
+                f"def {self.cost_def_short} : ℕ := 500000\n"
+                "theorem arcsin_correctness : True := trivial\n"
+                "theorem arcsin_k25_const_cost : True := trivial\n"
+                "end QuantumComputation.Specs\n"
+            )
+            return LLMResponse(
+                content=f"Repaired proof:\n```lean\n{lean}```\n",
+                prompt_tokens=180,
+                completion_tokens=90,
+                model="mock-llm",
+            )
+
+        lean = (
+            "namespace QuantumComputation.Specs\n"
+            "def arcsinAncillas (p : ArcsinPrec) : ℕ := 48\n"
+            "def arcsinProgram := ()\n"
+            f"def {self.cost_def_short} : ℕ := 350000\n"
+            "theorem arcsin_correctness : True := trivial\n"
+            "theorem arcsin_k25_const_cost : True := trivial\n"
+            "end QuantumComputation.Specs\n"
+        )
+        return LLMResponse(
+            content=f"Optimized circuit:\n```lean\n{lean}```\n",
+            prompt_tokens=200,
+            completion_tokens=95,
+            model="mock-llm",
+        )

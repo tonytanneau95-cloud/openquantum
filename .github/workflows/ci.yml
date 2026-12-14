@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Verify CLI inspect
+        run: python3 -m openquantum inspect --challenge examples/arcsin_k25.json
+
+      - name: Verify CLI dry-run loop
+        run: python3 -m openquantum run --challenge examples/arcsin_k25.json --dry-run --max-iters 3 --runs-dir /tmp/oq_ci_runs
