@@ -14,7 +14,22 @@
 | **DeepMind Heavy Science Benchmarks** | **On-Demand High-RAM VM** (32+ vCPU, **256 GB RAM**) | ~1.5–2.5 $/hr | `P450`, `Photochemistry`, `StoppingPower` (~230 GB peak comparator RAM) |
 | **RLVR / GRPO Fine-Tuning** | **GPU Pod** (RunPod / Vast.ai: 1× A100 80 GB or H100) | ~1.2–2.5 $/hr | Fine-tuning 7B–32B open-weight models on `openquantum export-dataset` JSONL |
 
-### Quick Cloud Pod Bootstrap (Ubuntu 22.04 / 24.04)
+### Quick Cloud Pod / RunPod 1-Click Bootstrap (Ubuntu 22.04 / 24.04)
+
+Run [scripts/runpod_bootstrap.sh](../scripts/runpod_bootstrap.sh) directly on a fresh pod:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/tonytanneau95-cloud/openquantum/main/scripts/runpod_bootstrap.sh | bash
+```
+
+To also auto-start a local open-weight **vLLM** server on a GPU pod (zero per-token API fees):
+
+```bash
+USE_LOCAL_VLLM=1 VLLM_MODEL=Qwen/Qwen2.5-Coder-32B-Instruct \
+  curl -sSL https://raw.githubusercontent.com/tonytanneau95-cloud/openquantum/main/scripts/runpod_bootstrap.sh | bash
+```
+
+Or run manually step-by-step:
 
 ```bash
 git clone https://github.com/tonytanneau95-cloud/openquantum.git

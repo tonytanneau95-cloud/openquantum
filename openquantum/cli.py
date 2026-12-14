@@ -11,11 +11,13 @@ from pathlib import Path
 from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
 from openquantum.config import ChallengeConfig, LLMConfig, RunConfig
+from openquantum.dashboard import serve_dashboard
 from openquantum.dataset import export_rlvr_dataset
 from openquantum.lean_verifier import LeanVerifier, MockLeanVerifier, Verifier
 from openquantum.leaderboard import update_leaderboard_from_runs
 from openquantum.llm import LLMClient, MockLLMClient, OpenAICompatibleClient
 from openquantum.loop import DiscoveryLoop
+from openquantum.qasm_export import export_lean_to_qasm
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -201,6 +203,40 @@ def _cmd_leaderboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_export_qasm(args: argparse.Namespace) -> int:
+    lean_path = Path(args.lean)
+    lean_code = lean_path.read_text(encoding="utf-8")
+    report = export_lean_to_qasm(
+        lean_code,
+        num_qubits=args.qubits,
+        source_name=lean_path.name,
+    )
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(report.qasm_source, encoding="utf-8")
+        print(
+            f"Exported OpenQASM 3.0 ({report.num_qubits} qubits, "
+            f"T={report.t_count}, Clifford={report.clifford_count}, "
+            f"Measure={report.measure_count}) -> {out_path}"
+        )
+    else:
+        print(report.qasm_source, end="")
+    return 0
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    leaderboard_path = Path(args.leaderboard) if args.leaderboard else None
+    serve_dashboard(
+        Path(args.runs_dir),
+        host=args.host,
+        port=args.port,
+        leaderboard_json=leaderboard_path,
+        open_browser=args.open,
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="openquantum",
@@ -284,6 +320,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output Markdown leaderboard path.",
     )
     p_board.set_defaults(func=_cmd_leaderboard)
+
+    p_qasm = sub.add_parser(
+        "export-qasm",
+        help="Export a Lean 4 quantum circuit file to OpenQASM 3.0.",
+    )
+    p_qasm.add_argument("--lean", required=True, help="Path to Lean 4 source file.")
+    p_qasm.add_argument("--out", default=None, help="Output .qasm path (defaults to stdout).")
+    p_qasm.add_argument("--qubits", type=int, default=None, help="Override qubit register size.")
+    p_qasm.set_defaults(func=_cmd_export_qasm)
+
+    p_serve = sub.add_parser(
+        "serve",
+        help="Launch the live local web dashboard for runs, LemmaWiki, and OpenQASM 3.",
+    )
+    p_serve.add_argument("--runs-dir", default="runs", help="Directory containing run folders.")
+    p_serve.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
+    p_serve.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765).")
+    p_serve.add_argument(
+        "--leaderboard",
+        default="leaderboard/results.json",
+        help="Optional leaderboard JSON path.",
+    )
+    p_serve.add_argument("--open", action="store_true", help="Open dashboard in browser.")
+    p_serve.set_defaults(func=_cmd_serve)
 
     return parser
 

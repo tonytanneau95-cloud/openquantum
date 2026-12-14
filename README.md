@@ -71,6 +71,8 @@ python3 -m openquantum run \
 
 python3 -m openquantum export-dataset --runs-dir runs --out runs/rlvr.jsonl
 python3 -m openquantum leaderboard --runs-dir runs
+python3 -m openquantum export-qasm --lean runs/<run_id>/best.lean --out circuit.qasm
+python3 -m openquantum serve --runs-dir runs --open
 ```
 
 ---
@@ -97,15 +99,18 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - `openquantum status --run-dir <runs/...>` — Print summary stats, best cost, and token usage.
 - `openquantum export-dataset --runs-dir <dir> --out <file.jsonl>` — Export RLVR-ready training trajectories.
 - `openquantum leaderboard --runs-dir <dir>` — Update [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
+- `openquantum export-qasm --lean <file.lean> [--out <file.qasm>]` — Export a verified Lean 4 circuit to OpenQASM 3.0.
+- `openquantum serve --runs-dir runs [--port 8765]` — Launch the live web dashboard (cost curve, traces, Lemma Wiki, OpenQASM 3 preview).
 
 ---
 
-## Implemented Stages (1–4)
+## Implemented Stages (1–5)
 
 - **Stage 1 — Verified Repair Loop:** Zero-dependency Python harness connecting any OpenAI-compatible LLM to `lake build` / `lake comparator` with safe file restoration.
 - **Stage 2 — Evolutionary Multi-Agent + Lemma Wiki:** Critic/Architect/Prover team, population archive (`top_entries`), and automatic Lean declaration extraction (`openquantum/wiki.py`).
 - **Stage 3 — Accessible Mini-Challenges:** Fast Lean 4 specs for `MiniSBox4` (crypto) and `FixedPointReLU8` (Quantum AI).
 - **Stage 4 — RLVR Dataset, Leaderboard & Cloud Pods:** JSONL reward trajectory export (`export-dataset`), automated PR CI ([verify-submission.yml](.github/workflows/verify-submission.yml)), [LEADERBOARD.md](leaderboard/LEADERBOARD.md), and [CLOUD_PODS.md](docs/CLOUD_PODS.md).
+- **Stage 5 — Hardware Export, Live Dashboard & RunPod 1-Click:** Lean 4 → OpenQASM 3.0 exporter (`export-qasm`), zero-dependency live dashboard (`openquantum serve`), and [scripts/runpod_bootstrap.sh](scripts/runpod_bootstrap.sh).
 
 ---
 
