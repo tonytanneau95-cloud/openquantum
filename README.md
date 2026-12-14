@@ -32,6 +32,20 @@ An open-source evolutionary **AI discovery & formal-verification harness** built
 
 ---
 
+## Ultra-Short Commands (Codespaces / Pods)
+
+Avoid long wrapped commands — configure `.env` once (`.env` is loaded automatically) and run:
+
+```bash
+openquantum demo                # Instant offline 4-iter multi-agent demo (no API key needed)
+openquantum ui                  # Open live dashboard on port 8765 (0.0.0.0)
+openquantum install-challenges  # Install MiniSBox4 & FixedPointReLU8 into vendor/
+openquantum go                  # Run live multi-agent discovery on MiniSBox4 (reads .env)
+openquantum go --target relu8   # Or target relu8 / grover / arcsin
+```
+
+---
+
 ## Quickstart: GitHub Codespaces or Cloud Pod
 
 Because `formal-quantum-computation` depends on Mathlib4 + Physlib (~5–8 GB cache, 8–16 GB RAM recommended for `lake build`), GitHub Codespaces (free 16 GB RAM) or a Cloud Pod is the fastest setup. See [docs/CLOUD_PODS.md](docs/CLOUD_PODS.md) for sizing and GPU RL training pods.

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
-from openquantum.config import ChallengeConfig, LLMConfig, RunConfig
+from openquantum.config import ChallengeConfig, LLMConfig, RunConfig, load_dotenv
 from openquantum.dashboard import serve_dashboard
 from openquantum.dataset import export_rlvr_dataset
 from openquantum.lean_verifier import LeanVerifier, MockLeanVerifier, Verifier
@@ -237,6 +237,107 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_demo(args: argparse.Namespace) -> int:
+    challenge_path = Path("challenges/crypto/MiniSBox4ConstCost.json")
+    challenge = ChallengeConfig.from_json(challenge_path)
+    runs_dir = Path(args.runs_dir)
+    run_cfg = RunConfig(
+        fqc_dir=Path("vendor/formal-quantum-computation"),
+        challenge_path=challenge_path,
+        runs_dir=runs_dir,
+        max_iters=args.iters,
+        dry_run=True,
+    )
+    client = MockLLMClient(cost_def_short="sbox4ConstCost")
+    summary = DiscoveryLoop(
+        challenge=challenge,
+        run_config=run_cfg,
+        llm_client=client,
+        verifier=MockLeanVerifier(),
+        agent_team=AgentTeam.from_single_client(client),
+        enable_multi_agent=True,
+    ).run()
+    out_jsonl = runs_dir / "rlvr.jsonl"
+    export_rlvr_dataset(runs_dir, out_jsonl)
+    print("\nDemo complete!")
+    print(f"  Best cost    : {summary.best_cost}")
+    print(f"  RLVR dataset : {out_jsonl}")
+    print("  Next         : run `openquantum ui` to open the live dashboard.")
+    return 0
+
+
+_GO_TARGETS: dict[str, tuple[str, Path]] = {
+    "sbox4": (
+        "QuantumComputationSpecs/ChallengeJsons/Primitives/MiniSBox4ConstCost.json",
+        Path("challenges/crypto/MiniSBox4ConstCost.json"),
+    ),
+    "relu8": (
+        "QuantumComputationSpecs/ChallengeJsons/Primitives/FixedPointReLU8ConstCost.json",
+        Path("challenges/quantum_ai/FixedPointReLU8ConstCost.json"),
+    ),
+    "grover": (
+        "QuantumComputationSpecs/ChallengeJsons/Algorithms/GroverFindAnyRelCost.json",
+        Path("examples/arcsin_k25.json"),
+    ),
+    "arcsin": (
+        "QuantumComputationSpecs/ChallengeJsons/Primitives/ArcsinK25ConstCost.json",
+        Path("examples/arcsin_k25.json"),
+    ),
+}
+
+
+def _cmd_go(args: argparse.Namespace) -> int:
+    load_dotenv()
+    llm_cfg = LLMConfig.from_env(api_key=args.api_key)
+    if not llm_cfg.api_key:
+        print(
+            "Missing API key. Create `.env` from `.env.example` and set:\n"
+            "  OPENAI_BASE_URL=...\n"
+            "  OPENAI_API_KEY=...\n"
+            "  OPENQUANTUM_MODEL=...\n"
+            "Or run `openquantum demo` to test offline without an API key."
+        )
+        return 1
+
+    fqc_dir = Path(os.environ.get("OPENQUANTUM_FQC_DIR", "vendor/formal-quantum-computation"))
+    if fqc_dir.exists() and Path("challenges").is_dir():
+        install_challenges(Path("challenges"), fqc_dir)
+
+    rel_in_fqc, fallback_path = _GO_TARGETS[args.target]
+    candidate_path = fqc_dir / rel_in_fqc
+    challenge_path = candidate_path if candidate_path.exists() else fallback_path
+
+    run_args = argparse.Namespace(
+        challenge=str(challenge_path),
+        fqc_dir=str(fqc_dir),
+        model=args.model,
+        base_url=args.base_url,
+        api_key=args.api_key,
+        max_iters=args.iters,
+        runs_dir=args.runs_dir,
+        use_comparator=args.comparator,
+        build_timeout=300,
+        cost_def=None,
+        multi_agent=True,
+        architect_model=None,
+        critic_model=None,
+        wiki_path=None,
+        dry_run=False,
+    )
+    return _cmd_run(run_args)
+
+
+def _cmd_ui(args: argparse.Namespace) -> int:
+    serve_dashboard(
+        Path(args.runs_dir),
+        host="0.0.0.0",
+        port=args.port,
+        leaderboard_json=Path("leaderboard/results.json"),
+        open_browser=False,
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="openquantum",
@@ -291,7 +392,11 @@ def build_parser() -> argparse.ArgumentParser:
         "install-challenges",
         help="Install openquantum mini-challenges into a formal-quantum-computation checkout.",
     )
-    p_install.add_argument("--fqc-dir", required=True, help="Path to formal-quantum-computation checkout.")
+    p_install.add_argument(
+        "--fqc-dir",
+        default="vendor/formal-quantum-computation",
+        help="Path to formal-quantum-computation checkout (default: vendor/formal-quantum-computation).",
+    )
     p_install.add_argument("--challenges-dir", default="challenges", help="Source challenges directory.")
     p_install.set_defaults(func=_cmd_install_challenges)
 
@@ -344,6 +449,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_serve.add_argument("--open", action="store_true", help="Open dashboard in browser.")
     p_serve.set_defaults(func=_cmd_serve)
+
+    p_demo = sub.add_parser(
+        "demo",
+        help="Run an instant offline multi-agent demo (no API key or Lean required).",
+    )
+    p_demo.add_argument("--iters", type=int, default=4, help="Demo iterations (default: 4).")
+    p_demo.add_argument("--runs-dir", default="runs", help="Directory for run artifacts.")
+    p_demo.set_defaults(func=_cmd_demo)
+
+    p_go = sub.add_parser(
+        "go",
+        help="Short launcher: installs challenges, loads .env, and runs multi-agent discovery.",
+    )
+    p_go.add_argument(
+        "--target",
+        choices=sorted(_GO_TARGETS.keys()),
+        default="sbox4",
+        help="Challenge shortcut (default: sbox4).",
+    )
+    p_go.add_argument("--iters", type=int, default=6, help="Maximum iterations (default: 6).")
+    p_go.add_argument("--runs-dir", default="runs", help="Directory for run artifacts.")
+    p_go.add_argument("--model", default=None, help="Override model from .env.")
+    p_go.add_argument("--base-url", default=None, help="Override base URL from .env.")
+    p_go.add_argument("--api-key", default=None, help="Override API key from .env.")
+    p_go.add_argument("--comparator", action="store_true", help="Also run lake comparator.")
+    p_go.set_defaults(func=_cmd_go)
+
+    p_ui = sub.add_parser(
+        "ui",
+        help="Shortcut for `serve --host 0.0.0.0` (Codespaces / Pod ready).",
+    )
+    p_ui.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765).")
+    p_ui.add_argument("--runs-dir", default="runs", help="Directory containing run folders.")
+    p_ui.set_defaults(func=_cmd_ui)
 
     return parser
 

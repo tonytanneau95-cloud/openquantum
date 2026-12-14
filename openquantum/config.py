@@ -8,6 +8,27 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+def load_dotenv(path: Path = Path(".env")) -> None:
+    """Load simple KEY=VALUE pairs from a .env file without overriding existing env vars."""
+    env_path = Path(path)
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if not key:
+            continue
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+            val = val[1:-1]
+        os.environ.setdefault(key, val)
+
+
 @dataclass(frozen=True)
 class ChallengeConfig:
     """Parsed Comparator ChallengeJson specification."""
@@ -89,7 +110,8 @@ class LLMConfig:
         max_tokens: int = 4096,
         timeout_s: int = 120,
     ) -> LLMConfig:
-        """Build an LLMConfig resolving defaults from environment variables."""
+        """Build an LLMConfig resolving defaults from environment variables and `.env`."""
+        load_dotenv()
         resolved_url = (
             base_url
             or os.environ.get("OPENAI_BASE_URL")
