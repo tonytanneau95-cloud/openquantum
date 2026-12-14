@@ -26,8 +26,9 @@ Formal benchmark for reversible lookup-addition of the PRESENT 4-bit cryptograph
 `S = [12, 5, 6, 11, 9, 0, 10, 13, 3, 14, 15, 8, 4, 7, 1, 2]`:
 `|x⟩|b⟩|0⟩^⊗m ↦ |x⟩|(b + S(x)) mod 16⟩|0⟩^⊗m`.
 
-The resource metric is spacetime (`T count * total_qubits`) over Clifford + `T` with measurements,
-where `total_qubits = 8 + sbox4Ancillas` and primitive `TOFF` gates are forbidden (`count TOFF = 0`).
+The resource metric is spacetime (`T count * total_qubits`) over Clifford + `T` with
+measurements, where `total_qubits = 2 * 4 + sbox4Ancillas` and primitive `TOFF` gates are
+forbidden (`count TOFF = 0`).
 -/
 
 @[expose] public section
@@ -36,8 +37,8 @@ namespace QuantumComputation.Specs
 
 open Operator
 
-/-- PRESENT 4-bit S-box substitution table on `Fin 16`. -/
-def presentSBox4Table (x : Fin 16) : Fin 16 :=
+/-- PRESENT 4-bit S-box substitution table on `Fin (2 ^ 4)`. -/
+def presentSBox4Table (x : Fin (2 ^ 4)) : Fin (2 ^ 4) :=
   match x.val with
   | 0  => 12 | 1  => 5  | 2  => 6  | 3  => 11
   | 4  => 9  | 5  => 0  | 6  => 10 | 7  => 13
@@ -45,7 +46,7 @@ def presentSBox4Table (x : Fin 16) : Fin 16 :=
   | 12 => 4  | 13 => 7  | 14 => 1  | _  => 2
 
 /-- Ideal 8-qubit unitary `|x⟩|b⟩ ↦ |x⟩|(b + S(x)) mod 16⟩`. -/
-noncomputable abbrev sbox4Unitary : Unitary (2 ^ 8) :=
+noncomputable abbrev sbox4Unitary : Unitary (2 ^ (2 * 4)) :=
   permutationUnitary (equalTableAddPerm presentSBox4Table)
 
 inductive MiniSBox4.Var where | v deriving DecidableEq, Inhabited
@@ -55,28 +56,29 @@ def sbox4Ancillas : ℕ := sorry
 
 /-- Reversible Clifford + `T` + measurement circuit for `MiniSBox4`. -/
 def sbox4Program {n : ℕ}
-    (rData : QRegister 8 n)
+    (rData : QRegister (2 * 4) n)
     (rAnc : QRegister sbox4Ancillas n) : DynamicCircuit MiniSBox4.Var n :=
   sorry
 
 /-- Exact clean-subroutine correctness theorem for `sbox4Program`. -/
 theorem sbox4_correctness :
     ∀ {n : ℕ}
-      (rData : QRegister 8 n)
+      (rData : QRegister (2 * 4) n)
       (rAnc : QRegister sbox4Ancillas n)
       (hdisj : rData.DisjointWires rAnc),
       RealizesCleanSubroutine rData rAnc hdisj sbox4Unitary
         (sbox4Program rData rAnc).compile := by sorry
 
-/-- Claimed spacetime cost bound `T_count * (8 + sbox4Ancillas)` for `sbox4Program`. -/
+/-- Claimed spacetime cost bound `T_count * (2 * 4 + sbox4Ancillas)` for `sbox4Program`. -/
 def sbox4ConstCost : ℕ := sorry
 
 theorem sbox4_const_cost :
     ∀ {n : ℕ}
-      (rData : QRegister 8 n)
+      (rData : QRegister (2 * 4) n)
       (rAnc : QRegister sbox4Ancillas n),
       (sbox4Program rData rAnc).count PrimitiveGate.TOFF = 0 ∧
-        (sbox4Program rData rAnc).count PrimitiveGate.T * (8 + sbox4Ancillas) ≤ sbox4ConstCost := by
+        (sbox4Program rData rAnc).count PrimitiveGate.T * (2 * 4 + sbox4Ancillas) ≤
+          sbox4ConstCost := by
   sorry
 
 end QuantumComputation.Specs
