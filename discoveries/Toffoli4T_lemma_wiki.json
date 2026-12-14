@@ -1,0 +1,33 @@
+{
+  "lemmas": [
+    {
+      "name": "toffoli4TConstCost",
+      "kind": "def",
+      "signature": "def toffoli4TConstCost : ℕ",
+      "source_iter": 2,
+      "cost": 16
+    },
+    {
+      "name": "toffoli4TProgram",
+      "kind": "def",
+      "signature": "def toffoli4TProgram {n : ℕ}",
+      "source_iter": 2,
+      "cost": 16
+    },
+    {
+      "name": "toffoli4T_const_cost",
+      "kind": "theorem",
+      "signature": "theorem toffoli4T_const_cost {n : ℕ}",
+      "source_iter": 2,
+      "cost": 16
+    },
+    {
+      "name": "toffoli4T_correctness",
+      "kind": "theorem",
+      "signature": "theorem toffoli4T_correctness {n : ℕ}",
+      "source_iter": 2,
+      "cost": 16
+    }
+  ],
+  "notes": []
+}
