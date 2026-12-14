@@ -77,9 +77,10 @@ lake exe cache get
 popd >/dev/null
 
 echo "=== [5/5] Installing openquantum & mini-challenges ==="
-if "$PY" -m pip --version >/dev/null 2>&1; then
+if "$PY" -c "import setuptools" 2>/dev/null && "$PY" -m pip --version >/dev/null 2>&1; then
   "$PY" -m pip install --no-build-isolation --no-deps -e . 2>/dev/null \
-    || "$PY" -m pip install --break-system-packages --no-build-isolation --no-deps -e .
+    || "$PY" -m pip install --break-system-packages --no-build-isolation --no-deps -e . 2>/dev/null \
+    || true
 fi
 
 # Always install a clean /usr/local/bin/openquantum wrapper bound to Python >= 3.10.
