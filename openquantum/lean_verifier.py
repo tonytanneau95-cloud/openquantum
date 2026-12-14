@@ -125,10 +125,12 @@ def find_forbidden_tokens(code: str) -> list[str]:
 
 
 _DIAG_HEADER_RE = re.compile(r"^(.+?):(\d+):(\d+):\s*(error|warning|info):\s*(.*)$")
+_DIAG_PREFIXED_RE = re.compile(r"^(error|warning|info):\s*(.+?):(\d+):(\d+):\s*(.*)$")
+_DIAG_STOP_PREFIXES = ("trace:", "✔", "✖", "Some required targets", "error: build failed")
 
 
 def parse_lean_diagnostics(output: str) -> list[LeanDiagnostic]:
-    """Parse Lean 4 compiler diagnostics, including indented continuation lines."""
+    """Parse Lean 4 compiler diagnostics (both `file:line:col: sev:` and `sev: file:line:col:` formats)."""
     diagnostics: list[LeanDiagnostic] = []
     current: dict[str, object] | None = None
 
@@ -147,6 +149,18 @@ def parse_lean_diagnostics(output: str) -> list[LeanDiagnostic]:
             current = None
 
     for raw_line in output.splitlines():
+        prefixed = _DIAG_PREFIXED_RE.match(raw_line)
+        if prefixed:
+            flush()
+            current = {
+                "file": prefixed.group(2),
+                "line": int(prefixed.group(3)),
+                "col": int(prefixed.group(4)),
+                "severity": prefixed.group(1),
+                "lines": [prefixed.group(5)],
+            }
+            continue
+
         match = _DIAG_HEADER_RE.match(raw_line)
         if match:
             flush()
@@ -157,12 +171,16 @@ def parse_lean_diagnostics(output: str) -> list[LeanDiagnostic]:
                 "severity": match.group(4),
                 "lines": [match.group(5)],
             }
-        elif current is not None and (raw_line.startswith(" ") or raw_line.startswith("\t")):
-            lines = current["lines"]
-            assert isinstance(lines, list)
-            lines.append(raw_line.rstrip())
-        else:
-            flush()
+            continue
+
+        if current is not None:
+            stripped_line = raw_line.strip()
+            if not stripped_line or any(stripped_line.startswith(p) for p in _DIAG_STOP_PREFIXES):
+                flush()
+            else:
+                lines = current["lines"]
+                assert isinstance(lines, list)
+                lines.append(raw_line.rstrip())
 
     flush()
     return diagnostics

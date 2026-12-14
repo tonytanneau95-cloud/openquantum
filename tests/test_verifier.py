@@ -50,6 +50,27 @@ class TestVerifierHelpers(unittest.TestCase):
         self.assertIn("got Bool", diags[0].message)
         self.assertEqual(diags[1].severity, "warning")
 
+    def test_parse_lean435_prefixed_diagnostics(self) -> None:
+        raw = (
+            "trace: .> LEAN_PATH=/tmp/lean\n"
+            "error: QuantumComputationSpecs/Primitives/Toffoli4T.lean:75:54: Application type mismatch: The argument\n"
+            "  h₁₂\n"
+            "has type\n"
+            "  c₁ ≠ c₂\n"
+            "but is expected to have type\n"
+            "  Wire n\n"
+            "Some required targets logged failures:\n"
+            "error: build failed\n"
+        )
+        diags = parse_lean_diagnostics(raw)
+        self.assertEqual(len(diags), 1)
+        self.assertEqual(diags[0].file, "QuantumComputationSpecs/Primitives/Toffoli4T.lean")
+        self.assertEqual(diags[0].line, 75)
+        self.assertEqual(diags[0].col, 54)
+        self.assertEqual(diags[0].severity, "error")
+        self.assertIn("but is expected to have type", diags[0].message)
+        self.assertIn("Wire n", diags[0].message)
+
     def test_extract_nat_constant(self) -> None:
         code = """
         -- def arcsinK25ConstCost : ℕ := 999999

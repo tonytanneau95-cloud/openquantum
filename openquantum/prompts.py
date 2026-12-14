@@ -20,11 +20,12 @@ Key `QuantumComputation` Lean 4 APIs available when imported:
 - `Circuit n` gates: `Circuit.H`, `Circuit.X`, `Circuit.S`, `Circuit.T`, `Circuit.CNOT`, composed with `;;ᶜ`
 - `QuantumComputation.Circuits.Toffoli` gadgets:
   - `DynamicCircuit.andCompute c₁ c₂ anc h₁a h₂a` (`4` T gates, `0` TOFF)
-  - `DynamicCircuit.andUncompute v c₁ c₂ anc h₁₂` (`0` T gates, `0` TOFF)
-  - `DynamicCircuit.jonesToffoli v c₁ c₂ target anc h₁₂ h₁a h₂a hta`
+  - `DynamicCircuit.andUncompute (v : Var) c₁ c₂ anc h₁₂` (`0` T gates, `0` TOFF)
+  - `DynamicCircuit.jonesToffoli (v : Var) (c₁ c₂ target anc : Wire n) h₁₂ h₁a h₂a hta` (pass classical variable first, e.g. `Toffoli4T.Var.v`)
   - `DynamicCircuit.realizesCleanSubroutine_jonesToffoli` proves `RealizesCleanSubroutine` for `jonesToffoli`
 - `QuantumComputation.Circuits.ResourceCounting` lemmas:
-  - `DynamicCircuit.count_jonesToffoli_t`, `DynamicCircuit.count_jonesToffoli_toff`
+  - `DynamicCircuit.count_jonesToffoli_t (v : Var) c₁ c₂ target anc h₁₂ h₁a h₂a hta` (equals `4`)
+  - `DynamicCircuit.count_jonesToffoli_toff (v : Var) c₁ c₂ target anc h₁₂ h₁a h₂a hta` (equals `0`)
   - `DynamicCircuit.count_andCompute_t`, `DynamicCircuit.count_andCompute_toff`
   - `DynamicCircuit.count_andUncompute_t`, `DynamicCircuit.count_andUncompute_toff`
 """
