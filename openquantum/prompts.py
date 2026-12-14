@@ -14,6 +14,19 @@ Strict rules:
 2. Preserve all required module imports, signatures, theorem names, and namespaces from the specification.
 3. Decompose any Toffoli / high-level gates into allowed primitive Clifford+T+measurement operations when required by the specification.
 4. Output the complete, self-contained Lean 4 module inside a single ```lean ... ``` fenced code block.
+
+Key `QuantumComputation` Lean 4 APIs available when imported:
+- `DynamicCircuit Var n` constructors: `.circuit c`, `.measure v r`, `.qIf b d₁ d₂`, `.seq d₁ d₂`
+- `Circuit n` gates: `Circuit.H`, `Circuit.X`, `Circuit.S`, `Circuit.T`, `Circuit.CNOT`, composed with `;;ᶜ`
+- `QuantumComputation.Circuits.Toffoli` gadgets:
+  - `DynamicCircuit.andCompute c₁ c₂ anc h₁a h₂a` (`4` T gates, `0` TOFF)
+  - `DynamicCircuit.andUncompute v c₁ c₂ anc h₁₂` (`0` T gates, `0` TOFF)
+  - `DynamicCircuit.jonesToffoli v c₁ c₂ target anc h₁₂ h₁a h₂a hta`
+  - `DynamicCircuit.realizesCleanSubroutine_jonesToffoli` proves `RealizesCleanSubroutine` for `jonesToffoli`
+- `QuantumComputation.Circuits.ResourceCounting` lemmas:
+  - `DynamicCircuit.count_jonesToffoli_t`, `DynamicCircuit.count_jonesToffoli_toff`
+  - `DynamicCircuit.count_andCompute_t`, `DynamicCircuit.count_andCompute_toff`
+  - `DynamicCircuit.count_andUncompute_t`, `DynamicCircuit.count_andUncompute_toff`
 """
 
 

@@ -1,0 +1,18 @@
+{
+  "challenge_module": "QuantumComputationSpecs.Primitives.Toffoli4T",
+  "solution_module": "QuantumComputationSpecs.Primitives.Toffoli4T",
+  "theorem_names": [
+    "QuantumComputation.Specs.toffoli4T_correctness",
+    "QuantumComputation.Specs.toffoli4T_const_cost"
+  ],
+  "definition_names": [
+    "QuantumComputation.Specs.toffoli4TProgram",
+    "QuantumComputation.Specs.toffoli4TConstCost"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "allow_disproofs": false
+}

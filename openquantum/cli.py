@@ -274,6 +274,10 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
 
 _GO_TARGETS: dict[str, tuple[str, Path]] = {
+    "toffoli": (
+        "QuantumComputationSpecs/ChallengeJsons/Primitives/Toffoli4TConstCost.json",
+        Path("challenges/warmup/Toffoli4TConstCost.json"),
+    ),
     "sbox4": (
         "QuantumComputationSpecs/ChallengeJsons/Primitives/MiniSBox4ConstCost.json",
         Path("challenges/crypto/MiniSBox4ConstCost.json"),

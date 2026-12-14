@@ -45,8 +45,9 @@ class TestChallengesAndStage4(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             fqc_dir = Path(tmpdir) / "fqc"
             lean_n, json_n = install_challenges(REPO_ROOT / "challenges", fqc_dir)
-            self.assertEqual(lean_n, 2)
-            self.assertEqual(json_n, 2)
+            self.assertEqual(lean_n, 3)
+            self.assertEqual(json_n, 3)
+            self.assertTrue((fqc_dir / "QuantumComputationSpecs/Primitives/Toffoli4T.lean").exists())
             self.assertTrue((fqc_dir / "QuantumComputationSpecs/Primitives/MiniSBox4.lean").exists())
             self.assertTrue((fqc_dir / "QuantumComputationSpecs/Primitives/FixedPointReLU8.lean").exists())
             self.assertTrue(
