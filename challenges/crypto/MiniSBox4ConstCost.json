@@ -1,0 +1,19 @@
+{
+  "challenge_module": "QuantumComputationSpecs.Primitives.MiniSBox4",
+  "solution_module": "QuantumComputationSpecs.Primitives.MiniSBox4",
+  "theorem_names": [
+    "QuantumComputation.Specs.sbox4_correctness",
+    "QuantumComputation.Specs.sbox4_const_cost"
+  ],
+  "definition_names": [
+    "QuantumComputation.Specs.sbox4Ancillas",
+    "QuantumComputation.Specs.sbox4Program",
+    "QuantumComputation.Specs.sbox4ConstCost"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "allow_disproofs": false
+}

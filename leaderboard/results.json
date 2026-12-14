@@ -1,0 +1,38 @@
+[
+  {
+    "challenge": "QuantumComputationSpecs.Primitives.Arcsin (k=25)",
+    "model": "DeepMind Gemini Multi-Agent (arXiv:2611.09822)",
+    "cost": 369800,
+    "verified_iters": 1,
+    "total_iters": 1,
+    "date": "2026-11-15",
+    "source": "google-deepmind/formal-quantum-computation#discoveries"
+  },
+  {
+    "challenge": "QuantumComputationSpecs.Algorithms.Grover (FindAny)",
+    "model": "DeepMind Gemini Multi-Agent (arXiv:2611.09822)",
+    "cost": null,
+    "verified_iters": 1,
+    "total_iters": 1,
+    "date": "2026-11-15",
+    "source": "google-deepmind/formal-quantum-computation#discoveries"
+  },
+  {
+    "challenge": "QuantumComputationSpecs.Primitives.MiniSBox4",
+    "model": "Open Challenge",
+    "cost": null,
+    "verified_iters": 0,
+    "total_iters": 0,
+    "date": "2026-12-14",
+    "source": "openquantum/challenges/crypto"
+  },
+  {
+    "challenge": "QuantumComputationSpecs.Primitives.FixedPointReLU8",
+    "model": "Open Challenge",
+    "cost": null,
+    "verified_iters": 0,
+    "total_iters": 0,
+    "date": "2026-12-14",
+    "source": "openquantum/challenges/quantum_ai"
+  }
+]

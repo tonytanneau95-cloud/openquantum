@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
 from openquantum.config import ChallengeConfig, RunConfig
 from openquantum.lean_verifier import VerificationResult, Verifier
@@ -17,6 +18,7 @@ from openquantum.prompts import (
     build_repair_prompt,
     extract_lean_code,
 )
+from openquantum.wiki import LemmaWiki
 
 
 @dataclass(frozen=True)
@@ -42,15 +44,23 @@ class DiscoveryLoop:
         llm_client: LLMClient,
         verifier: Verifier,
         max_consecutive_repairs: int = 3,
+        agent_team: AgentTeam | None = None,
+        wiki_path: Path | None = None,
+        enable_multi_agent: bool = False,
+        population_size: int = 3,
     ) -> None:
         self.challenge = challenge
         self.run_config = run_config
         self.llm = llm_client
         self.verifier = verifier
         self.max_consecutive_repairs = max_consecutive_repairs
+        self.enable_multi_agent = enable_multi_agent
+        self.population_size = max(1, population_size)
+        self.team = agent_team or AgentTeam.from_single_client(llm_client)
 
         run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         self.archive = RunArchive(Path(run_config.runs_dir) / run_id)
+        self.wiki = LemmaWiki(wiki_path or (self.archive.run_dir / "lemma_wiki.json"))
 
     def _load_spec_source(self) -> str:
         spec_file = Path(self.run_config.fqc_dir) / self.challenge.challenge_rel_path()
@@ -62,6 +72,13 @@ class DiscoveryLoop:
             f"-- Definitions: {', '.join(self.challenge.definition_names)}\n"
             f"-- Theorems: {', '.join(self.challenge.theorem_names)}\n"
         )
+
+    def _select_parent(self, iteration: int) -> tuple[str, int | None] | None:
+        top = self.archive.top_entries(self.population_size)
+        if not top:
+            return None
+        chosen = top[(iteration - 1) % len(top)]
+        return self.archive.code_for(chosen), chosen.cost
 
     def run(self) -> RunSummary:
         """Execute up to `run_config.max_iters` iterations of synthesis/repair/optimization."""
@@ -77,6 +94,9 @@ class DiscoveryLoop:
         for iteration in range(1, self.run_config.max_iters + 1):
             best_entry = self.archive.best_entry()
             best_code = self.archive.best_code()
+            wiki_notes = self.wiki.render_for_prompt()
+            architect_plan: str | None = None
+            critic_report: str | None = None
 
             if last_result is not None and not last_result.ok and last_code is not None:
                 if consecutive_repairs < self.max_consecutive_repairs:
@@ -86,25 +106,58 @@ class DiscoveryLoop:
                 elif best_code is not None and best_entry is not None:
                     mode = "optimize_reset"
                     user_prompt = build_optimize_prompt(
-                        self.challenge, best_code, best_entry.cost, cost_def
+                        self.challenge,
+                        best_code,
+                        best_entry.cost,
+                        cost_def,
+                        wiki_notes=wiki_notes or None,
                     )
                     consecutive_repairs = 0
                 else:
                     mode = "fresh_reset"
-                    user_prompt = build_initial_prompt(self.challenge, spec_source)
+                    user_prompt = build_initial_prompt(
+                        self.challenge, spec_source, lemma_notes=wiki_notes or None
+                    )
                     consecutive_repairs = 0
             elif best_code is not None and best_entry is not None:
                 mode = "optimize"
+                parent = self._select_parent(iteration)
+                parent_code, parent_cost = parent if parent is not None else (best_code, best_entry.cost)
+                if self.enable_multi_agent:
+                    critic_report, c_resp = self.team.critique(
+                        self.challenge, parent_code, last_result, best_entry.cost
+                    )
+                    total_prompt += c_resp.prompt_tokens
+                    total_completion += c_resp.completion_tokens
+
+                    architect_plan, a_resp = self.team.propose_architecture(
+                        self.challenge,
+                        parent_code,
+                        parent_cost,
+                        wiki_notes,
+                        critic_report=critic_report,
+                    )
+                    total_prompt += a_resp.prompt_tokens
+                    total_completion += a_resp.completion_tokens
+
                 user_prompt = build_optimize_prompt(
-                    self.challenge, best_code, best_entry.cost, cost_def
+                    self.challenge,
+                    parent_code,
+                    parent_cost,
+                    cost_def,
+                    wiki_notes=wiki_notes or None,
+                    architect_plan=architect_plan,
                 )
                 consecutive_repairs = 0
             else:
                 mode = "initial"
-                user_prompt = build_initial_prompt(self.challenge, spec_source)
+                user_prompt = build_initial_prompt(
+                    self.challenge, spec_source, lemma_notes=wiki_notes or None
+                )
                 consecutive_repairs = 0
 
-            resp = self.llm.generate(SYSTEM_PROMPT, user_prompt)
+            prover_client = self.team.prover if self.enable_multi_agent else self.llm
+            resp = prover_client.generate(SYSTEM_PROMPT, user_prompt)
             total_prompt += resp.prompt_tokens
             total_completion += resp.completion_tokens
 
@@ -118,6 +171,7 @@ class DiscoveryLoop:
                 )
                 self.archive.record_trace(
                     {
+                        "challenge_module": self.challenge.challenge_module,
                         "iteration": iteration,
                         "mode": mode,
                         "ok": False,
@@ -128,9 +182,13 @@ class DiscoveryLoop:
                         "completion_tokens": resp.completion_tokens,
                         "model": resp.model,
                         "error": result.raw_output,
+                        "architect_plan": architect_plan,
+                        "critic_report": critic_report,
                     }
                 )
-                print(f"[iter {iteration}/{self.run_config.max_iters}] mode={mode} FAIL stage=extract_error")
+                print(
+                    f"[iter {iteration}/{self.run_config.max_iters}] mode={mode} FAIL stage=extract_error"
+                )
                 last_result = result
                 continue
 
@@ -139,25 +197,37 @@ class DiscoveryLoop:
             last_result = result
 
             is_new_best = False
+            lemmas_updated = 0
             if result.ok:
                 consecutive_repairs = 0
                 is_new_best = self.archive.record_verified(
                     iteration, candidate_code, result.cost, result.duration_s
                 )
+                lemmas_updated = self.wiki.ingest_verified(
+                    iteration,
+                    candidate_code,
+                    result.cost,
+                    note=architect_plan,
+                )
 
             self.archive.record_trace(
                 {
+                    "challenge_module": self.challenge.challenge_module,
                     "iteration": iteration,
                     "mode": mode,
                     "ok": result.ok,
                     "stage": result.stage,
                     "cost": result.cost,
                     "is_new_best": is_new_best,
+                    "lemmas_updated": lemmas_updated,
                     "duration_s": round(result.duration_s, 3),
                     "prompt_tokens": resp.prompt_tokens,
                     "completion_tokens": resp.completion_tokens,
                     "model": resp.model,
                     "forbidden_tokens": result.forbidden_tokens,
+                    "architect_plan": architect_plan,
+                    "critic_report": critic_report,
+                    "candidate_code": candidate_code,
                     "diagnostics": [
                         {
                             "file": d.file,

@@ -1,0 +1,33 @@
+name: Verify Submission
+
+on:
+  pull_request:
+    paths:
+      - "challenges/**"
+      - "leaderboard/**"
+      - "examples/**"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Inspect all ChallengeJson files
+        run: |
+          for cfg in examples/*.json challenges/*/*.json; do
+            echo "Checking $cfg"
+            python3 -m openquantum inspect --challenge "$cfg"
+          done
+
+      - name: Validate leaderboard JSON
+        run: |
+          python3 -c "from pathlib import Path; from openquantum.leaderboard import load_results, render_markdown; rows = load_results(Path('leaderboard/results.json')); assert len(rows) >= 1; print(render_markdown(rows))"

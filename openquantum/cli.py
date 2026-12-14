@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
 from pathlib import Path
 
+from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
 from openquantum.config import ChallengeConfig, LLMConfig, RunConfig
+from openquantum.dataset import export_rlvr_dataset
 from openquantum.lean_verifier import LeanVerifier, MockLeanVerifier, Verifier
+from openquantum.leaderboard import update_leaderboard_from_runs
 from openquantum.llm import LLMClient, MockLLMClient, OpenAICompatibleClient
 from openquantum.loop import DiscoveryLoop
 
@@ -55,28 +59,64 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
     llm_client: LLMClient
     verifier: Verifier
+    agent_team: AgentTeam | None = None
+
     if args.dry_run:
         llm_client = MockLLMClient(cost_def_short=cost_short)
         verifier = MockLeanVerifier()
+        if args.multi_agent:
+            agent_team = AgentTeam.from_single_client(llm_client)
     else:
-        llm_cfg = LLMConfig.from_env(
+        prover_cfg = LLMConfig.from_env(
             base_url=args.base_url,
             api_key=args.api_key,
             model=args.model,
         )
-        llm_client = OpenAICompatibleClient(llm_cfg)
+        llm_client = OpenAICompatibleClient(prover_cfg)
         verifier = LeanVerifier(
             fqc_dir=fqc_dir,
             challenge_path=challenge_path,
             use_comparator=args.use_comparator,
             build_timeout_s=args.build_timeout,
         )
+        if args.multi_agent:
+            arch_client = (
+                OpenAICompatibleClient(
+                    LLMConfig.from_env(
+                        base_url=args.base_url,
+                        api_key=args.api_key,
+                        model=args.architect_model,
+                    )
+                )
+                if args.architect_model
+                else llm_client
+            )
+            critic_client = (
+                OpenAICompatibleClient(
+                    LLMConfig.from_env(
+                        base_url=args.base_url,
+                        api_key=args.api_key,
+                        model=args.critic_model,
+                    )
+                )
+                if args.critic_model
+                else llm_client
+            )
+            agent_team = AgentTeam(
+                prover=llm_client,
+                architect=arch_client,
+                critic=critic_client,
+            )
 
+    wiki_path = Path(args.wiki_path) if args.wiki_path else None
     loop = DiscoveryLoop(
         challenge=challenge,
         run_config=run_config,
         llm_client=llm_client,
         verifier=verifier,
+        agent_team=agent_team,
+        wiki_path=wiki_path,
+        enable_multi_agent=args.multi_agent,
     )
     summary = loop.run()
 
@@ -85,6 +125,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
     print(f"  Iterations    : {summary.iterations}")
     print(f"  Verified      : {summary.verified_count}")
     print(f"  Best cost     : {summary.best_cost}")
+    print(f"  Wiki lemmas   : {len(loop.wiki.lemmas)}")
     print(
         f"  Tokens        : {summary.total_prompt_tokens} prompt / "
         f"{summary.total_completion_tokens} completion"
@@ -103,6 +144,60 @@ def _cmd_status(args: argparse.Namespace) -> int:
         f"Tokens        : {summary['total_prompt_tokens']} prompt / "
         f"{summary['total_completion_tokens']} completion"
     )
+    return 0
+
+
+def install_challenges(challenges_dir: Path, fqc_dir: Path) -> tuple[int, int]:
+    """Copy `.lean` specs and `.json` challenge configs into a `formal-quantum-computation` checkout."""
+    src_root = Path(challenges_dir)
+    dst_root = Path(fqc_dir)
+    lean_dst_dir = dst_root / "QuantumComputationSpecs" / "Primitives"
+    json_dst_dir = dst_root / "QuantumComputationSpecs" / "ChallengeJsons" / "Primitives"
+    lean_dst_dir.mkdir(parents=True, exist_ok=True)
+    json_dst_dir.mkdir(parents=True, exist_ok=True)
+
+    lean_count = 0
+    json_count = 0
+    for lean_file in sorted(src_root.rglob("*.lean")):
+        shutil.copy2(lean_file, lean_dst_dir / lean_file.name)
+        lean_count += 1
+    for json_file in sorted(src_root.rglob("*.json")):
+        shutil.copy2(json_file, json_dst_dir / json_file.name)
+        json_count += 1
+    return lean_count, json_count
+
+
+def _cmd_install_challenges(args: argparse.Namespace) -> int:
+    lean_count, json_count = install_challenges(
+        Path(args.challenges_dir),
+        Path(args.fqc_dir),
+    )
+    print(
+        f"Installed {lean_count} Lean specs and {json_count} ChallengeJson files into {args.fqc_dir}"
+    )
+    return 0
+
+
+def _cmd_export_dataset(args: argparse.Namespace) -> int:
+    stats = export_rlvr_dataset(
+        Path(args.runs_dir),
+        Path(args.out),
+        verified_only=args.verified_only,
+    )
+    print(
+        f"Exported {stats['records_written']} RLVR records "
+        f"({stats['verified_records']} verified) from {stats['runs_scanned']} runs -> {args.out}"
+    )
+    return 0
+
+
+def _cmd_leaderboard(args: argparse.Namespace) -> int:
+    rows = update_leaderboard_from_runs(
+        Path(args.runs_dir),
+        Path(args.results),
+        Path(args.out),
+    )
+    print(f"Updated leaderboard with {len(rows)} entries -> {args.out}")
     return 0
 
 
@@ -138,6 +233,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_run.add_argument("--cost-def", default=None, help="Lean cost constant name to extract.")
     p_run.add_argument(
+        "--multi-agent",
+        action="store_true",
+        help="Enable Architect + Critic + Prover team and LemmaWiki feedback.",
+    )
+    p_run.add_argument("--architect-model", default=None, help="Optional model for Architect role.")
+    p_run.add_argument("--critic-model", default=None, help="Optional model for Critic role.")
+    p_run.add_argument("--wiki-path", default=None, help="Optional shared lemma_wiki.json path.")
+    p_run.add_argument(
         "--dry-run",
         action="store_true",
         help="Use deterministic mock LLM and mock verifier without Lean/network.",
@@ -147,6 +250,40 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="Show summary metrics for a completed or active run.")
     p_status.add_argument("--run-dir", required=True, help="Path to a runs/<run_id> directory.")
     p_status.set_defaults(func=_cmd_status)
+
+    p_install = sub.add_parser(
+        "install-challenges",
+        help="Install openquantum mini-challenges into a formal-quantum-computation checkout.",
+    )
+    p_install.add_argument("--fqc-dir", required=True, help="Path to formal-quantum-computation checkout.")
+    p_install.add_argument("--challenges-dir", default="challenges", help="Source challenges directory.")
+    p_install.set_defaults(func=_cmd_install_challenges)
+
+    p_export = sub.add_parser(
+        "export-dataset",
+        help="Export runs/**/trace.jsonl into an RLVR JSONL training dataset.",
+    )
+    p_export.add_argument("--runs-dir", default="runs", help="Directory containing run folders.")
+    p_export.add_argument("--out", required=True, help="Output JSONL file path.")
+    p_export.add_argument("--verified-only", action="store_true", help="Keep only verified steps.")
+    p_export.set_defaults(func=_cmd_export_dataset)
+
+    p_board = sub.add_parser(
+        "leaderboard",
+        help="Aggregate verified runs into leaderboard JSON and Markdown.",
+    )
+    p_board.add_argument("--runs-dir", default="runs", help="Directory containing run folders.")
+    p_board.add_argument(
+        "--results",
+        default="leaderboard/results.json",
+        help="Path to leaderboard results JSON.",
+    )
+    p_board.add_argument(
+        "--out",
+        default="leaderboard/LEADERBOARD.md",
+        help="Output Markdown leaderboard path.",
+    )
+    p_board.set_defaults(func=_cmd_leaderboard)
 
     return parser
 

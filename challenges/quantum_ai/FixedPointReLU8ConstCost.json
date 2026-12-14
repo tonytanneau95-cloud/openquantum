@@ -1,0 +1,19 @@
+{
+  "challenge_module": "QuantumComputationSpecs.Primitives.FixedPointReLU8",
+  "solution_module": "QuantumComputationSpecs.Primitives.FixedPointReLU8",
+  "theorem_names": [
+    "QuantumComputation.Specs.relu8_correctness",
+    "QuantumComputation.Specs.relu8_const_cost"
+  ],
+  "definition_names": [
+    "QuantumComputation.Specs.relu8Ancillas",
+    "QuantumComputation.Specs.relu8Program",
+    "QuantumComputation.Specs.relu8ConstCost"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "allow_disproofs": false
+}

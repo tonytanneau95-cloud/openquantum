@@ -63,6 +63,14 @@ class RunArchive:
             return None
         return self._entries[0]
 
+    def top_entries(self, limit: int = 3) -> list[ArchiveEntry]:
+        """Return up to `limit` top-ranked verified entries in the population."""
+        return list(self._entries[:limit])
+
+    def code_for(self, entry: ArchiveEntry) -> str:
+        """Load the Lean source code corresponding to an ArchiveEntry."""
+        return (self.run_dir / entry.file_path).read_text(encoding="utf-8")
+
     def best_code(self) -> str | None:
         """Return the source code of `best.lean` if it exists."""
         if not self.best_path.exists():

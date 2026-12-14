@@ -98,17 +98,43 @@ class OpenAICompatibleClient:
 
 
 class MockLLMClient:
-    """Deterministic 3-step mock client for `--dry-run` and unit testing."""
+    """Deterministic multi-role mock client for `--dry-run` and unit testing."""
 
     def __init__(self, cost_def_short: str = "arcsinK25ConstCost") -> None:
         self.cost_def_short = cost_def_short
         self.calls = 0
+        self.prover_calls = 0
 
     def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
-        del system_prompt, user_prompt
+        del user_prompt
         self.calls += 1
 
-        if self.calls == 1:
+        if "Critic" in system_prompt:
+            return LLMResponse(
+                content=(
+                    "- Bottleneck: ancilla register wastes qubits across sequential stages.\n"
+                    "- Uncomputing intermediate ancillas earlier cuts total spacetime cost."
+                ),
+                prompt_tokens=60,
+                completion_tokens=30,
+                model="mock-critic",
+            )
+
+        if "Architect" in system_prompt:
+            return LLMResponse(
+                content=(
+                    "1. Reuse clean ancillas via CleanAncilla uncomputation.\n"
+                    "2. Replace primitive Toffolis with 4-T measurement-assisted gadgets.\n"
+                    "3. Exploit lookup symmetry to halve table depth."
+                ),
+                prompt_tokens=80,
+                completion_tokens=40,
+                model="mock-architect",
+            )
+
+        self.prover_calls += 1
+
+        if self.prover_calls == 1:
             # Deliberately emit a broken candidate to exercise the repair loop.
             lean = (
                 "namespace QuantumComputation.Specs\n"
@@ -124,7 +150,7 @@ class MockLLMClient:
                 model="mock-llm",
             )
 
-        if self.calls == 2:
+        if self.prover_calls == 2:
             lean = (
                 "namespace QuantumComputation.Specs\n"
                 "def arcsinAncillas (p : ArcsinPrec) : ℕ := 60\n"
@@ -141,18 +167,35 @@ class MockLLMClient:
                 model="mock-llm",
             )
 
+        if self.prover_calls == 3:
+            lean = (
+                "namespace QuantumComputation.Specs\n"
+                "def arcsinAncillas (p : ArcsinPrec) : ℕ := 48\n"
+                "def arcsinProgram := ()\n"
+                f"def {self.cost_def_short} : ℕ := 350000\n"
+                "theorem arcsin_correctness : True := trivial\n"
+                "theorem arcsin_k25_const_cost : True := trivial\n"
+                "end QuantumComputation.Specs\n"
+            )
+            return LLMResponse(
+                content=f"Optimized circuit:\n```lean\n{lean}```\n",
+                prompt_tokens=200,
+                completion_tokens=95,
+                model="mock-llm",
+            )
+
         lean = (
             "namespace QuantumComputation.Specs\n"
-            "def arcsinAncillas (p : ArcsinPrec) : ℕ := 48\n"
+            "def arcsinAncillas (p : ArcsinPrec) : ℕ := 40\n"
             "def arcsinProgram := ()\n"
-            f"def {self.cost_def_short} : ℕ := 350000\n"
+            f"def {self.cost_def_short} : ℕ := 310000\n"
             "theorem arcsin_correctness : True := trivial\n"
             "theorem arcsin_k25_const_cost : True := trivial\n"
             "end QuantumComputation.Specs\n"
         )
         return LLMResponse(
-            content=f"Optimized circuit:\n```lean\n{lean}```\n",
-            prompt_tokens=200,
-            completion_tokens=95,
+            content=f"Further optimized circuit:\n```lean\n{lean}```\n",
+            prompt_tokens=210,
+            completion_tokens=100,
             model="mock-llm",
         )

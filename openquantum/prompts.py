@@ -91,19 +91,33 @@ def build_optimize_prompt(
     best_code: str,
     best_cost: int | None,
     cost_def: str | None,
+    *,
+    wiki_notes: list[str] | None = None,
+    architect_plan: str | None = None,
 ) -> str:
     """Build an optimization prompt targeting a strictly lower verified cost."""
     cost_label = cost_def or challenge.cost_definition_name() or "the cost constant"
-    cost_info = f"Current best verified cost (`{cost_label}`): {best_cost}" if best_cost is not None else "A verified baseline exists."
+    cost_info = (
+        f"Current best verified cost (`{cost_label}`): {best_cost}"
+        if best_cost is not None
+        else "A verified baseline exists."
+    )
 
-    return "\n".join(
+    parts = [
+        f"We have a verified Lean 4 solution for `{challenge.solution_module}`.",
+        cost_info,
+        "",
+        "Your goal is to discover an improved circuit and proof that achieves a STRICTLY LOWER verified cost",
+        "(e.g., fewer T gates, fewer ancilla qubits, cleaner uncomputation, or mathematical symmetries),",
+        "while keeping all theorems proven with zero `sorry`.",
+    ]
+    if architect_plan:
+        parts.extend(["", "Architect optimization blueprint:", architect_plan.strip()])
+    if wiki_notes:
+        parts.extend(["", "Reusable verified lemmas & notes:"] + [f"- {n}" for n in wiki_notes])
+
+    parts.extend(
         [
-            f"We have a verified Lean 4 solution for `{challenge.solution_module}`.",
-            cost_info,
-            "",
-            "Your goal is to discover an improved circuit and proof that achieves a STRICTLY LOWER verified cost",
-            "(e.g., fewer T gates, fewer ancilla qubits, cleaner uncomputation, or mathematical symmetries),",
-            "while keeping all theorems proven with zero `sorry`.",
             "",
             "Current best verified code:",
             "```lean",
@@ -113,6 +127,7 @@ def build_optimize_prompt(
             "Return the complete improved Lean 4 file inside a single ```lean ... ``` block.",
         ]
     )
+    return "\n".join(parts)
 
 
 _LEAN_BLOCK_RE = re.compile(r"```lean\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)

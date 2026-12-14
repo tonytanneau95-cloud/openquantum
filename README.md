@@ -2,7 +2,7 @@
 
 An open-source evolutionary **AI discovery & formal-verification harness** built on top of Google DeepMind's [`formal-quantum-computation`](https://github.com/google-deepmind/formal-quantum-computation) (Lean 4.35.0).
 
-`openquantum` closes the loop between any OpenAI-compatible LLM and the Lean 4 compiler (`lake build` + `lake comparator`) so models can **synthesize, repair, and cost-optimize formally verified quantum circuits** with zero hallucinations — while logging every attempt into an RLVR-ready `trace.jsonl` dataset.
+`openquantum` closes the loop between multi-agent LLMs and the Lean 4 compiler (`lake build` + `lake comparator`) so models can **synthesize, repair, and cost-optimize formally verified quantum circuits** with zero hallucinations — while building a reusable **Lemma Wiki**, exporting **RLVR training datasets**, and tracking records on a **verified leaderboard**.
 
 ---
 
@@ -12,106 +12,100 @@ An open-source evolutionary **AI discovery & formal-verification harness** built
   ChallengeJson + Spec (.lean)
               │
               ▼
-   ┌──────────────────────┐
-   │  LLM Agent (OpenAI   │◄─── Compiler diagnostics & best-cost feedback
-   │  compatible API)     │
-   └──────────┬───────────┘
-              │ Candidate Lean 4 module
-              ▼
-   ┌──────────────────────┐
-   │  Static Check +      │  • Rejects sorry / admit / axiom
-   │  Lean 4 Verifier     │  • Runs `lake build` (+ optional `lake comparator`)
-   │                      │  • Extracts verified cost bound (e.g. Q·T)
-   └──────────┬───────────┘
-              │
-              ▼
-   ┌──────────────────────┐
-   │  Evolutionary Archive│  • Stores verified candidates & best.lean
-   │  + RLVR Trace Log    │  • Appends step-by-step traces to trace.jsonl
-   └──────────────────────┘
+   ┌──────────────────────────────────────────┐
+   │  Multi-Agent Team (Critic → Architect →  │◄── Lemma Wiki + Evolutionary Archive
+   │  Prover) via any OpenAI-compatible API   │
+   └──────────────────┬───────────────────────┘
+                      │ Candidate Lean 4 module
+                      ▼
+   ┌──────────────────────────────────────────┐
+   │  Static Check + Lean 4 Verifier          │  • Rejects sorry / admit / axiom
+   │  (`lake build` + `lake comparator`)      │  • Extracts verified Q·T cost bound
+   └──────────────────┬───────────────────────┘
+                      │
+                      ▼
+   ┌──────────────────────────────────────────┐
+   │  Archive + RLVR Dataset + Leaderboard    │  • best.lean + lemma_wiki.json
+   │                                          │  • trace.jsonl → rlvr.jsonl
+   └──────────────────────────────────────────┘
 ```
 
 ---
 
-## Quickstart: GitHub Codespaces (Recommended)
+## Quickstart: GitHub Codespaces or Cloud Pod
 
-Because `formal-quantum-computation` depends on Mathlib4 + Physlib (~5–8 GB cache, 8–16 GB RAM recommended for `lake build`), GitHub Codespaces is the easiest zero-setup environment:
+Because `formal-quantum-computation` depends on Mathlib4 + Physlib (~5–8 GB cache, 8–16 GB RAM recommended for `lake build`), GitHub Codespaces (free 16 GB RAM) or a Cloud Pod is the fastest setup. See [docs/CLOUD_PODS.md](docs/CLOUD_PODS.md) for sizing and GPU RL training pods.
 
-1. Push/open this repository on GitHub and click **Code → Codespaces → New with options** (choose **4-core / 16 GB RAM**).
-2. The devcontainer automatically runs `.devcontainer/setup.sh`, which:
-   - installs `elan` / Lean 4,
-   - clones `google-deepmind/formal-quantum-computation` into `vendor/formal-quantum-computation`,
-   - runs `lake exe cache get`,
-   - installs `openquantum` in editable mode.
-3. Configure your API key and launch a discovery run:
+1. Open this repository on GitHub and click **Code → Codespaces → New with options** (**4-core / 16 GB RAM**).
+2. `.devcontainer/setup.sh` automatically installs `elan` / Lean 4, clones `google-deepmind/formal-quantum-computation` into `vendor/formal-quantum-computation`, fetches `lake exe cache get`, and installs `openquantum`.
+3. Install `openquantum`'s fast-to-verify mini-challenges and launch a multi-agent run:
 
 ```bash
 cp .env.example .env
-# Edit .env with your OPENAI_BASE_URL, OPENAI_API_KEY, and OPENQUANTUM_MODEL
+# Edit .env with OPENAI_BASE_URL, OPENAI_API_KEY, and OPENQUANTUM_MODEL
 
-openquantum inspect --challenge examples/arcsin_k25.json
+openquantum install-challenges --fqc-dir vendor/formal-quantum-computation
+
 openquantum run \
-  --challenge vendor/formal-quantum-computation/QuantumComputationSpecs/ChallengeJsons/Primitives/ArcsinK25ConstCost.json \
+  --challenge vendor/formal-quantum-computation/QuantumComputationSpecs/ChallengeJsons/Primitives/MiniSBox4ConstCost.json \
   --fqc-dir vendor/formal-quantum-computation \
-  --max-iters 8
-```
-
----
-
-## Quickstart: Local Machine (or Dry-Run Mode)
-
-You can test the full discovery loop, static verifier, and archive on any Python 3.10+ machine (even with 4 GB RAM and no Lean installed) using `--dry-run`:
-
-```bash
-git clone <your-fork-url> openquantum
-cd openquantum
-
-# Inspect a DeepMind ChallengeJson
-python3 -m openquantum inspect --challenge examples/arcsin_k25.json
-
-# Run the offline 3-iteration mock loop (error -> repair -> cost optimization)
-python3 -m openquantum run --challenge examples/arcsin_k25.json --dry-run --max-iters 3
-
-# View summary of a run directory
-python3 -m openquantum status --run-dir runs/<run_id>
-```
-
-When pointing to a real local clone of `formal-quantum-computation` with any OpenAI-compatible provider (OpenAI, DeepSeek, Qwen, Gemini proxy, local vLLM/Ollama, etc.):
-
-```bash
-export OPENAI_BASE_URL="https://api.openai.com/v1"
-export OPENAI_API_KEY="sk-..."
-export OPENQUANTUM_MODEL="gpt-4.1"
-
-python3 -m openquantum run \
-  --challenge /path/to/formal-quantum-computation/QuantumComputationSpecs/ChallengeJsons/Primitives/ArcsinK25ConstCost.json \
-  --fqc-dir /path/to/formal-quantum-computation \
+  --multi-agent \
   --use-comparator \
   --max-iters 10
 ```
 
 ---
 
-## CLI Commands
+## Quickstart: Local Machine (Dry-Run Mode)
 
-- `openquantum inspect --challenge <path.json>` — Display target modules, `sorry` holes, theorems, and permitted axioms.
-- `openquantum run --challenge <path.json> [options]` — Execute the synthesis → verify → repair → optimize loop.
-  - `--fqc-dir` — Path to `formal-quantum-computation` clone (default: `$OPENQUANTUM_FQC_DIR` or `vendor/formal-quantum-computation`).
-  - `--model`, `--base-url`, `--api-key` — OpenAI-compatible endpoint settings.
-  - `--max-iters` — Maximum loop iterations (default: `6`).
-  - `--use-comparator` — Also run `lake comparator --config <challenge.json>` after `lake build`.
-  - `--cost-def` — Override the Lean `ℕ` cost constant name to extract.
-  - `--dry-run` — Use built-in deterministic mock LLM and mock Lean verifier.
-- `openquantum status --run-dir <runs/...>` — Print statistics, best cost, and token usage for a run.
+Test the entire multi-agent loop, Lemma Wiki, RLVR exporter, and leaderboard on any Python 3.10+ machine (even with 4 GB RAM and no Lean installed):
+
+```bash
+python3 -m openquantum inspect --challenge challenges/crypto/MiniSBox4ConstCost.json
+
+python3 -m openquantum run \
+  --challenge challenges/crypto/MiniSBox4ConstCost.json \
+  --dry-run \
+  --multi-agent \
+  --max-iters 4
+
+python3 -m openquantum export-dataset --runs-dir runs --out runs/rlvr.jsonl
+python3 -m openquantum leaderboard --runs-dir runs
+```
 
 ---
 
-## Roadmap (4 Stages)
+## Avant-Garde Mini-Challenges (`challenges/`)
 
-1. **Stage 1 — Verified Repair Loop (Current):** Zero-dependency Python harness connecting any OpenAI-compatible LLM to `lake build` / `lake comparator` with safe file restoration and `trace.jsonl` logging.
-2. **Stage 2 — Evolutionary Lemma Wiki:** Multi-candidate archive + automatic extraction of proven sub-circuits and helper lemmas fed back into subsequent prompts.
-3. **Stage 3 — Accessible Mini-Challenges:** Fast-to-verify (< 30 s) Lean 4 ChallengeJsons bridging beginner and research tasks (e.g., 4-bit reversible S-box, 8-bit fixed-point `ReLU`/`sigmoid`, dynamic ancilla recycling).
-4. **Stage 4 — RLVR Dataset & Public Leaderboard:** Export curated `(spec, error, verified_proof, cost)` trajectories to Hugging Face and validate community PRs automatically via GitHub Actions.
+Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Quantum AI primitives — see [challenges/README.md](challenges/README.md):
+
+- **Quantum Cryptanalysis:** [`MiniSBox4`](challenges/crypto/MiniSBox4.lean) — reversible PRESENT 4-bit cryptographic S-box lookup-addition.
+- **Quantum AI Primitives:** [`FixedPointReLU8`](challenges/quantum_ai/FixedPointReLU8.lean) — reversible 8-bit signed two's-complement ReLU activation.
+
+---
+
+## CLI Reference
+
+- `openquantum inspect --challenge <path.json>` — Display target modules, `sorry` holes, theorems, and permitted axioms.
+- `openquantum install-challenges --fqc-dir <dir>` — Install `challenges/` specs & configs into `formal-quantum-computation`.
+- `openquantum run --challenge <path.json> [options]` — Execute synthesis → verify → repair → optimize loop.
+  - `--multi-agent` — Enable Critic + Architect + Prover coordination and `LemmaWiki` injection.
+  - `--architect-model`, `--critic-model` — Route Architect/Critic roles to separate models.
+  - `--wiki-path` — Persist and reuse lemmas across multiple runs.
+  - `--use-comparator` — Also run `lake comparator --config` after `lake build`.
+  - `--dry-run` — Use deterministic multi-role mock LLM and mock Lean verifier.
+- `openquantum status --run-dir <runs/...>` — Print summary stats, best cost, and token usage.
+- `openquantum export-dataset --runs-dir <dir> --out <file.jsonl>` — Export RLVR-ready training trajectories.
+- `openquantum leaderboard --runs-dir <dir>` — Update [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
+
+---
+
+## Implemented Stages (1–4)
+
+- **Stage 1 — Verified Repair Loop:** Zero-dependency Python harness connecting any OpenAI-compatible LLM to `lake build` / `lake comparator` with safe file restoration.
+- **Stage 2 — Evolutionary Multi-Agent + Lemma Wiki:** Critic/Architect/Prover team, population archive (`top_entries`), and automatic Lean declaration extraction (`openquantum/wiki.py`).
+- **Stage 3 — Accessible Mini-Challenges:** Fast Lean 4 specs for `MiniSBox4` (crypto) and `FixedPointReLU8` (Quantum AI).
+- **Stage 4 — RLVR Dataset, Leaderboard & Cloud Pods:** JSONL reward trajectory export (`export-dataset`), automated PR CI ([verify-submission.yml](.github/workflows/verify-submission.yml)), [LEADERBOARD.md](leaderboard/LEADERBOARD.md), and [CLOUD_PODS.md](docs/CLOUD_PODS.md).
 
 ---
 
