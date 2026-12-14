@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
@@ -19,6 +20,9 @@ from openquantum.prompts import (
     extract_lean_code,
 )
 from openquantum.wiki import LemmaWiki
+
+if TYPE_CHECKING:
+    from openquantum.harness2 import HarnessConfig
 
 
 @dataclass(frozen=True)
@@ -48,14 +52,23 @@ class DiscoveryLoop:
         wiki_path: Path | None = None,
         enable_multi_agent: bool = False,
         population_size: int = 3,
+        harness_config: HarnessConfig | None = None,
     ) -> None:
         self.challenge = challenge
         self.run_config = run_config
         self.llm = llm_client
         self.verifier = verifier
-        self.max_consecutive_repairs = max_consecutive_repairs
+        self.harness_config = harness_config
+        self.max_consecutive_repairs = (
+            harness_config.max_consecutive_repairs
+            if harness_config is not None
+            else max_consecutive_repairs
+        )
         self.enable_multi_agent = enable_multi_agent
-        self.population_size = max(1, population_size)
+        self.population_size = max(
+            1,
+            harness_config.population_size if harness_config is not None else population_size,
+        )
         self.team = agent_team or AgentTeam.from_single_client(llm_client)
 
         run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
@@ -95,13 +108,27 @@ class DiscoveryLoop:
             best_entry = self.archive.best_entry()
             best_code = self.archive.best_code()
             wiki_notes = self.wiki.render_for_prompt()
+            if self.harness_config is not None and self.harness_config.architect_guidelines:
+                wiki_notes = wiki_notes + list(self.harness_config.architect_guidelines)
             architect_plan: str | None = None
             critic_report: str | None = None
 
             if last_result is not None and not last_result.ok and last_code is not None:
                 if consecutive_repairs < self.max_consecutive_repairs:
                     mode = "repair"
+                    if (
+                        self.enable_multi_agent
+                        and self.harness_config is not None
+                        and consecutive_repairs >= self.harness_config.routing.escalate_after_failures
+                    ):
+                        critic_report, c_resp = self.team.critique(
+                            self.challenge, last_code, last_result, best_entry.cost if best_entry else None
+                        )
+                        total_prompt += c_resp.prompt_tokens
+                        total_completion += c_resp.completion_tokens
                     user_prompt = build_repair_prompt(self.challenge, last_code, last_result)
+                    if critic_report:
+                        user_prompt += f"\n\nEscalated Critic analysis:\n{critic_report}\n"
                     consecutive_repairs += 1
                 elif best_code is not None and best_entry is not None:
                     mode = "optimize_reset"
@@ -157,7 +184,12 @@ class DiscoveryLoop:
                 consecutive_repairs = 0
 
             prover_client = self.team.prover if self.enable_multi_agent else self.llm
-            resp = prover_client.generate(SYSTEM_PROMPT, user_prompt)
+            effective_system_prompt = (
+                self.harness_config.render_system_prompt(SYSTEM_PROMPT)
+                if self.harness_config is not None
+                else SYSTEM_PROMPT
+            )
+            resp = prover_client.generate(effective_system_prompt, user_prompt)
             total_prompt += resp.prompt_tokens
             total_completion += resp.completion_tokens
 
@@ -182,7 +214,8 @@ class DiscoveryLoop:
                         "completion_tokens": resp.completion_tokens,
                         "model": resp.model,
                         "error": result.raw_output,
-                        "architect_plan": architect_plan,
+                        "harness_version": self.harness_config.version if self.harness_config else 1,
+                    "architect_plan": architect_plan,
                         "critic_report": critic_report,
                     }
                 )
@@ -225,6 +258,7 @@ class DiscoveryLoop:
                     "completion_tokens": resp.completion_tokens,
                     "model": resp.model,
                     "forbidden_tokens": result.forbidden_tokens,
+                    "harness_version": self.harness_config.version if self.harness_config else 1,
                     "architect_plan": architect_plan,
                     "critic_report": critic_report,
                     "candidate_code": candidate_code,

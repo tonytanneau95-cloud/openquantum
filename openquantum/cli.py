@@ -13,6 +13,7 @@ from openquantum.archive import RunArchive
 from openquantum.config import ChallengeConfig, LLMConfig, RunConfig, load_dotenv
 from openquantum.dashboard import serve_dashboard
 from openquantum.dataset import export_rlvr_dataset
+from openquantum.harness2 import Harness2Engine, HarnessConfig
 from openquantum.lean_verifier import LeanVerifier, MockLeanVerifier, Verifier
 from openquantum.leaderboard import update_leaderboard_from_runs
 from openquantum.llm import LLMClient, MockLLMClient, OpenAICompatibleClient
@@ -111,6 +112,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
             )
 
     wiki_path = Path(args.wiki_path) if args.wiki_path else None
+    harness_cfg = (
+        HarnessConfig.load(Path(args.harness))
+        if getattr(args, "harness", None)
+        else None
+    )
     loop = DiscoveryLoop(
         challenge=challenge,
         run_config=run_config,
@@ -119,6 +125,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         agent_team=agent_team,
         wiki_path=wiki_path,
         enable_multi_agent=args.multi_agent,
+        harness_config=harness_cfg,
     )
     summary = loop.run()
 
@@ -307,6 +314,7 @@ def _cmd_go(args: argparse.Namespace) -> int:
     candidate_path = fqc_dir / rel_in_fqc
     challenge_path = candidate_path if candidate_path.exists() else fallback_path
 
+    active_harness = Path("harness/active_harness.json")
     run_args = argparse.Namespace(
         challenge=str(challenge_path),
         fqc_dir=str(fqc_dir),
@@ -322,6 +330,7 @@ def _cmd_go(args: argparse.Namespace) -> int:
         architect_model=None,
         critic_model=None,
         wiki_path=None,
+        harness=str(active_harness) if active_harness.exists() else None,
         dry_run=False,
     )
     return _cmd_run(run_args)
@@ -336,6 +345,92 @@ def _cmd_ui(args: argparse.Namespace) -> int:
         open_browser=False,
     )
     return 0
+
+
+def _cmd_evolve_harness(args: argparse.Namespace) -> int:
+    challenge_path = Path(args.challenge)
+    challenge = ChallengeConfig.from_json(challenge_path)
+    default_fqc = os.environ.get("OPENQUANTUM_FQC_DIR", "vendor/formal-quantum-computation")
+    fqc_dir = Path(args.fqc_dir or default_fqc)
+    cost_def = challenge.cost_definition_name() or "cost"
+    cost_short = cost_def.rsplit(".", 1)[-1]
+
+    if args.dry_run:
+        proposer_llm: LLMClient = MockLLMClient(cost_def_short=cost_short)
+
+        def probe_factory() -> LLMClient:
+            return MockLLMClient(cost_def_short=cost_short)
+
+        verifier: Verifier = MockLeanVerifier()
+    else:
+        llm_cfg = LLMConfig.from_env(
+            base_url=args.base_url,
+            api_key=args.api_key,
+            model=args.model,
+        )
+        proposer_llm = OpenAICompatibleClient(llm_cfg)
+
+        def probe_factory() -> LLMClient:
+            return OpenAICompatibleClient(llm_cfg)
+
+        verifier = LeanVerifier(
+            fqc_dir=fqc_dir,
+            challenge_path=challenge_path,
+            use_comparator=args.use_comparator,
+        )
+
+    engine = Harness2Engine(
+        challenge=challenge,
+        challenge_path=challenge_path,
+        fqc_dir=fqc_dir,
+        harness_dir=Path(args.harness_dir),
+        runs_dir=Path(args.runs_dir),
+        proposer_llm=proposer_llm,
+        probe_llm_factory=probe_factory,
+        verifier=verifier,
+        use_comparator=args.use_comparator,
+        probe_iters=args.probe_iters,
+        dry_run=args.dry_run,
+    )
+    entries = engine.evolve(generations=args.generations)
+    adopted = sum(1 for e in entries if e.adopted)
+    print(
+        f"\nHarness² summary: {adopted}/{len(entries)} mutations adopted "
+        f"-> {engine.active_path}"
+    )
+    return 0
+
+
+def _cmd_evolve(args: argparse.Namespace) -> int:
+    load_dotenv()
+    llm_cfg = LLMConfig.from_env(api_key=args.api_key)
+    dry_run = bool(args.dry_run)
+    if not dry_run and not llm_cfg.api_key:
+        print("No API key found in .env; running Harness² in offline --dry-run mode.")
+        dry_run = True
+
+    fqc_dir = Path(os.environ.get("OPENQUANTUM_FQC_DIR", "vendor/formal-quantum-computation"))
+    if not dry_run and fqc_dir.exists() and Path("challenges").is_dir():
+        install_challenges(Path("challenges"), fqc_dir)
+
+    rel_in_fqc, fallback_path = _GO_TARGETS[args.target]
+    candidate_path = fqc_dir / rel_in_fqc
+    challenge_path = candidate_path if (not dry_run and candidate_path.exists()) else fallback_path
+
+    evolve_args = argparse.Namespace(
+        challenge=str(challenge_path),
+        fqc_dir=str(fqc_dir),
+        runs_dir=args.runs_dir,
+        harness_dir=args.harness_dir,
+        generations=args.generations,
+        probe_iters=args.probe_iters,
+        model=args.model,
+        base_url=args.base_url,
+        api_key=args.api_key,
+        use_comparator=args.comparator,
+        dry_run=dry_run,
+    )
+    return _cmd_evolve_harness(evolve_args)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -377,6 +472,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--architect-model", default=None, help="Optional model for Architect role.")
     p_run.add_argument("--critic-model", default=None, help="Optional model for Critic role.")
     p_run.add_argument("--wiki-path", default=None, help="Optional shared lemma_wiki.json path.")
+    p_run.add_argument("--harness", default=None, help="Path to active_harness.json from Harness².")
     p_run.add_argument(
         "--dry-run",
         action="store_true",
@@ -483,6 +579,48 @@ def build_parser() -> argparse.ArgumentParser:
     p_ui.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765).")
     p_ui.add_argument("--runs-dir", default="runs", help="Directory containing run folders.")
     p_ui.set_defaults(func=_cmd_ui)
+
+    p_eh = sub.add_parser(
+        "evolve-harness",
+        help="Run Harness² Weakness Mining -> Propose -> Probe -> Compose evolution.",
+    )
+    p_eh.add_argument(
+        "--challenge",
+        default="challenges/crypto/MiniSBox4ConstCost.json",
+        help="Path to ChallengeJson file.",
+    )
+    p_eh.add_argument("--fqc-dir", default=None, help="Path to formal-quantum-computation checkout.")
+    p_eh.add_argument("--runs-dir", default="runs", help="Directory containing prior runs.")
+    p_eh.add_argument("--harness-dir", default="harness", help="Directory for active_harness.json & probes.")
+    p_eh.add_argument("--generations", type=int, default=1, help="Number of evolution generations.")
+    p_eh.add_argument("--probe-iters", type=int, default=3, help="Discovery iterations per probe.")
+    p_eh.add_argument("--model", default=None, help="LLM model name.")
+    p_eh.add_argument("--base-url", default=None, help="OpenAI-compatible base URL.")
+    p_eh.add_argument("--api-key", default=None, help="API key.")
+    p_eh.add_argument("--use-comparator", action="store_true", help="Run lake comparator during probes.")
+    p_eh.add_argument("--dry-run", action="store_true", help="Run offline with deterministic mocks.")
+    p_eh.set_defaults(func=_cmd_evolve_harness)
+
+    p_ev = sub.add_parser(
+        "evolve",
+        help="Short launcher for Harness² self-improvement (auto-reads .env, falls back to dry-run).",
+    )
+    p_ev.add_argument(
+        "--target",
+        choices=sorted(_GO_TARGETS.keys()),
+        default="sbox4",
+        help="Challenge shortcut (default: sbox4).",
+    )
+    p_ev.add_argument("--generations", type=int, default=1, help="Evolution generations (default: 1).")
+    p_ev.add_argument("--probe-iters", type=int, default=3, help="Iterations per probe (default: 3).")
+    p_ev.add_argument("--runs-dir", default="runs", help="Directory containing prior runs.")
+    p_ev.add_argument("--harness-dir", default="harness", help="Harness output directory.")
+    p_ev.add_argument("--model", default=None, help="Override model from .env.")
+    p_ev.add_argument("--base-url", default=None, help="Override base URL from .env.")
+    p_ev.add_argument("--api-key", default=None, help="Override API key from .env.")
+    p_ev.add_argument("--comparator", action="store_true", help="Run lake comparator during probes.")
+    p_ev.add_argument("--dry-run", action="store_true", help="Force offline mock mode.")
+    p_ev.set_defaults(func=_cmd_evolve)
 
     return parser
 

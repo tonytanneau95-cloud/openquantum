@@ -109,6 +109,26 @@ class MockLLMClient:
         del user_prompt
         self.calls += 1
 
+        if "Harness² Meta-Optimizer" in system_prompt:
+            return LLMResponse(
+                content=(
+                    "```json\n"
+                    "{\n"
+                    '  "hypothesis": "Adding 4-T Toffoli gadget hints and strict identifier checks reduces errors and cuts T-count.",\n'
+                    '  "system_addendum": "Eliminate undefined markers before emitting code and verify clean ancilla reset.",\n'
+                    '  "add_tactic_hints": ["Use 4-T measurement-assisted Toffoli gadgets", "Exploit lookup symmetry"],\n'
+                    '  "add_architect_guidelines": ["Uncompute intermediate ancillas before staging next lookup"],\n'
+                    '  "max_consecutive_repairs": 3,\n'
+                    '  "temperature": 0.3,\n'
+                    '  "escalate_after_failures": 1\n'
+                    "}\n"
+                    "```\n"
+                ),
+                prompt_tokens=90,
+                completion_tokens=55,
+                model="mock-harness2-proposer",
+            )
+
         if "Critic" in system_prompt:
             return LLMResponse(
                 content=(
@@ -133,8 +153,25 @@ class MockLLMClient:
             )
 
         self.prover_calls += 1
+        evolved = "4-T measurement-assisted" in system_prompt
 
         if self.prover_calls == 1:
+            if evolved:
+                lean = (
+                    "namespace QuantumComputation.Specs\n"
+                    "def arcsinAncillas (p : ArcsinPrec) : ℕ := 52\n"
+                    "def arcsinProgram := ()\n"
+                    f"def {self.cost_def_short} : ℕ := 420000\n"
+                    "theorem arcsin_correctness : True := trivial\n"
+                    "theorem arcsin_k25_const_cost : True := trivial\n"
+                    "end QuantumComputation.Specs\n"
+                )
+                return LLMResponse(
+                    content=f"Evolved initial attempt:\n```lean\n{lean}```\n",
+                    prompt_tokens=115,
+                    completion_tokens=55,
+                    model="mock-llm",
+                )
             # Deliberately emit a broken candidate to exercise the repair loop.
             lean = (
                 "namespace QuantumComputation.Specs\n"
@@ -151,11 +188,13 @@ class MockLLMClient:
             )
 
         if self.prover_calls == 2:
+            cost_val = 280000 if evolved else 500000
+            anc_val = 42 if evolved else 60
             lean = (
                 "namespace QuantumComputation.Specs\n"
-                "def arcsinAncillas (p : ArcsinPrec) : ℕ := 60\n"
+                f"def arcsinAncillas (p : ArcsinPrec) : ℕ := {anc_val}\n"
                 "def arcsinProgram := ()\n"
-                f"def {self.cost_def_short} : ℕ := 500000\n"
+                f"def {self.cost_def_short} : ℕ := {cost_val}\n"
                 "theorem arcsin_correctness : True := trivial\n"
                 "theorem arcsin_k25_const_cost : True := trivial\n"
                 "end QuantumComputation.Specs\n"
@@ -168,11 +207,13 @@ class MockLLMClient:
             )
 
         if self.prover_calls == 3:
+            cost_val = 240000 if evolved else 350000
+            anc_val = 36 if evolved else 48
             lean = (
                 "namespace QuantumComputation.Specs\n"
-                "def arcsinAncillas (p : ArcsinPrec) : ℕ := 48\n"
+                f"def arcsinAncillas (p : ArcsinPrec) : ℕ := {anc_val}\n"
                 "def arcsinProgram := ()\n"
-                f"def {self.cost_def_short} : ℕ := 350000\n"
+                f"def {self.cost_def_short} : ℕ := {cost_val}\n"
                 "theorem arcsin_correctness : True := trivial\n"
                 "theorem arcsin_k25_const_cost : True := trivial\n"
                 "end QuantumComputation.Specs\n"
@@ -184,11 +225,13 @@ class MockLLMClient:
                 model="mock-llm",
             )
 
+        cost_val = 220000 if evolved else 310000
+        anc_val = 32 if evolved else 40
         lean = (
             "namespace QuantumComputation.Specs\n"
-            "def arcsinAncillas (p : ArcsinPrec) : ℕ := 40\n"
+            f"def arcsinAncillas (p : ArcsinPrec) : ℕ := {anc_val}\n"
             "def arcsinProgram := ()\n"
-            f"def {self.cost_def_short} : ℕ := 310000\n"
+            f"def {self.cost_def_short} : ℕ := {cost_val}\n"
             "theorem arcsin_correctness : True := trivial\n"
             "theorem arcsin_k25_const_cost : True := trivial\n"
             "end QuantumComputation.Specs\n"

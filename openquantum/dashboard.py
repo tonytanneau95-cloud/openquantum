@@ -18,6 +18,7 @@ from openquantum.qasm_export import export_lean_to_qasm
 def build_dashboard_payload(
     runs_dir: Path,
     leaderboard_json: Path | None = None,
+    harness_dir: Path | None = Path("harness"),
 ) -> dict[str, Any]:
     """Aggregate all discovery runs and optional leaderboard entries for the dashboard API."""
     runs_root = Path(runs_dir)
@@ -88,6 +89,25 @@ def build_dashboard_payload(
                 }
             )
 
+    harness_summary: dict[str, Any] | None = None
+    if harness_dir is not None:
+        h_path = Path(harness_dir)
+        active_file = h_path / "active_harness.json"
+        exp_file = h_path / "experience_library.json"
+        if active_file.exists():
+            active_raw = json.loads(active_file.read_text(encoding="utf-8"))
+            exp_raw = (
+                json.loads(exp_file.read_text(encoding="utf-8"))
+                if exp_file.exists()
+                else []
+            )
+            harness_summary = {
+                "version": active_raw.get("version", 1),
+                "tactic_hints": len(active_raw.get("tactic_hints") or []),
+                "experiments": len(exp_raw),
+                "adopted": sum(1 for item in exp_raw if item.get("adopted")),
+            }
+
     return {
         "kpis": {
             "total_runs": len(runs),
@@ -98,6 +118,7 @@ def build_dashboard_payload(
         },
         "runs": runs,
         "leaderboard": leaderboard_rows,
+        "harness": harness_summary,
     }
 
 

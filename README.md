@@ -38,6 +38,7 @@ Avoid long wrapped commands — configure `.env` once (`.env` is loaded automati
 
 ```bash
 openquantum demo                # Instant offline 4-iter multi-agent demo (no API key needed)
+openquantum evolve              # Run Harness² self-improvement (auto-falls back to dry-run if no key)
 openquantum ui                  # Open live dashboard on port 8765 (0.0.0.0)
 openquantum install-challenges  # Install MiniSBox4 & FixedPointReLU8 into vendor/
 openquantum go                  # Run live multi-agent discovery on MiniSBox4 (reads .env)
@@ -115,16 +116,18 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - `openquantum leaderboard --runs-dir <dir>` — Update [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
 - `openquantum export-qasm --lean <file.lean> [--out <file.qasm>]` — Export a verified Lean 4 circuit to OpenQASM 3.0.
 - `openquantum serve --runs-dir runs [--port 8765]` — Launch the live web dashboard (cost curve, traces, Lemma Wiki, OpenQASM 3 preview).
+- `openquantum evolve-harness [--generations 1] [--probe-iters 3]` — Run **Harness²** (`Weakness Mining → Propose → Probe → Compose`) to evolve `harness/active_harness.json`.
 
 ---
 
-## Implemented Stages (1–5)
+## Implemented Stages (1–6)
 
 - **Stage 1 — Verified Repair Loop:** Zero-dependency Python harness connecting any OpenAI-compatible LLM to `lake build` / `lake comparator` with safe file restoration.
 - **Stage 2 — Evolutionary Multi-Agent + Lemma Wiki:** Critic/Architect/Prover team, population archive (`top_entries`), and automatic Lean declaration extraction (`openquantum/wiki.py`).
 - **Stage 3 — Accessible Mini-Challenges:** Fast Lean 4 specs for `MiniSBox4` (crypto) and `FixedPointReLU8` (Quantum AI).
 - **Stage 4 — RLVR Dataset, Leaderboard & Cloud Pods:** JSONL reward trajectory export (`export-dataset`), automated PR CI ([verify-submission.yml](.github/workflows/verify-submission.yml)), [LEADERBOARD.md](leaderboard/LEADERBOARD.md), and [CLOUD_PODS.md](docs/CLOUD_PODS.md).
 - **Stage 5 — Hardware Export, Live Dashboard & RunPod 1-Click:** Lean 4 → OpenQASM 3.0 exporter (`export-qasm`), zero-dependency live dashboard (`openquantum serve`), and [scripts/runpod_bootstrap.sh](scripts/runpod_bootstrap.sh).
+- **Stage 6 — Harness² Recursive Self-Improvement:** `Weakness Mining → Propose → Probe → Compose` scaffolding evolution + persistent `experience_library.json` + failure escalation routing (`openquantum/harness2.py`).
 
 ---
 
