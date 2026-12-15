@@ -14,7 +14,18 @@ from openquantum.bench_verifier import BenchmarkVerifier
 from openquantum.config import ChallengeConfig, LLMConfig, RunConfig, load_dotenv
 from openquantum.dashboard import serve_dashboard
 from openquantum.dataset import export_rlvr_dataset
-from openquantum.harness2 import Harness2Engine, HarnessConfig
+from openquantum.dequant_oracle import (
+    emit_cuda_dequant3_inline,
+    emit_rust_dequant3_inline,
+    verify_dequant3_invariants,
+)
+from openquantum.gpu_telemetry import mine_gpu_telemetry
+from openquantum.harness2 import (
+    Harness2Engine,
+    HarnessConfig,
+    MockGpuProposerLLM,
+    evolve_gpu_harness,
+)
 from openquantum.inference_loop import InferenceDiscoveryLoop, MockInferenceLLMClient
 from openquantum.lean_verifier import LeanVerifier, MockLeanVerifier, Verifier
 from openquantum.leaderboard import update_leaderboard_from_runs
@@ -521,6 +532,70 @@ def _cmd_optimize_llm(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_mine_gpu(args: argparse.Namespace) -> int:
+    logs_dir = Path(args.logs_dir) if args.logs_dir else None
+    report = mine_gpu_telemetry(
+        benchmarks_dir=Path(args.benchmarks_dir),
+        logs_dir=logs_dir,
+        vram_budget_gb=float(args.vram_budget_gb),
+    )
+    print(report.render_markdown())
+
+    if not args.evolve:
+        return 0
+
+    load_dotenv()
+    llm_cfg = LLMConfig.from_env(
+        base_url=args.base_url,
+        api_key=args.api_key,
+        model=args.model,
+    )
+    dry_run = bool(args.dry_run)
+    if not dry_run and not llm_cfg.api_key:
+        print("No API key found in .env; evolving GPU harness in offline --dry-run mode.")
+        dry_run = True
+
+    proposer: LLMClient = (
+        MockGpuProposerLLM() if dry_run else OpenAICompatibleClient(llm_cfg)
+    )
+    cfg, entry = evolve_gpu_harness(
+        report=report,
+        harness_dir=Path(args.harness_dir),
+        proposer_llm=proposer,
+        target=args.target,
+        hardware=args.hardware,
+        probe_iters=args.probe_iters,
+        dry_run=dry_run,
+    )
+    verdict = "ADOPTED" if entry.adopted else "REJECTED"
+    print(
+        f"GPU Harness² [{verdict} v{cfg.version}] "
+        f"score={entry.baseline_score}->{entry.probe_score} ({entry.mutation_summary})"
+    )
+    print(f"  Active config : {Path(args.harness_dir) / 'gpu_active_harness.json'}")
+    print(f"  Experience log: {Path(args.harness_dir) / 'gpu_experience_library.json'}")
+    return 0
+
+
+def _cmd_verify_dequant(args: argparse.Namespace) -> int:
+    report = verify_dequant3_invariants()
+    print(
+        f"Dequant3BitSpec: ok={report.ok} sorry={report.lean_has_sorry} "
+        f"words={report.words_checked} lanes={report.lanes_checked} "
+        f"scaled_cases={report.scaled_cases_checked} dot8_cases={report.dot8_boundary_cases_checked} "
+        f"max_abs_scaled={report.max_abs_scaled} (<=32767) max_abs_dot8={report.max_abs_dot8} (<=2147483647)"
+    )
+    if report.errors:
+        for err in report.errors:
+            print(f"  ERROR: {err}", file=sys.stderr)
+        return 1
+    if args.emit_cuda:
+        print("\n" + emit_cuda_dequant3_inline())
+    if args.emit_rust:
+        print("\n" + emit_rust_dequant3_inline())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="openquantum",
@@ -746,6 +821,32 @@ def build_parser() -> argparse.ArgumentParser:
     p_opt.add_argument("--api-key", default=None, help="Override API key from .env.")
     p_opt.add_argument("--dry-run", action="store_true", help="Run offline with deterministic mocks.")
     p_opt.set_defaults(func=_cmd_optimize_llm)
+
+    p_mg = sub.add_parser(
+        "mine-gpu",
+        help="Mine real-GPU RunPod benchmarks/logs and optionally evolve GPU Harness².",
+    )
+    p_mg.add_argument("--benchmarks-dir", default="benchmarks", help="Directory containing real-GPU JSONs.")
+    p_mg.add_argument("--logs-dir", default=None, help="Optional directory containing Magnitude .log files.")
+    p_mg.add_argument("--vram-budget-gb", type=float, default=7.2, help="Strict VRAM budget in GB (default: 7.2).")
+    p_mg.add_argument("--evolve", action="store_true", help="Run one Harness² Propose-Probe-Compose step.")
+    p_mg.add_argument("--harness-dir", default="harness", help="Directory for GPU Harness² state.")
+    p_mg.add_argument("--target", choices=("allocator", "prefetch"), default="prefetch", help="Inference target.")
+    p_mg.add_argument("--hardware", choices=("laptop8", "desktop8"), default="laptop8", help="Hardware profile.")
+    p_mg.add_argument("--probe-iters", type=int, default=3, help="Iterations per Harness² probe.")
+    p_mg.add_argument("--model", default=None, help="Override LLM model.")
+    p_mg.add_argument("--base-url", default=None, help="Override OpenAI-compatible base URL.")
+    p_mg.add_argument("--api-key", default=None, help="Override API key.")
+    p_mg.add_argument("--dry-run", action="store_true", help="Run evolution offline with deterministic mocks.")
+    p_mg.set_defaults(func=_cmd_mine_gpu)
+
+    p_vd = sub.add_parser(
+        "verify-dequant",
+        help="Verify formal 3-bit dequantization spec invariants and emit CUDA/Rust helpers.",
+    )
+    p_vd.add_argument("--emit-cuda", action="store_true", help="Print verified CUDA __device__ inline kernel.")
+    p_vd.add_argument("--emit-rust", action="store_true", help="Print verified Rust #[inline(always)] kernel.")
+    p_vd.set_defaults(func=_cmd_verify_dequant)
 
     return parser
 

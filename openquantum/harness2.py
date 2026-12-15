@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from openquantum.config import ChallengeConfig, RunConfig
+from openquantum.gpu_telemetry import GpuWeaknessReport
 from openquantum.lean_verifier import Verifier
-from openquantum.llm import LLMClient
+from openquantum.llm import LLMClient, LLMResponse
 
 
 @dataclass(frozen=True)
@@ -470,3 +471,206 @@ class Harness2Engine:
                 weakness = mine_weaknesses(probes_root)
 
         return results
+
+
+GPU_HARNESS2_PROPOSER_PROMPT = """You are the Harness² Meta-Optimizer for 8 GB VRAM / 16 GB RAM MoE LLM inference (`lookatmyquant` CUDA/Python + `magnitude` Rust/CUDA).
+
+Based on real-GPU telemetry (`tok/s`, `peak_vram_gb`, `gpu_hits`, `evicted_reread`, `b_wait_ms`) and prior experiments, propose a JSON mutation to guide inference optimization agents:
+{
+  "hypothesis": "why this scaffolding change improves tok/s while keeping VRAM <= 7.2 GB",
+  "system_addendum": "concise directive appended to the inference optimizer system prompt",
+  "add_tactic_hints": ["concrete kernel/cache tactic 1", "tactic 2"],
+  "add_architect_guidelines": ["architecture rule 1"],
+  "max_consecutive_repairs": 3,
+  "temperature": 0.3,
+  "escalate_after_failures": 2
+}
+
+Return ONLY valid JSON (optionally inside a ```json ... ``` block).
+"""
+
+
+class MockGpuProposerLLM:
+    """Deterministic telemetry-guided proposer for offline `--dry-run` GPU Harness² evolution."""
+
+    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+        del system_prompt
+        has_lamq = "LookAtMyQuant" in user_prompt
+        hints = [
+            "Use O(1) frequency-bucketed LFU+LRU eviction for both VRAM and host RAM expert caches.",
+            "Predict layer+1 cold experts via co-activation frequency and skip experts already resident in VRAM.",
+        ]
+        if has_lamq:
+            hints.append(
+                "Avoid torch.Tensor.pin_memory() per cold expert (cuMemHostAlloc stall); batch VRAM-resident experts via MoESideGEMV."
+            )
+        patch = {
+            "hypothesis": "Real-GPU telemetry shows cache misses and Python dispatch dominate decode latency under 7.2 GB VRAM.",
+            "system_addendum": "Prioritize LFU+LRU O(1) cache residency, co-activation prefetching, and CPU cold offload without exceeding 7.2 GB VRAM.",
+            "add_tactic_hints": hints,
+            "add_architect_guidelines": [
+                "Target Magnitude evicted_reread=0 and LookAtMyQuant zero per-expert Python loop overhead."
+            ],
+            "max_consecutive_repairs": 3,
+            "temperature": 0.3,
+            "escalate_after_failures": 2,
+        }
+        return LLMResponse(
+            content=f"```json\n{json.dumps(patch, indent=2)}\n```\n",
+            prompt_tokens=180,
+            completion_tokens=110,
+            model="mock-gpu-proposer",
+        )
+
+
+def _harness_guided_dry_run_client(target: str, cfg: HarnessConfig) -> LLMClient:
+    """Offline probe client whose optimization strength reflects Harness² directives."""
+    from openquantum.inference_loop import MockInferenceLLMClient
+
+    base = MockInferenceLLMClient(target=target)
+    if not cfg.tactic_hints and not cfg.system_addendum:
+        return base
+
+    class _GuidedMock:
+        def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+            if "Critic" in system_prompt or "Architect" in system_prompt:
+                return base.generate(system_prompt, user_prompt)
+            if target == "allocator":
+                code = (
+                    "def build_plan(profile_dict, model_dict):\n"
+                    "    return {\n"
+                    "        'hot_fraction': 0.50, 'warm_fraction': 0.42,\n"
+                    "        'hot_bpw': 3.5, 'warm_bpw': 3.0, 'cold_bpw': 2.0,\n"
+                    "        'use_mtp': True, 'use_cpu_cold_compute': True, 'kv_8bit': True,\n"
+                    "    }\n"
+                )
+            else:
+                code = (
+                    "from collections import defaultdict\n"
+                    "class MoECachePolicy:\n"
+                    "    def __init__(self):\n"
+                    "        self.freq = defaultdict(int)\n"
+                    "        self.last = {}\n"
+                    "        self.co = defaultdict(lambda: defaultdict(int))\n"
+                    "        self.prev_layer_experts = {}\n"
+                    "    def on_access(self, layer, expert_id, step):\n"
+                    "        key = (layer, expert_id)\n"
+                    "        self.freq[key] += 1\n"
+                    "        self.last[key] = step\n"
+                    "        if layer > 0:\n"
+                    "            for pe in self.prev_layer_experts.get(layer - 1, []):\n"
+                    "                self.co[(layer - 1, pe)][expert_id] += 1\n"
+                    "        cur = self.prev_layer_experts.setdefault(layer, [])\n"
+                    "        cur.append(expert_id)\n"
+                    "        if len(cur) > 8:\n"
+                    "            del cur[:-8]\n"
+                    "    def choose_evict(self, tier, resident_keys):\n"
+                    "        return min(resident_keys, key=lambda k: (self.freq.get(k, 0) * 8 + self.last.get(k, 0) * 0.01))\n"
+                    "    def predict_prefetch(self, layer, active_experts, num_layers):\n"
+                    "        if layer + 1 >= num_layers:\n"
+                    "            return []\n"
+                    "        scores = defaultdict(int)\n"
+                    "        for e in active_experts:\n"
+                    "            for nxt_e, cnt in self.co[(layer, e)].items():\n"
+                    "                scores[nxt_e] += cnt\n"
+                    "        top = sorted(scores.items(), key=lambda x: -x[1])[:6]\n"
+                    "        return [(layer + 1, nxt_e) for nxt_e, _ in top]\n"
+                    "    def should_compute_on_cpu(self, layer, expert_id):\n"
+                    "        return self.freq.get((layer, expert_id), 0) <= 5\n"
+                )
+            return LLMResponse(f"```python\n{code}```\n", 140, 90, "mock-gpu-guided")
+
+    return _GuidedMock()
+
+
+def evolve_gpu_harness(
+    *,
+    report: GpuWeaknessReport,
+    harness_dir: Path,
+    proposer_llm: LLMClient,
+    target: str = "prefetch",
+    hardware: str = "laptop8",
+    probe_iters: int = 3,
+    dry_run: bool = False,
+) -> tuple[HarnessConfig, ExperienceEntry]:
+    """Run one Harness² Propose-Probe-Compose cycle driven by real-GPU telemetry."""
+    from openquantum.inference_loop import InferenceDiscoveryLoop
+    from openquantum.moe_sim import HardwareProfile
+
+    h_dir = Path(harness_dir)
+    active_path = h_dir / "gpu_active_harness.json"
+    exp_lib = ExperienceLibrary(h_dir / "gpu_experience_library.json")
+    active_cfg = (
+        HarnessConfig.load(active_path) if active_path.exists() else HarnessConfig.default()
+    )
+    if not active_path.exists():
+        active_cfg.save(active_path)
+
+    profile = (
+        HardwareProfile.desktop_8gb_32gb_nvme()
+        if hardware == "desktop8"
+        else HardwareProfile.laptop_8gb_16gb_nvme()
+    )
+    repo_root = Path(__file__).resolve().parent.parent
+    baseline_map = {
+        "allocator": repo_root / "challenges" / "inference" / "lamq_allocator_baseline.py",
+        "prefetch": repo_root / "challenges" / "inference" / "magnitude_prefetch_baseline.py",
+    }
+    if target not in baseline_map:
+        raise ValueError(f"Unsupported inference target {target!r}")
+    baseline_path = baseline_map[target]
+    probes_root = h_dir / "gpu_probes"
+
+    def _run_probe(cfg: HarnessConfig, tag: str) -> float:
+        client = (
+            _harness_guided_dry_run_client(target, cfg)
+            if dry_run
+            else proposer_llm
+        )
+        summary = InferenceDiscoveryLoop(
+            target=target,
+            baseline_path=baseline_path,
+            runs_dir=probes_root / tag,
+            llm_client=client,
+            profile=profile,
+            max_iters=probe_iters,
+            harness_config=cfg,
+        ).run()
+        return float(summary.best_score)
+
+    base_score = _run_probe(active_cfg, f"baseline_v{active_cfg.version}")
+
+    recent = exp_lib.render_recent()
+    prompt_parts = [
+        f"Target component: `{target}` on `{hardware}`",
+        f"Active GPU harness version: v{active_cfg.version}",
+        f"Current tactic_hints: {active_cfg.tactic_hints}",
+        "",
+        report.render_markdown(),
+    ]
+    if recent:
+        prompt_parts.extend(["Recent GPU Harness² experiments:"] + [f"- {r}" for r in recent])
+
+    prop_resp = proposer_llm.generate(GPU_HARNESS2_PROPOSER_PROMPT, "\n".join(prompt_parts))
+    patch = _parse_json_patch(prop_resp.content)
+    hypothesis = str(patch.get("hypothesis") or "Real-GPU telemetry mutation")
+    candidate_cfg, summary_txt = apply_mutation_patch(active_cfg, patch)
+
+    probe_score = _run_probe(candidate_cfg, f"gen_v{candidate_cfg.version}")
+    adopted = probe_score > base_score
+    if adopted:
+        candidate_cfg.save(active_path)
+
+    entry = ExperienceEntry(
+        generation=len(exp_lib.entries) + 1,
+        hypothesis=hypothesis,
+        mutation_summary=summary_txt,
+        baseline_score=round(base_score, 4),
+        probe_score=round(probe_score, 4),
+        baseline_cost=None,
+        probe_cost=None,
+        adopted=adopted,
+        timestamp=datetime.now(timezone.utc).isoformat(),
+    )
+    exp_lib.append(entry)
+    return (candidate_cfg if adopted else active_cfg), entry

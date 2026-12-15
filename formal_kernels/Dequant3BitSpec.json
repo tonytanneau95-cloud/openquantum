@@ -1,0 +1,22 @@
+{
+  "name": "Dequant3BitSpec",
+  "lean_spec": "formal_kernels/Dequant3BitSpec.lean",
+  "namespace": "OpenQuantum.Kernels",
+  "encoding": {
+    "bits_per_weight": 3,
+    "lanes_per_u32": 8,
+    "signed_range": [-4, 3],
+    "scale_range": [0, 255]
+  },
+  "theorems": [
+    "OpenQuantum.Kernels.decodeLaneFast_eq_ref",
+    "OpenQuantum.Kernels.decodeLaneFast_bounds",
+    "OpenQuantum.Kernels.dequantScaled_bounds",
+    "OpenQuantum.Kernels.dequantScaled_no_int16_overflow",
+    "OpenQuantum.Kernels.dot8_no_int32_overflow"
+  ],
+  "hardware_targets": [
+    "CUDA (lookatmyquant packed 3-bit expert matvec)",
+    "Rust/CUDA (magnitude Q3/IQ3/custom packed expert kernels)"
+  ]
+}

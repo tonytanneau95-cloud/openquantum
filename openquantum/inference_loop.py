@@ -7,10 +7,14 @@ import re
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from openquantum.bench_verifier import BenchmarkVerifier
 from openquantum.llm import LLMClient, LLMResponse
 from openquantum.moe_sim import BenchMetrics, HardwareProfile, Qwen4MoEModelSpec
+
+if TYPE_CHECKING:
+    from openquantum.harness2 import HarnessConfig
 
 INFERENCE_SYSTEM_PROMPT = """You are an expert LLM inference systems & quantization engineer optimizing Qwen4-35B-A3B for a laptop with 8 GB VRAM (7.2 GB usable), 16 GB RAM (9.2 GB usable), and 500 GB NVMe SSD.
 
@@ -211,6 +215,7 @@ class InferenceDiscoveryLoop:
         model_spec: Qwen4MoEModelSpec | None = None,
         trace_path: Path | None = None,
         max_iters: int = 4,
+        harness_config: HarnessConfig | None = None,
     ) -> None:
         self.target = target
         self.baseline_path = Path(baseline_path)
@@ -218,6 +223,7 @@ class InferenceDiscoveryLoop:
         self.model_spec = model_spec or Qwen4MoEModelSpec()
         self.llm = llm_client
         self.max_iters = max(1, max_iters)
+        self.harness_config = harness_config
         self.verifier = BenchmarkVerifier(
             target=target,
             profile=self.profile,
@@ -278,10 +284,16 @@ class InferenceDiscoveryLoop:
                 total_prompt += critic_resp.prompt_tokens
                 total_completion += critic_resp.completion_tokens
 
+                arch_extra = ""
+                if self.harness_config and self.harness_config.architect_guidelines:
+                    arch_extra = "\nHarness² Guidelines:\n" + "\n".join(
+                        f"- {g}" for g in self.harness_config.architect_guidelines
+                    )
+
                 arch_resp = self.llm.generate(
                     "You are the Inference Architect.",
                     f"Target: {self.target} on {self.profile.name}.\n"
-                    f"Critic notes:\n{critic_note}\nCurrent best code:\n```python\n{best_code}\n```",
+                    f"Critic notes:\n{critic_note}{arch_extra}\nCurrent best code:\n```python\n{best_code}\n```",
                 )
                 arch_note = arch_resp.content.strip()
                 total_prompt += arch_resp.prompt_tokens
@@ -295,7 +307,12 @@ class InferenceDiscoveryLoop:
                     f"Current best code:\n```python\n{best_code}\n```"
                 )
 
-            resp = self.llm.generate(INFERENCE_SYSTEM_PROMPT, user_prompt)
+            sys_prompt = (
+                self.harness_config.render_system_prompt(INFERENCE_SYSTEM_PROMPT)
+                if self.harness_config is not None
+                else INFERENCE_SYSTEM_PROMPT
+            )
+            resp = self.llm.generate(sys_prompt, user_prompt)
             total_prompt += resp.prompt_tokens
             total_completion += resp.completion_tokens
 
