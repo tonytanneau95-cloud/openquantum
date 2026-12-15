@@ -1,0 +1,826 @@
+diff --git a/runtime_cuda/__init__.py b/runtime_cuda/__init__.py
+index b181a7f..76a1bf3 100644
+--- a/runtime_cuda/__init__.py
++++ b/runtime_cuda/__init__.py
+@@ -92,6 +92,7 @@ def _attach_adapter(target, adapter):
+ @contextmanager
+ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, drafter=None, codec="full",
+                global_kv=None, router_mode=None, ple_ram_mb=0.0, ple_table: str | Path | None = None,
++               cold_cache_mb=256, gpu_cold_cache_mb=0, cold_eviction="lru", cold_prefetch_workers=0, cold_pin_memory=False,
+                vision=None, vision_mode="auto", adapter=None, memory_preset=None, cache_mb=None,
+                hot_fraction=None, cpu_cache_mb=None, cpu_cold_compute=False, head_topk=None, prefetch=True):
+     """Open a packed CUDA decoder and tokenizer. Qwen4 resolves its companion on the first image by default."""
+@@ -219,9 +220,14 @@ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, dra
+                 path,
+                 device=dev,
+                 router_mode=router_mode,
++                cold_cache_mb=int(cold_cache_mb),
+                 ple_ram_mb=float(ple_ram_mb or 0.0),
+                 ple_table=ple_table,
+                 kv_mode=kv_mode,
++                gpu_cold_cache_mb=int(gpu_cold_cache_mb),
++                cold_eviction=str(cold_eviction),
++                cold_prefetch_workers=int(cold_prefetch_workers),
++                cold_pin_memory=bool(cold_pin_memory),
+             )
+             loaded = LoadedModel(eng, path, path_or_repo, "qwen4", ordinal)
+             try:
+diff --git a/runtime_cuda/cli.py b/runtime_cuda/cli.py
+index cde01f3..d217ded 100644
+--- a/runtime_cuda/cli.py
++++ b/runtime_cuda/cli.py
+@@ -58,6 +58,16 @@ def add_qwen4_args(parser):
+     parser.add_argument("--router-mode", help="split Qwen4 router mode (see the available modes in lamq info)")
+     parser.add_argument("--ple-ram-mb", type=float, default=0.0,
+                         help="RAM budget in MB for hot compressed n-gram buckets (default 0, stream from disk)")
++    parser.add_argument("--cold-cache-mb", type=int, default=256,
++                        help="RAM cache budget in MB for split cold experts (default 256)")
++    parser.add_argument("--gpu-cold-cache-mb", type=int, default=0,
++                        help="GPU VRAM cache budget in MB for promoted cold experts (default 0)")
++    parser.add_argument("--cold-eviction", choices=("lru", "lfu_lru"), default="lru",
++                        help="eviction policy for cold expert caches (default lru)")
++    parser.add_argument("--cold-prefetch-workers", type=int, default=0,
++                        help="background I/O threads for co-activation cold expert prefetching (default 0)")
++    parser.add_argument("--cold-pin-memory", action="store_true",
++                        help="pin cold expert host RAM buffers for non-blocking PCIe DMA")
+     table = parser.add_mutually_exclusive_group()
+     table.add_argument("--ple-table", metavar="PATH_OR_HF_REPO", help="use this Qwen4 n-gram fact table")
+     table.add_argument("--full-table", dest="ple_table", action="store_const", const=QWEN4_FULL_TABLE_REPO,
+@@ -115,6 +125,16 @@ def qwen4_load_kwargs(args):
+         options["router_mode"] = args.router_mode
+     if getattr(args, "ple_ram_mb", 0.0):
+         options["ple_ram_mb"] = args.ple_ram_mb
++    if getattr(args, "cold_cache_mb", 256) != 256:
++        options["cold_cache_mb"] = args.cold_cache_mb
++    if getattr(args, "gpu_cold_cache_mb", 0):
++        options["gpu_cold_cache_mb"] = args.gpu_cold_cache_mb
++    if getattr(args, "cold_eviction", "lru") != "lru":
++        options["cold_eviction"] = args.cold_eviction
++    if getattr(args, "cold_prefetch_workers", 0):
++        options["cold_prefetch_workers"] = args.cold_prefetch_workers
++    if getattr(args, "cold_pin_memory", False):
++        options["cold_pin_memory"] = True
+     if getattr(args, "ple_table", None) is not None:
+         options["ple_table"] = args.ple_table
+     if getattr(args, "vision", None) is not None:
+diff --git a/runtime_cuda/qwen4/codec.py b/runtime_cuda/qwen4/codec.py
+index b7d234c..d03d8ee 100644
+--- a/runtime_cuda/qwen4/codec.py
++++ b/runtime_cuda/qwen4/codec.py
+@@ -13,7 +13,7 @@ from collections import OrderedDict
+ from concurrent.futures import ThreadPoolExecutor
+ from dataclasses import dataclass
+ from pathlib import Path
+-from threading import Lock
++from threading import Event, Lock
+ from typing import Any
+ 
+ import numpy as np
+@@ -739,76 +739,350 @@ def compute_qwen4_ngram_ids_np(
+     return full, new_ctx
+ 
+ 
++def _pread_into_bytearray(fd: int, size: int, offset: int) -> bytearray:
++    """Read `size` bytes at `offset` into one writable `bytearray` via `os.pread`."""
++    buf = bytearray(size)
++    if size <= 0:
++        return buf
++    mv = memoryview(buf)
++    done = 0
++    while done < size:
++        chunk = os.pread(fd, min(size - done, 1 << 28), offset + done)
++        if not chunk:
++            raise EOFError(f"short pread: got {done} of {size} bytes at offset {offset}")
++        n = len(chunk)
++        mv[done : done + n] = chunk
++        done += n
++    return buf
++
++
+ class ColdExpertBlobStore:
+-    """Thread-safe 4096B-aligned `pread` + bounded LRU cache for Stage 5 / Stage 6 cold flash experts."""
++    """Thread-safe 4096B-aligned `pread` + LRU/LFU-LRU cache + async prefetcher for cold flash experts."""
++
++    _DTYPE_MAP = {
++        "uint8": np.uint8,
++        "int8": np.int8,
++        "int32": np.int32,
++        "uint32": np.uint32,
++        "float16": np.float16,
++        "float32": np.float32,
++    }
+ 
+-    def __init__(self, packed_dir: Path, layer_metas: list[dict[str, Any]], max_cache_bytes: int = 256 * 1024 * 1024):
++    def __init__(
++        self,
++        packed_dir: Path,
++        layer_metas: list[dict[str, Any]],
++        max_cache_bytes: int = 256 * 1024 * 1024,
++        *,
++        eviction_policy: str = "lru",
++        pin_memory: bool = False,
++        prefetch_workers: int = 0,
++    ):
++        if eviction_policy not in ("lru", "lfu_lru"):
++            raise ValueError(f"Unknown eviction_policy {eviction_policy!r} (expected 'lru' or 'lfu_lru')")
+         self.dir = Path(packed_dir)
+         self.max_cache_bytes = int(max_cache_bytes)
++        self.eviction_policy = eviction_policy
++        self.pin_memory = bool(pin_memory)
++        self.prefetch_workers = max(0, int(prefetch_workers))
++
+         self._lock = Lock()
+         self.cur_bytes = 0
+         self._cache: OrderedDict[tuple[int, int], dict[str, Any]] = OrderedDict()
++        self._item_bytes: dict[tuple[int, int], int] = {}
++        self._freq: dict[tuple[int, int], int] = {}
++        self._freq_buckets: dict[int, OrderedDict[tuple[int, int], None]] = {}
++        self._min_freq = 1
++
+         self._fds: dict[int, int] = {}
+         self._index: dict[int, dict[int, dict[str, Any]]] = {}
++        self._cold_sets: dict[int, set[int]] = {}
++        self._layer_dims: dict[int, tuple[int, int]] = {}
++
++        self._inflight: dict[tuple[int, int], Event] = {}
++        self._inflight_res: dict[tuple[int, int], dict[str, Any]] = {}
++        self._inflight_err: dict[tuple[int, int], BaseException] = {}
++
++        self._pool: ThreadPoolExecutor | None = (
++            ThreadPoolExecutor(max_workers=self.prefetch_workers, thread_name_prefix="lamq-prefetch")
++            if self.prefetch_workers > 0
++            else None
++        )
++        self._coact: dict[tuple[int, int], dict[int, int]] = {}
++        self._prev_active: dict[int, list[int]] = {}
++        self._prefetched_keys: set[tuple[int, int]] = set()
++        self._torch = None
++
+         self.hits = 0
+         self.misses = 0
+         self.bytes_read = 0
++        self.prefetch_submitted = 0
++        self.prefetch_hits = 0
+ 
+         try:
+             for li, m in enumerate(layer_metas):
+                 exp = m.get("experts", {})
++                self._layer_dims[li] = (int(exp.get("hidden_size", 0)), int(exp.get("intermediate_size", 0)))
+                 cfile = exp.get("cold_file")
+                 if cfile:
+                     self._fds[li] = os.open(str(self.dir / cfile), os.O_RDONLY)
+-                    self._index[li] = {int(k): v for k, v in exp.get("cold_index", {}).items()}
++                    idx_map = {int(k): v for k, v in exp.get("cold_index", {}).items()}
++                    self._index[li] = idx_map
++                    self._cold_sets[li] = set(idx_map.keys())
+         except Exception:
+             self.close()
+             raise
+ 
+     def close(self) -> None:
++        with self._lock:
++            pool = self._pool
++            self._pool = None
++        if pool is not None:
++            pool.shutdown(wait=True, cancel_futures=True)
+         with self._lock:
+             for fd in self._fds.values():
+                 os.close(fd)
+             self._fds.clear()
+             self._cache.clear()
++            self._item_bytes.clear()
++            self._freq.clear()
++            self._freq_buckets.clear()
++            self._prefetched_keys.clear()
++            self._inflight_res.clear()
++            self._inflight_err.clear()
+             self.cur_bytes = 0
+ 
+-    def get_expert_raw(self, layer_idx: int, expert_id: int) -> dict[str, Any]:
+-        """Return parsed numpy dict `{gu_fmt, dn_fmt, gu: {...}, dn: {...}}` for a cold expert (LRU cached)."""
+-        with self._lock:
+-            return self._get(layer_idx, expert_id)
++    def is_cold(self, layer_idx: int, expert_id: int) -> bool:
++        return expert_id in self._cold_sets.get(layer_idx, ())
+ 
+-    def _get(self, layer_idx: int, expert_id: int) -> dict[str, Any]:
+-        key = (layer_idx, expert_id)
+-        hit = self._cache.get(key)
+-        if hit is not None:
++    def _touch_locked(self, key: tuple[int, int]) -> None:
++        if self.eviction_policy == "lru":
+             self._cache.move_to_end(key)
+-            self.hits += 1
+-            return hit
++            return
++        freq = self._freq.get(key, 1)
++        bucket = self._freq_buckets.get(freq)
++        if bucket is not None:
++            bucket.pop(key, None)
++            if not bucket:
++                del self._freq_buckets[freq]
++                if self._min_freq == freq:
++                    self._min_freq = freq + 1
++        nf = min(freq + 1, 64)
++        self._freq[key] = nf
++        self._freq_buckets.setdefault(nf, OrderedDict())[key] = None
++
++    def _insert_locked(self, key: tuple[int, int], parsed: dict[str, Any], nbytes: int) -> None:
++        if key in self._cache:
++            self._touch_locked(key)
++            return
++        while self.cur_bytes + nbytes > self.max_cache_bytes and self._cache:
++            if self.eviction_policy == "lru":
++                ev_key, _ = self._cache.popitem(last=False)
++            else:
++                while self._min_freq not in self._freq_buckets or not self._freq_buckets[self._min_freq]:
++                    if not self._freq_buckets:
++                        break
++                    self._min_freq = min(self._freq_buckets)
++                bucket = self._freq_buckets[self._min_freq]
++                ev_key, _ = bucket.popitem(last=False)
++                if not bucket:
++                    del self._freq_buckets[self._min_freq]
++                self._freq.pop(ev_key, None)
++                self._cache.pop(ev_key, None)
++            ev_b = self._item_bytes.pop(ev_key, 0)
++            self._prefetched_keys.discard(ev_key)
++            self.cur_bytes = max(0, self.cur_bytes - ev_b)
+ 
+-        self.misses += 1
++        self._cache[key] = parsed
++        self._item_bytes[key] = nbytes
++        self.cur_bytes += nbytes
++        if self.eviction_policy == "lfu_lru":
++            self._freq[key] = 1
++            self._freq_buckets.setdefault(1, OrderedDict())[key] = None
++            self._min_freq = 1
++
++    def _read_and_parse(self, layer_idx: int, expert_id: int) -> tuple[dict[str, Any], int, int]:
+         entry = self._index[layer_idx][expert_id]
+-        raw = _pread_exact(self._fds[layer_idx], entry["nbytes"], entry["offset"])
+-        self.bytes_read += len(raw)
+-
+-        parsed: dict[str, Any] = {"gu_fmt": entry["gu_fmt"], "dn_fmt": entry["dn_fmt"], "gu": {}, "dn": {}}
++        fd = self._fds[layer_idx]
++        buf = _pread_into_bytearray(fd, entry["nbytes"], entry["offset"])
++        read_len = len(buf)
++
++        parsed: dict[str, Any] = {
++            "gu_fmt": entry["gu_fmt"],
++            "dn_fmt": entry["dn_fmt"],
++            "gu": {},
++            "dn": {},
++        }
+         pos = 0
+-        dtype_map = {"uint8": np.uint8, "int8": np.int8, "int32": np.int32, "uint32": np.uint32,
+-                     "float16": np.float16, "float32": np.float32}
+         for part in entry["parts"]:
+             nb = part["nbytes"]
+-            dt = dtype_map[part["dtype"]]
+-            arr = np.frombuffer(raw, dtype=dt, count=nb // np.dtype(dt).itemsize, offset=pos).reshape(part["shape"]).copy()
++            dt = self._DTYPE_MAP[part["dtype"]]
++            arr = np.frombuffer(buf, dtype=dt, count=nb // np.dtype(dt).itemsize, offset=pos).reshape(part["shape"])
+             parsed[part["side"]][part["name"]] = arr
+             pos += nb
+ 
+-        if pos > self.max_cache_bytes:
+-            return parsed
+-        self._cache[key] = parsed
+-        self.cur_bytes += pos
+-        while self.cur_bytes > self.max_cache_bytes:
+-            _, evicted = self._cache.popitem(last=False)
+-            ev_b = sum(a.nbytes for side in ("gu", "dn") for a in evicted[side].values())
+-            self.cur_bytes = max(0, self.cur_bytes - ev_b)
++        H, I = self._layer_dims.get(layer_idx, (0, 0))
++        if I > 0 and "s_in_bits" in parsed["dn"]:
++            parsed["dn"]["s_in_f32"] = unpack_signs_np(parsed["dn"]["s_in_bits"], I).astype(np.float32)
++        if I > 0 and "s_out_bits" in parsed["gu"]:
++            parsed["gu"]["s_out_f32"] = unpack_signs_np(parsed["gu"]["s_out_bits"], 2 * I).astype(np.float32)
++        if H > 0 and "s_out_bits" in parsed["dn"]:
++            parsed["dn"]["s_out_f32"] = unpack_signs_np(parsed["dn"]["s_out_bits"], H).astype(np.float32)
++
++        if self.pin_memory:
++            torch_mod = self._torch
++            if torch_mod is None:
++                import torch as torch_mod
++                self._torch = torch_mod
++            if torch_mod.cuda.is_available():
++                t_dict: dict[str, dict[str, Any]] = {"gu": {}, "dn": {}}
++                total_b = 0
++                for side in ("gu", "dn"):
++                    for k, arr in parsed[side].items():
++                        pt = torch_mod.from_numpy(np.ascontiguousarray(arr)).pin_memory()
++                        t_dict[side][k] = pt
++                        parsed[side][k] = pt.numpy()
++                        total_b += pt.numel() * pt.element_size()
++                parsed["torch"] = t_dict
++                return parsed, total_b, read_len
++
++        parsed["_buf"] = buf
++        total_b = sum(
++            a.nbytes
++            for side in ("gu", "dn")
++            for a in parsed[side].values()
++            if isinstance(a, np.ndarray)
++        )
++        return parsed, total_b, read_len
++
++    def get_expert_raw(self, layer_idx: int, expert_id: int, *, count_hit: bool = True) -> dict[str, Any]:
++        """Return parsed dict `{gu_fmt, dn_fmt, gu: {...}, dn: {...}}` for a cold expert."""
++        key = (layer_idx, expert_id)
++        while True:
++            with self._lock:
++                hit = self._cache.get(key)
++                if hit is not None:
++                    self._touch_locked(key)
++                    if count_hit:
++                        self.hits += 1
++                        if key in self._prefetched_keys:
++                            self.prefetch_hits += 1
++                            self._prefetched_keys.discard(key)
++                    return hit
++                ev = self._inflight.get(key)
++                if ev is None:
++                    ev = Event()
++                    self._inflight[key] = ev
++                    break
++            ev.wait()
++            with self._lock:
++                err = self._inflight_err.get(key)
++                if err is not None:
++                    raise err
++                res = self._inflight_res.get(key)
++                if res is not None:
++                    if count_hit:
++                        self.hits += 1
++                        if key in self._prefetched_keys:
++                            self.prefetch_hits += 1
++                            self._prefetched_keys.discard(key)
++                    return res
++
++        try:
++            parsed, total_b, read_len = self._read_and_parse(layer_idx, expert_id)
++        except BaseException as exc:
++            with self._lock:
++                self._inflight_err[key] = exc
++                self._inflight.pop(key, None)
++                ev.set()
++            raise
++
++        with self._lock:
++            if count_hit:
++                self.misses += 1
++            self.bytes_read += read_len
++            if total_b <= self.max_cache_bytes:
++                self._insert_locked(key, parsed, total_b)
++            self._inflight_res[key] = parsed
++            self._inflight_err.pop(key, None)
++            self._inflight.pop(key, None)
++            ev.set()
++            if key in self._cache:
++                self._inflight_res.pop(key, None)
+         return parsed
+ 
++    def _prefetch_one(self, layer_idx: int, expert_id: int) -> None:
++        try:
++            self.get_expert_raw(layer_idx, expert_id, count_hit=False)
++        except Exception:
++            pass
++
++    def prefetch_same_layer(self, layer_idx: int, expert_ids: list[int], skip_fn=None) -> None:
++        if self._pool is None or not expert_ids:
++            return
++        to_fetch: list[int] = []
++        with self._lock:
++            cold_set = self._cold_sets.get(layer_idx, ())
++            for eid in expert_ids:
++                if eid not in cold_set:
++                    continue
++                k = (layer_idx, eid)
++                if k in self._cache or k in self._inflight:
++                    continue
++                if skip_fn is not None and skip_fn(layer_idx, eid):
++                    continue
++                self._prefetched_keys.add(k)
++                self.prefetch_submitted += 1
++                to_fetch.append(eid)
++        pool = self._pool
++        if pool is not None:
++            for eid in to_fetch:
++                pool.submit(self._prefetch_one, layer_idx, eid)
++
++    def submit_prefetch(
++        self,
++        layer_idx: int,
++        active_experts: list[int],
++        num_layers: int,
++        skip_fn=None,
++        top_k: int = 8,
++    ) -> None:
++        if self._pool is None or not active_experts:
++            return
++        next_layer = layer_idx + 1
++        to_fetch: list[int] = []
++        with self._lock:
++            prev = self._prev_active.get(layer_idx - 1)
++            if prev:
++                for p in prev:
++                    cmap = self._coact.setdefault((layer_idx - 1, p), {})
++                    for e in active_experts:
++                        cmap[e] = cmap.get(e, 0) + 1
++            self._prev_active[layer_idx] = list(active_experts)
++
++            if next_layer < num_layers:
++                cold_next = self._cold_sets.get(next_layer, ())
++                if cold_next:
++                    scores: dict[int, int] = {}
++                    for e in active_experts:
++                        for nxt, cnt in self._coact.get((layer_idx, e), {}).items():
++                            if nxt in cold_next:
++                                scores[nxt] = scores.get(nxt, 0) + cnt
++                        if e in cold_next:
++                            scores[e] = scores.get(e, 0) + 1
++                    if scores:
++                        ranked = sorted(scores.items(), key=lambda kv: -kv[1])[:top_k]
++                        for eid, _ in ranked:
++                            k = (next_layer, eid)
++                            if k in self._cache or k in self._inflight:
++                                continue
++                            if skip_fn is not None and skip_fn(next_layer, eid):
++                                continue
++                            self._prefetched_keys.add(k)
++                            self.prefetch_submitted += 1
++                            to_fetch.append(eid)
++        pool = self._pool
++        if pool is not None:
++            for eid in to_fetch:
++                pool.submit(self._prefetch_one, next_layer, eid)
++
+diff --git a/runtime_cuda/qwen4/model.py b/runtime_cuda/qwen4/model.py
+index 50f9134..4ac989f 100644
+--- a/runtime_cuda/qwen4/model.py
++++ b/runtime_cuda/qwen4/model.py
+@@ -18,6 +18,7 @@ import math
+ import sys
+ import time
+ import weakref
++from collections import OrderedDict
+ from contextlib import ExitStack
+ from functools import partial
+ from pathlib import Path
+@@ -671,6 +672,91 @@ class _RoutedExperts(torch.autograd.Function):
+         return dx.to(x.dtype), None, dw, None
+ 
+ 
++class GPUColdExpertCache:
++    """Bounded GPU resident cache for dynamically-promoted cold experts (LRU or LFU+LRU)."""
++
++    def __init__(self, max_bytes: int, eviction_policy: str = "lfu_lru"):
++        if eviction_policy not in ("lru", "lfu_lru"):
++            raise ValueError(f"Unknown GPU cache eviction_policy {eviction_policy!r}")
++        self.max_bytes = max(0, int(max_bytes))
++        self.eviction_policy = eviction_policy
++        self.cur_bytes = 0
++        self._cache: OrderedDict[tuple[int, int], dict[str, Any]] = OrderedDict()
++        self._item_bytes: dict[tuple[int, int], int] = {}
++        self._freq: dict[tuple[int, int], int] = {}
++        self._freq_buckets: dict[int, OrderedDict[tuple[int, int], None]] = {}
++        self._min_freq = 1
++        self.hits = 0
++        self.misses = 0
++
++    def contains(self, key: tuple[int, int]) -> bool:
++        return key in self._cache
++
++    def _touch(self, key: tuple[int, int]) -> None:
++        if self.eviction_policy == "lru":
++            self._cache.move_to_end(key)
++            return
++        freq = self._freq.get(key, 1)
++        bucket = self._freq_buckets.get(freq)
++        if bucket is not None:
++            bucket.pop(key, None)
++            if not bucket:
++                del self._freq_buckets[freq]
++                if self._min_freq == freq:
++                    self._min_freq = freq + 1
++        nf = min(freq + 1, 64)
++        self._freq[key] = nf
++        self._freq_buckets.setdefault(nf, OrderedDict())[key] = None
++
++    def get(self, key: tuple[int, int]) -> dict[str, Any] | None:
++        entry = self._cache.get(key)
++        if entry is None:
++            self.misses += 1
++            return None
++        self.hits += 1
++        self._touch(key)
++        return entry
++
++    def put(self, key: tuple[int, int], entry: dict[str, Any], nbytes: int) -> None:
++        if self.max_bytes <= 0 or nbytes > self.max_bytes:
++            return
++        if key in self._cache:
++            self._touch(key)
++            return
++        while self.cur_bytes + nbytes > self.max_bytes and self._cache:
++            if self.eviction_policy == "lru":
++                ev_key, _ = self._cache.popitem(last=False)
++            else:
++                while self._min_freq not in self._freq_buckets or not self._freq_buckets[self._min_freq]:
++                    if not self._freq_buckets:
++                        break
++                    self._min_freq = min(self._freq_buckets)
++                bucket = self._freq_buckets[self._min_freq]
++                ev_key, _ = bucket.popitem(last=False)
++                if not bucket:
++                    del self._freq_buckets[self._min_freq]
++                self._freq.pop(ev_key, None)
++                self._cache.pop(ev_key, None)
++            ev_b = self._item_bytes.pop(ev_key, 0)
++            self.cur_bytes = max(0, self.cur_bytes - ev_b)
++
++        self._cache[key] = entry
++        self._item_bytes[key] = nbytes
++        self.cur_bytes += nbytes
++        if self.eviction_policy == "lfu_lru":
++            self._freq[key] = 1
++            self._freq_buckets.setdefault(1, OrderedDict())[key] = None
++            self._min_freq = 1
++
++    def clear(self) -> None:
++        self._cache.clear()
++        self._item_bytes.clear()
++        self._freq.clear()
++        self._freq_buckets.clear()
++        self.cur_bytes = 0
++        self._min_freq = 1
++
++
+ class PackedQwen4MoE:
+     """256-expert MoE + gated shared expert with zero-sync fused `MoESideGEMV` on whole-RAM CUDA builds."""
+ 
+@@ -684,6 +770,7 @@ class PackedQwen4MoE:
+         cfg: Qwen4Config,
+         device: torch.device,
+         cold_store: ColdExpertBlobStore | None = None,
++        gpu_cold_cache: GPUColdExpertCache | None = None,
+         *,
+         prefix: str | None = None,
+     ):
+@@ -692,6 +779,7 @@ class PackedQwen4MoE:
+         self.device = device
+         self.luts = luts
+         self.cold_store = cold_store
++        self.gpu_cold_cache = gpu_cold_cache
+         self.is_split = bool(layer_meta.get("is_split", False))
+         pref = prefix or f"model.language_model.layers.{layer_idx}"
+ 
+@@ -879,43 +967,107 @@ class PackedQwen4MoE:
+             )
+ 
+         assert self.cold_store is not None
+-        raw = self.cold_store.get_expert_raw(self.layer_idx, e)
+-        gu_d, dn_d = raw["gu"], raw["dn"]
++        g_cache = self.gpu_cold_cache
++        key = (self.layer_idx, e)
++        gpu_entry = g_cache.get(key) if g_cache is not None else None
++        if gpu_entry is None:
++            raw = self.cold_store.get_expert_raw(self.layer_idx, e)
++            gpu_entry, nbytes = self._materialize_cold_gpu(raw, gf, df)
++            if g_cache is not None:
++                g_cache.put(key, gpu_entry, nbytes)
++
++        gu_g, dn_g = gpu_entry["gu"], gpu_entry["dn"]
+         if gf == "nvfp4r":
+             gu_out = _packed_matvec_or_matmul(
+                 x_e, "nvfp4r",
+-                torch.from_numpy(gu_d["codes"]).to(self.device), None, None, 2 * self.I, self.H,
+-                block_scales=torch.from_numpy(gu_d["block_scales"]).to(self.device),
+-                outer=torch.from_numpy(gu_d["outer"]).to(self.device),
+-                s_blk=torch.from_numpy(gu_d["s_blk"]).to(self.device),
++                gu_g["codes"], None, None, 2 * self.I, self.H,
++                block_scales=gu_g["block_scales"],
++                outer=gu_g["outer"],
++                s_blk=gu_g["s_blk"],
+             )
+         else:
+-            c_t = torch.from_numpy(gu_d["codes"]).to(self.device)
+-            s_t = torch.from_numpy(gu_d["scales"]).to(self.device)
+-            so_t = self._output_signs("gu", gf, gu_d.get("s_out_bits"), 2 * self.I)
+             gu_out = _packed_matvec_or_matmul(
+-                x_e if xr_gu is None else xr_gu, gf, c_t, s_t, self.gu_luts[gf], 2 * self.I, self.H,
+-                s_in=self.gu_s_in, s_out=so_t, pre_rotated=xr_gu is not None,
++                x_e if xr_gu is None else xr_gu, gf, gu_g["codes"], gu_g["scales"], self.gu_luts[gf], 2 * self.I, self.H,
++                s_in=self.gu_s_in, s_out=gu_g["s_out"], pre_rotated=xr_gu is not None,
+             ).to(x_e.dtype)
+         gate, up = gu_out.chunk(2, dim=-1)
+         mid = F.silu(gate) * up
+         if df == "nvfp4r":
+             return _packed_matvec_or_matmul(
+                 mid, "nvfp4r",
+-                torch.from_numpy(dn_d["codes"]).to(self.device), None, None, self.H, self.I,
+-                block_scales=torch.from_numpy(dn_d["block_scales"]).to(self.device),
+-                outer=torch.from_numpy(dn_d["outer"]).to(self.device),
+-                s_blk=torch.from_numpy(dn_d["s_blk"]).to(self.device),
++                dn_g["codes"], None, None, self.H, self.I,
++                block_scales=dn_g["block_scales"],
++                outer=dn_g["outer"],
++                s_blk=dn_g["s_blk"],
+             )
+         return _packed_matvec_or_matmul(
+             mid, df,
+-            torch.from_numpy(dn_d["codes"]).to(self.device),
+-            torch.from_numpy(dn_d["scales"]).to(self.device),
++            dn_g["codes"],
++            dn_g["scales"],
+             self.dn_luts[df], self.H, self.I,
+-            s_in=torch.from_numpy(unpack_signs_np(dn_d["s_in_bits"], self.I)).to(device=self.device, dtype=torch.float32),
+-            s_out=self._output_signs("dn", df, dn_d.get("s_out_bits"), self.H),
++            s_in=dn_g["s_in"],
++            s_out=dn_g["s_out"],
+         )
+ 
++    def _to_dev(self, raw_side: dict[str, Any], torch_side: dict[str, Any] | None, name: str, *, dtype=None) -> torch.Tensor:
++        if torch_side is not None and name in torch_side:
++            t = torch_side[name]
++            return t.to(device=self.device, dtype=dtype, non_blocking=True) if dtype is not None else t.to(device=self.device, non_blocking=True)
++        t = torch.from_numpy(raw_side[name])
++        return t.to(device=self.device, dtype=dtype) if dtype is not None else t.to(device=self.device)
++
++    def _materialize_cold_gpu(self, raw: dict[str, Any], gf: str, df: str) -> tuple[dict[str, Any], int]:
++        gu_d, dn_d = raw["gu"], raw["dn"]
++        t_raw = raw.get("torch")
++        t_gu = t_raw.get("gu") if t_raw else None
++        t_dn = t_raw.get("dn") if t_raw else None
++
++        gu_g: dict[str, Any] = {}
++        if gf == "nvfp4r":
++            gu_g["codes"] = self._to_dev(gu_d, t_gu, "codes")
++            gu_g["block_scales"] = self._to_dev(gu_d, t_gu, "block_scales")
++            gu_g["outer"] = self._to_dev(gu_d, t_gu, "outer")
++            gu_g["s_blk"] = self._to_dev(gu_d, t_gu, "s_blk")
++        else:
++            gu_g["codes"] = self._to_dev(gu_d, t_gu, "codes")
++            gu_g["scales"] = self._to_dev(gu_d, t_gu, "scales")
++            if gf in self._disabled_out_rot["gu"]:
++                gu_g["s_out"] = None
++            elif "s_out_f32" in gu_d:
++                gu_g["s_out"] = self._to_dev(gu_d, t_gu, "s_out_f32")
++            else:
++                gu_g["s_out"] = self._output_signs("gu", gf, gu_d.get("s_out_bits"), 2 * self.I)
++
++        dn_g: dict[str, Any] = {}
++        if df == "nvfp4r":
++            dn_g["codes"] = self._to_dev(dn_d, t_dn, "codes")
++            dn_g["block_scales"] = self._to_dev(dn_d, t_dn, "block_scales")
++            dn_g["outer"] = self._to_dev(dn_d, t_dn, "outer")
++            dn_g["s_blk"] = self._to_dev(dn_d, t_dn, "s_blk")
++        else:
++            dn_g["codes"] = self._to_dev(dn_d, t_dn, "codes")
++            dn_g["scales"] = self._to_dev(dn_d, t_dn, "scales")
++            if "s_in_f32" in dn_d:
++                dn_g["s_in"] = self._to_dev(dn_d, t_dn, "s_in_f32")
++            else:
++                dn_g["s_in"] = torch.from_numpy(unpack_signs_np(dn_d["s_in_bits"], self.I)).to(device=self.device, dtype=torch.float32)
++            if df in self._disabled_out_rot["dn"]:
++                dn_g["s_out"] = None
++            elif "s_out_f32" in dn_d:
++                dn_g["s_out"] = self._to_dev(dn_d, t_dn, "s_out_f32")
++            else:
++                dn_g["s_out"] = self._output_signs("dn", df, dn_d.get("s_out_bits"), self.H)
++
++        nbytes = 0
++        for side_d in (gu_g, dn_g):
++            for v in side_d.values():
++                if isinstance(v, torch.Tensor):
++                    nbytes += v.numel() * v.element_size()
++        return {"gu": gu_g, "dn": dn_g}, nbytes
++
++    def _skip_prefetch(self, layer_idx: int, expert_id: int) -> bool:
++        return self.gpu_cold_cache is not None and self.gpu_cold_cache.contains((layer_idx, expert_id))
++
+     def __call__(self, hidden_states: torch.Tensor) -> torch.Tensor:
+         B, T, H = hidden_states.shape
+         x = hidden_states.reshape(-1, H)
+@@ -989,8 +1141,23 @@ class PackedQwen4MoE:
+             return out
+ 
+         # Prefill / split-Flash / CPU reference path
++        routes = list(self._active_routes(topk_idx))
++        if self.cold_store is not None and self.is_split and self.cold_store.prefetch_workers > 0:
++            active_eids = [e for e, _, _ in routes]
++            missing_cold = [
++                e for e in active_eids
++                if self.gu_slot[e] < 0 and (self.gpu_cold_cache is None or not self.gpu_cold_cache.contains((self.layer_idx, e)))
++            ]
++            if missing_cold:
++                self.cold_store.prefetch_same_layer(self.layer_idx, missing_cold, skip_fn=self._skip_prefetch)
++            self.cold_store.submit_prefetch(
++                self.layer_idx,
++                active_eids,
++                self.cfg.num_hidden_layers,
++                skip_fn=self._skip_prefetch,
++            )
+         out = torch.zeros_like(x)
+-        for e, tok_t, k_t in self._active_routes(topk_idx):
++        for e, tok_t, k_t in routes:
+             y_e = self._run_one_expert(e, x[tok_t], xr_all[tok_t])
+             w_e = topk_w[tok_t, k_t].unsqueeze(-1)
+             out.index_add_(0, tok_t, (y_e * w_e).to(out.dtype))
+@@ -1484,6 +1651,7 @@ class Qwen4DecoderLayer:
+         device: torch.device,
+         ple_reader: PLETableReader | None = None,
+         cold_store: ColdExpertBlobStore | None = None,
++        gpu_cold_cache: GPUColdExpertCache | None = None,
+         *,
+         native_mtp: bool = False,
+     ):
+@@ -1512,7 +1680,7 @@ class Qwen4DecoderLayer:
+ 
+         self.attn_hc = Qwen4GatedResidual(f"{pref}.attn_hyper_connection", layer_idx, layer_tensors, layer_meta, steering, luts, cfg, device, use_combine=True, exact=native_mtp)
+         self.mlp_hc = Qwen4GatedResidual(f"{pref}.mlp_hyper_connection", layer_idx, layer_tensors, layer_meta, steering, luts, cfg, device, use_combine=True, exact=native_mtp)
+-        self.mlp = PackedQwen4MoE(layer_idx, layer_tensors, layer_meta, steering, luts, cfg, device, cold_store=cold_store, prefix=pref)
++        self.mlp = PackedQwen4MoE(layer_idx, layer_tensors, layer_meta, steering, luts, cfg, device, cold_store=cold_store, gpu_cold_cache=gpu_cold_cache, prefix=pref)
+ 
+         self.has_ple = (layer_idx + 1) in cfg.ple_layer_ids
+         if self.has_ple:
+@@ -1976,6 +2144,10 @@ class Qwen4CUDAModel:
+         ple_ram_mb: float = 0.0,
+         kv_mode: str | None = None,
+         ple_table: str | Path | None = None,
++        gpu_cold_cache_mb: int = 0,
++        cold_eviction: str = "lru",
++        cold_prefetch_workers: int = 0,
++        cold_pin_memory: bool = False,
+     ):
+         self.packed_dir = Path(packed_dir)
+         self.device = torch.device(device)
+@@ -2015,16 +2187,34 @@ class Qwen4CUDAModel:
+                 opened.callback(self.ple_reader.close)
+ 
+             layer_metas = [json.loads((self.packed_dir / f"layer_{i:02d}_meta.json").read_text()) for i in range(self.config.num_hidden_layers)]
+-            self.cold_store = ColdExpertBlobStore(self.packed_dir, layer_metas, max_cache_bytes=cold_cache_mb * 1024 * 1024) if self.is_split else None
++            self.cold_store = (
++                ColdExpertBlobStore(
++                    self.packed_dir,
++                    layer_metas,
++                    max_cache_bytes=cold_cache_mb * 1024 * 1024,
++                    eviction_policy=cold_eviction,
++                    pin_memory=cold_pin_memory,
++                    prefetch_workers=cold_prefetch_workers,
++                )
++                if self.is_split
++                else None
++            )
+             if self.cold_store is not None:
+                 opened.callback(self.cold_store.close)
++            self.gpu_cold_cache = (
++                GPUColdExpertCache(gpu_cold_cache_mb * 1024 * 1024, eviction_policy=cold_eviction)
++                if self.is_split and gpu_cold_cache_mb > 0 and self.device.type == "cuda"
++                else None
++            )
++            if self.gpu_cold_cache is not None:
++                opened.callback(self.gpu_cold_cache.clear)
+ 
+             self.layers: list[Qwen4DecoderLayer] = []
+             for i in range(self.config.num_hidden_layers):
+                 lt = st_load_pt(str(self.packed_dir / f"layer_{i:02d}_packed.safetensors"))
+                 self.layers.append(Qwen4DecoderLayer(
+                     i, lt, layer_metas[i], self.steering, self.luts, self.config, self.device,
+-                    ple_reader=self.ple_reader, cold_store=self.cold_store,
++                    ple_reader=self.ple_reader, cold_store=self.cold_store, gpu_cold_cache=self.gpu_cold_cache,
+                 ))
+                 del lt
+             # Unsupported expert layouts select routes on the CPU, including in whole-RAM packs.
+@@ -2750,9 +2940,14 @@ def load_qwen4_cuda(
+     path_or_dir: str | Path,
+     device: str = "cuda",
+     router_mode: str | None = None,
++    cold_cache_mb: int = 256,
+     ple_ram_mb: float = 0.0,
+     kv_mode: str | None = None,
+     ple_table: str | Path | None = None,
++    gpu_cold_cache_mb: int = 0,
++    cold_eviction: str = "lru",
++    cold_prefetch_workers: int = 0,
++    cold_pin_memory: bool = False,
+ ):
+     from transformers import AutoTokenizer
+ 
+@@ -2761,9 +2956,14 @@ def load_qwen4_cuda(
+         p,
+         device=device,
+         router_mode=router_mode,
++        cold_cache_mb=cold_cache_mb,
+         ple_ram_mb=ple_ram_mb,
+         kv_mode=kv_mode,
+         ple_table=ple_table,
++        gpu_cold_cache_mb=gpu_cold_cache_mb,
++        cold_eviction=cold_eviction,
++        cold_prefetch_workers=cold_prefetch_workers,
++        cold_pin_memory=cold_pin_memory,
+     )
+     tok = AutoTokenizer.from_pretrained(p, local_files_only=True)
+     return model, tok
