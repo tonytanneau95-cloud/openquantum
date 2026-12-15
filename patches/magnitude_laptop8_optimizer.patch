@@ -1,0 +1,89 @@
+diff --git a/inference/engine/executor/src/experts/watcher/link.rs b/inference/engine/executor/src/experts/watcher/link.rs
+index 6643e94..50112bb 100644
+--- a/inference/engine/executor/src/experts/watcher/link.rs
++++ b/inference/engine/executor/src/experts/watcher/link.rs
+@@ -604,7 +604,7 @@ impl LinkMover {
+                             .saturating_sub(copier.copies.flight())
+                             .min(active_room);
+                         let next_stack = core.stack(next_layer);
+-                        let mut cands: Vec<(usize, f64)> = Vec::new();
++                        let mut cands: Vec<(usize, usize, usize, f64)> = Vec::new();
+                         if let Some(routing) = shared
+                             .steps
+                             .while_owned(wait_step, |owned| {
+@@ -633,6 +633,7 @@ impl LinkMover {
+                                     })
+                                     .into_iter()
+                                     .take(room)
++                                    .map(|(e2, p)| (next_layer, next_stack, e2, p))
+                                     .collect();
+                             }
+                         }
+@@ -646,15 +647,36 @@ impl LinkMover {
+                                     && core.directory.tier_record(l, e).is_some()
+                                     && core.directory.staged_entry(group, (l, e)).is_none()
+                             }) {
+-                                if let Some(existing) = cands.iter_mut().find(|(e, _)| *e == cand.expert) {
+-                                    existing.1 = existing.1.max(cand.p_next);
++                                if let Some(existing) = cands.iter_mut().find(|(_, s, e, _)| *s == next_stack && *e == cand.expert) {
++                                    existing.3 = existing.3.max(cand.p_next);
+                                 } else {
+-                                    cands.push((cand.expert, cand.p_next));
++                                    cands.push((next_layer, next_stack, cand.expert, cand.p_next));
++                                }
++                            }
++                            let next2_layer = wait_layer.saturating_add(2);
++                            let rem = room.saturating_sub(cands.len());
++                            if rem > 0
++                                && next2_layer < layers
++                                && core.layers[next2_layer].group == group
++                                && !core.steps.step_served(wait_step, next2_layer, progress)
++                            {
++                                let next2_stack = core.stack(next2_layer);
++                                for cand in reuse.next_step_candidates(rem, false, |l, e| {
++                                    l == next2_stack
++                                        && core.owns_stack_expert(l, e)
++                                        && core.directory.held(l, e).is_none()
++                                        && !core.directory.placing((l, e))
++                                        && core.directory.tier_record(l, e).is_some()
++                                        && core.directory.staged_entry(group, (l, e)).is_none()
++                                }) {
++                                    if !cands.iter().any(|(_, s, e, _)| *s == next2_stack && *e == cand.expert) {
++                                        cands.push((next2_layer, next2_stack, cand.expert, cand.p_next));
++                                    }
+                                 }
+                             }
+                         }
+-                        cands.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
+-                        for (expert, p_pred) in cands {
++                        cands.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| b.3.total_cmp(&a.3)));
++                        for (target_layer, target_stack, expert, p_pred) in cands {
+                             if copier.copies.flight() >= nvme_stage_depth
+                                 || core.directory.staged_for_step(group, wait_step) >= active_cap
+                             {
+@@ -685,7 +707,7 @@ impl LinkMover {
+                             };
+                             let priority = TransferPriority::Stage {
+                                 step: wait_step,
+-                                layer: next_layer,
++                                layer: target_layer,
+                                 p: p_pred.clamp(0.0, 1.0),
+                             };
+                             match post_stage(
+@@ -697,14 +719,14 @@ impl LinkMover {
+                                 group,
+                                 slot,
+                                 wait_step,
+-                                (next_stack, expert),
++                                (target_stack, expert),
+                             ) {
+                                 Ok(Some((tier, ticket))) => {
+                                     self.stage_issued.insert((group, slot), (wait_step, Instant::now()));
+                                     core.directory.stage(
+                                         group,
+                                         slot,
+-                                        (next_stack, expert),
++                                        (target_stack, expert),
+                                         wait_step,
+                                         tier,
+                                         ticket,

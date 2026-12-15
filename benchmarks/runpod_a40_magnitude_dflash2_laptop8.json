@@ -1,0 +1,916 @@
+{
+  "gpu": "NVIDIA A40",
+  "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+  "drafter": "magnitudedev/Qwen4-35B-A3B-GGUF (Qwen4-35B-A3B-DFlash2-BF16.gguf, 0.79 GB)",
+  "engine": "magnitudedev/magnitude 0.1.0",
+  "results": [
+    {
+      "name": "laptop8_plain_cold_ssd",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "drafter_state": null,
+      "cold_flush": true,
+      "warm_second_pass": false,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 274.43,
+      "peak_vram_mib": 6599,
+      "peak_vram_gb": 6.92,
+      "laptop8_vram_ok": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+            "modelBytes": 5433484280,
+            "contextBytes": 278830240,
+            "computeBytes": 830799720,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 854540288,
+            "contextBytes": 0,
+            "computeBytes": 10141696,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 48,
+          "floorSlots": 6,
+          "ceilingSlots": 64,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+              "bytes": 3271563496
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 371458048
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 5,
+            "ceilingSlots": 256,
+            "bytes": 354418688
+          },
+          "diskBytes": 17219977216,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 13.635,
+      "steady_decode_tok_s": 14.729,
+      "total_completion_tokens": 384,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 96,
+          "wall_s": 11.2568,
+          "predicted_per_second": 11.034,
+          "prompt_per_second": 19.015,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 2419.12237,
+            "time_to_first_token_ms": 2610.801543,
+            "prompt_per_token_ms": 52.589616739130435,
+            "prompt_per_second": 19.015160444322625,
+            "predicted_n": 96,
+            "predicted_ms": 8609.43766,
+            "predicted_per_token_ms": 90.62565957894736,
+            "predicted_per_second": 11.034402448998046,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.6170029999999995
+          },
+          "text_preview": "## Step-by-Step Solution\n\n**Step 1: Multiply 17 \u00d7 23**\n\nBreak it down:\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = **391**\n\n**Step 2: Add 41**\n\n- 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 7.4721,
+          "predicted_per_second": 14.606,
+          "prompt_per_second": 51.822,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 906.942122,
+            "time_to_first_token_ms": 914.2254760000001,
+            "prompt_per_token_ms": 19.29664089361702,
+            "prompt_per_second": 51.822491049765134,
+            "predicted_n": 96,
+            "predicted_ms": 6504.169635,
+            "predicted_per_token_ms": 68.46494352631579,
+            "predicted_per_second": 14.606015115102391,
+            "sampler_ms": 0.0,
+            "parser_ms": 5.416932
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: lowes"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 7.0034,
+          "predicted_per_second": 15.214,
+          "prompt_per_second": 75.891,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 685.191367,
+            "time_to_first_token_ms": 736.204375,
+            "prompt_per_token_ms": 13.176757057692308,
+            "prompt_per_second": 75.89120719321613,
+            "predicted_n": 96,
+            "predicted_ms": 6244.211183,
+            "predicted_per_token_ms": 65.72853876842106,
+            "predicted_per_second": 15.214091454600311,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.967331000000001
+          },
+          "text_preview": "\u2022 **Predictive layer-ahead loading:** MoE prefetching exploits the known routing architecture to predict which expert FFN weights will be needed in the next layer(s) and issues NVM"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 7.5825,
+          "predicted_per_second": 13.96,
+          "prompt_per_second": 68.333,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 687.805475,
+            "time_to_first_token_ms": 693.901824,
+            "prompt_per_token_ms": 14.634159042553192,
+            "prompt_per_second": 68.3332740263517,
+            "predicted_n": 96,
+            "predicted_ms": 6805.143959,
+            "predicted_per_token_ms": 71.63309430526316,
+            "predicted_per_second": 13.960027968895464,
+            "sampler_ms": 0.0,
+            "parser_ms": 5.185663
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Stop It\n\n## The Core Problem: Two Parsing Stages\n\nWhen your application sends a query to SQLite, there are **two distinct parsers** involve"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 128,
+        "hinted_landings": 14145,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 2290.645,
+        "ce_tail_file_ms_mean": 14.655,
+        "reactor_file_total": 3992,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 20
+      }
+    },
+    {
+      "name": "laptop8_plain_warm_ram",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "drafter_state": null,
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 57.86,
+      "peak_vram_mib": 6599,
+      "peak_vram_gb": 6.92,
+      "laptop8_vram_ok": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+            "modelBytes": 5447115960,
+            "contextBytes": 278830240,
+            "computeBytes": 817168040,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 881803264,
+            "contextBytes": 0,
+            "computeBytes": 10145792,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 48,
+          "floorSlots": 6,
+          "ceilingSlots": 64,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+              "bytes": 3271563496
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 425984000
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 6,
+            "ceilingSlots": 256,
+            "bytes": 408944640
+          },
+          "diskBytes": 17219977216,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 16.466,
+      "steady_decode_tok_s": 16.674,
+      "total_completion_tokens": 384,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 96,
+          "wall_s": 6.9311,
+          "predicted_per_second": 15.706,
+          "prompt_per_second": 56.587,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 812.913754,
+            "time_to_first_token_ms": 849.660383,
+            "prompt_per_token_ms": 17.672038130434782,
+            "prompt_per_second": 56.58656871488977,
+            "predicted_n": 96,
+            "predicted_ms": 6048.682199,
+            "predicted_per_token_ms": 63.67033893684211,
+            "predicted_per_second": 15.70590037210186,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.067818
+          },
+          "text_preview": "## Step-by-Step Solution\n\n**Step 1: Multiply 17 \u00d7 23**\n\nBreak it down:\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = **391**\n\n**Step 2: Add 41**\n\n- 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 7.487,
+          "predicted_per_second": 15.207,
+          "prompt_per_second": 40.043,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 1173.725121,
+            "time_to_first_token_ms": 1187.894517,
+            "prompt_per_token_ms": 24.972874914893616,
+            "prompt_per_second": 40.04344727661324,
+            "predicted_n": 96,
+            "predicted_ms": 6247.00607,
+            "predicted_per_token_ms": 65.75795863157894,
+            "predicted_per_second": 15.207284727354201,
+            "sampler_ms": 0.0,
+            "parser_ms": 5.052616
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: lowes"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 6.4014,
+          "predicted_per_second": 17.428,
+          "prompt_per_second": 59.631,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 872.035874,
+            "time_to_first_token_ms": 882.9444440000001,
+            "prompt_per_token_ms": 16.769920653846153,
+            "prompt_per_second": 59.630574326578675,
+            "predicted_n": 96,
+            "predicted_ms": 5451.139513,
+            "predicted_per_token_ms": 57.38041592631579,
+            "predicted_per_second": 17.427548822304377,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.428871
+          },
+          "text_preview": "\u2022 **Predictive layer-ahead loading:** MoE prefetching exploits the known routing architecture to predict which expert FFN weights will be needed in the next layer(s) and issues NVM"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 6.4202,
+          "predicted_per_second": 17.042,
+          "prompt_per_second": 60.815,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 772.833527,
+            "time_to_first_token_ms": 799.770942,
+            "prompt_per_token_ms": 16.443266531914894,
+            "prompt_per_second": 60.81516699003148,
+            "predicted_n": 96,
+            "predicted_ms": 5574.553177,
+            "predicted_per_token_ms": 58.679507126315784,
+            "predicted_per_second": 17.041724598118407,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.550199
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Stop It\n\n## The Core Problem: Two Parsing Stages\n\nWhen your application sends a query to SQLite, there are **two distinct parsers** involve"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 356,
+        "hinted_landings": 53853,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 2364.369,
+        "ce_tail_file_ms_mean": 12.598,
+        "reactor_file_total": 5471,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 36
+      }
+    },
+    {
+      "name": "laptop8_dflash2_cold_ssd",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": true,
+      "drafter_state": {
+        "reference": {
+          "_tag": "Local",
+          "path": "/root/work/models/qwen4-dflash2/Qwen4-35B-A3B-DFlash2-BF16.gguf"
+        },
+        "method": {
+          "_tag": "DFlash2"
+        },
+        "state": {
+          "_tag": "Ready"
+        },
+        "updateAvailable": false
+      },
+      "cold_flush": true,
+      "warm_second_pass": false,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 165.78,
+      "peak_vram_mib": 6627,
+      "peak_vram_gb": 6.949,
+      "laptop8_vram_ok": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+            "modelBytes": 4415586120,
+            "contextBytes": 306447520,
+            "computeBytes": 1283041361,
+            "auxiliaryBytes": 517067719
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1088622592,
+            "contextBytes": 0,
+            "computeBytes": 31272960,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 30,
+          "floorSlots": 6,
+          "ceilingSlots": 53,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+              "bytes": 2044731256
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 490733568
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 5,
+            "ceilingSlots": 256,
+            "bytes": 354418688
+          },
+          "diskBytes": 17421041664,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 10.79,
+      "steady_decode_tok_s": 9.753,
+      "total_completion_tokens": 384,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 96,
+          "wall_s": 7.2744,
+          "predicted_per_second": 15.677,
+          "prompt_per_second": 40.867,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 1125.612228,
+            "time_to_first_token_ms": 1162.914567,
+            "prompt_per_token_ms": 24.46983104347826,
+            "prompt_per_second": 40.86664914944403,
+            "predicted_n": 96,
+            "predicted_ms": 6059.702619,
+            "predicted_per_token_ms": 63.78634335789474,
+            "predicted_per_second": 15.677336987153561,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.350809,
+            "draft_n": 82,
+            "draft_n_accepted": 60
+          },
+          "text_preview": "## Step-by-Step Solution\n\n**Step 1: Multiply 17 \u00d7 23**\n\nBreak it down:\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = **391**\n\n**Step 2: Add 41**\n\n- 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 8.6267,
+          "predicted_per_second": 12.336,
+          "prompt_per_second": 55.733,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 843.307961,
+            "time_to_first_token_ms": 862.837545,
+            "prompt_per_token_ms": 17.942722574468085,
+            "prompt_per_second": 55.732902063757464,
+            "predicted_n": 96,
+            "predicted_ms": 7700.821101,
+            "predicted_per_token_ms": 81.06127474736843,
+            "predicted_per_second": 12.336346832893398,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.328978,
+            "draft_n": 142,
+            "draft_n_accepted": 58
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass HybridByteCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: a"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 12.4767,
+          "predicted_per_second": 8.297,
+          "prompt_per_second": 54.46,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 954.825016,
+            "time_to_first_token_ms": 961.810698,
+            "prompt_per_token_ms": 18.36201953846154,
+            "prompt_per_second": 54.46024049290305,
+            "predicted_n": 96,
+            "predicted_ms": 11449.412283,
+            "predicted_per_token_ms": 120.52012929473683,
+            "predicted_per_second": 8.297369127064739,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.9252540000000002,
+            "draft_n": 107,
+            "draft_n_accepted": 8
+          },
+          "text_preview": "\u2022 **Predictive layer-ahead loading:** MoE prefetching exploits the known routing architecture to anticipate which expert weights will be needed in upcoming layers, issuing NVMe rea"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 11.2856,
+          "predicted_per_second": 9.154,
+          "prompt_per_second": 56.88,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 826.295396,
+            "time_to_first_token_ms": 844.763083,
+            "prompt_per_token_ms": 17.58075310638298,
+            "prompt_per_second": 56.88038469961413,
+            "predicted_n": 96,
+            "predicted_ms": 10378.027626,
+            "predicted_per_token_ms": 109.24239606315788,
+            "predicted_per_second": 9.153955204551313,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.368844,
+            "draft_n": 5,
+            "draft_n_accepted": 1
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Stop It\n\n## The Core Problem: Two Parsing Stages\n\nWhen your application sends a query to SQLite, there are **two distinct parsers** involve"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 217,
+        "hinted_landings": 25075,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 3797.269,
+        "ce_tail_file_ms_mean": 43.125,
+        "reactor_file_total": 4496,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 20
+      }
+    },
+    {
+      "name": "laptop8_dflash2_warm_ram",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": true,
+      "drafter_state": {
+        "reference": {
+          "_tag": "Local",
+          "path": "/root/work/models/qwen4-dflash2/Qwen4-35B-A3B-DFlash2-BF16.gguf"
+        },
+        "method": {
+          "_tag": "DFlash2"
+        },
+        "state": {
+          "_tag": "Ready"
+        },
+        "updateAvailable": false
+      },
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 51.62,
+      "peak_vram_mib": 6844,
+      "peak_vram_gb": 7.176,
+      "laptop8_vram_ok": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+            "modelBytes": 4415586120,
+            "contextBytes": 306447520,
+            "computeBytes": 1283041361,
+            "auxiliaryBytes": 517067719
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1170411520,
+            "contextBytes": 0,
+            "computeBytes": 31272960,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 30,
+          "floorSlots": 6,
+          "ceilingSlots": 53,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+              "bytes": 2044731256
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 545259520
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 6,
+            "ceilingSlots": 256,
+            "bytes": 408944640
+          },
+          "diskBytes": 17351180288,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 11.668,
+      "steady_decode_tok_s": 12.579,
+      "total_completion_tokens": 384,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 96,
+          "wall_s": 10.6318,
+          "predicted_per_second": 9.484,
+          "prompt_per_second": 79.516,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 578.499267,
+            "time_to_first_token_ms": 606.0866550000001,
+            "prompt_per_token_ms": 12.57607102173913,
+            "prompt_per_second": 79.5160903808025,
+            "predicted_n": 96,
+            "predicted_ms": 10016.53608,
+            "predicted_per_token_ms": 105.43722189473684,
+            "predicted_per_second": 9.484316658099633,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.8746359999999997,
+            "draft_n": 25,
+            "draft_n_accepted": 7
+          },
+          "text_preview": "## Step-by-Step Solution\n\n**Step 1: Multiply 17 \u00d7 23**\n\nBreak it down:\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = **391**\n\n**Step 2: Add 41**\n\n- 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 9.7996,
+          "predicted_per_second": 10.676,
+          "prompt_per_second": 55.639,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 844.733102,
+            "time_to_first_token_ms": 868.482994,
+            "prompt_per_token_ms": 17.973044723404257,
+            "prompt_per_second": 55.638875626777555,
+            "predicted_n": 96,
+            "predicted_ms": 8898.051029,
+            "predicted_per_token_ms": 93.66369504210526,
+            "predicted_per_second": 10.676495301092524,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.149631,
+            "draft_n": 5,
+            "draft_n_accepted": 5
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: lowes"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 7.2962,
+          "predicted_per_second": 15.147,
+          "prompt_per_second": 55.849,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 931.089663,
+            "time_to_first_token_ms": 965.634074,
+            "prompt_per_token_ms": 17.905570442307692,
+            "prompt_per_second": 55.848541839090316,
+            "predicted_n": 96,
+            "predicted_ms": 6271.977571,
+            "predicted_per_token_ms": 66.0208165368421,
+            "predicted_per_second": 15.146737838996012,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.08909
+          },
+          "text_preview": "\u2022 **Predictive layer-ahead loading:** MoE prefetching exploits the known routing architecture to predict which expert FFN weights will be needed in the next layer(s) and issues NVM"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 8.6727,
+          "predicted_per_second": 12.297,
+          "prompt_per_second": 54.311,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 865.39214,
+            "time_to_first_token_ms": 894.5934060000001,
+            "prompt_per_token_ms": 18.412598723404255,
+            "prompt_per_second": 54.310638874071586,
+            "predicted_n": 96,
+            "predicted_ms": 7725.204161,
+            "predicted_per_token_ms": 81.3179385368421,
+            "predicted_per_second": 12.297409624408242,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.832762,
+            "draft_n": 4,
+            "draft_n_accepted": 1
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Stop It\n\n## The Core Problem: Two Parsing Stages\n\nWhen your application sends a query to SQLite, there are **two distinct parsers** involve"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 1064,
+        "hinted_landings": 60839,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 3701.358,
+        "ce_tail_file_ms_mean": 25.094,
+        "reactor_file_total": 7838,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 36
+      }
+    },
+    {
+      "name": "a40_dflash2_reference_48gb",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": true,
+      "drafter_state": {
+        "reference": {
+          "_tag": "Local",
+          "path": "/root/work/models/qwen4-dflash2/Qwen4-35B-A3B-DFlash2-BF16.gguf"
+        },
+        "method": {
+          "_tag": "DFlash2"
+        },
+        "state": {
+          "_tag": "Ready"
+        },
+        "updateAvailable": false
+      },
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": null,
+      "host_max_bytes": null,
+      "load_s": 138.19,
+      "peak_vram_mib": 24269,
+      "peak_vram_gb": 25.448,
+      "laptop8_vram_ok": false,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+            "modelBytes": 19641832520,
+            "contextBytes": 394458816,
+            "computeBytes": 1749426472,
+            "auxiliaryBytes": 660100048
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 787152896,
+            "contextBytes": 0,
+            "computeBytes": 234704896,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 2
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 256,
+          "floorSlots": 6,
+          "ceilingSlots": 256,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:252e2d9558d71d7de8f5e8c917a40dbe",
+              "bytes": 17448312416
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 361234432
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 0,
+            "ceilingSlots": 256,
+            "bytes": 245366784
+          },
+          "diskBytes": 0,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 118.278,
+      "steady_decode_tok_s": 107.532,
+      "total_completion_tokens": 384,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 96,
+          "wall_s": 0.6385,
+          "predicted_per_second": 167.156,
+          "prompt_per_second": 1023.885,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 44.926919,
+            "time_to_first_token_ms": 49.834611,
+            "prompt_per_token_ms": 0.976672152173913,
+            "prompt_per_second": 1023.8850342708789,
+            "predicted_n": 96,
+            "predicted_ms": 568.332742,
+            "predicted_per_token_ms": 5.982449915789474,
+            "predicted_per_second": 167.15559914019522,
+            "sampler_ms": 0.0,
+            "parser_ms": 1.783204,
+            "draft_n": 74,
+            "draft_n_accepted": 57
+          },
+          "text_preview": "## Step-by-Step Solution\n\n**Step 1: Multiply 17 \u00d7 23**\n\nBreak it down:\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = **391**\n\n**Step 2: Add 41**\n\n- 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 0.715,
+          "predicted_per_second": 148.904,
+          "prompt_per_second": 1022.529,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 45.964486,
+            "time_to_first_token_ms": 56.169553,
+            "prompt_per_token_ms": 0.9779677872340425,
+            "prompt_per_second": 1022.5285669462288,
+            "predicted_n": 96,
+            "predicted_ms": 637.994112,
+            "predicted_per_token_ms": 6.715727494736842,
+            "predicted_per_second": 148.90419552962896,
+            "sampler_ms": 0.0,
+            "parser_ms": 1.4662469999999999,
+            "draft_n": 186,
+            "draft_n_accepted": 66
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction score "
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 1.2289,
+          "predicted_per_second": 82.173,
+          "prompt_per_second": 1093.897,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 47.536447,
+            "time_to_first_token_ms": 53.135563,
+            "prompt_per_token_ms": 0.9141624423076924,
+            "prompt_per_second": 1093.897488804748,
+            "predicted_n": 96,
+            "predicted_ms": 1156.092312,
+            "predicted_per_token_ms": 12.169392757894737,
+            "predicted_per_second": 82.17336886848877,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.02725,
+            "draft_n": 296,
+            "draft_n_accepted": 42
+          },
+          "text_preview": "\u2022 **Predictive layer-ahead loading:** MoE prefetching exploits the known routing architecture to predict which expert weights will be needed for the next token(s) and begins stream"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 0.9557,
+          "predicted_per_second": 107.444,
+          "prompt_per_second": 975.011,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 48.204609,
+            "time_to_first_token_ms": 54.161788,
+            "prompt_per_token_ms": 1.0256299787234042,
+            "prompt_per_second": 975.0105015891738,
+            "predicted_n": 96,
+            "predicted_ms": 884.17917,
+            "predicted_per_token_ms": 9.307149157894736,
+            "predicted_per_second": 107.44428643348384,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.219348,
+            "draft_n": 128,
+            "draft_n_accepted": 44
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Stop It\n\n## The Core Problem: Two Parsing Stages\n\nWhen your application sends a query to SQLite, there are **two distinct parsers** involve"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 0,
+        "hinted_landings": 0,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 0
+      }
+    }
+  ]
+}
