@@ -10,14 +10,17 @@ from pathlib import Path
 
 from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
+from openquantum.bench_verifier import BenchmarkVerifier
 from openquantum.config import ChallengeConfig, LLMConfig, RunConfig, load_dotenv
 from openquantum.dashboard import serve_dashboard
 from openquantum.dataset import export_rlvr_dataset
 from openquantum.harness2 import Harness2Engine, HarnessConfig
+from openquantum.inference_loop import InferenceDiscoveryLoop, MockInferenceLLMClient
 from openquantum.lean_verifier import LeanVerifier, MockLeanVerifier, Verifier
 from openquantum.leaderboard import update_leaderboard_from_runs
 from openquantum.llm import LLMClient, MockLLMClient, OpenAICompatibleClient
 from openquantum.loop import DiscoveryLoop
+from openquantum.moe_sim import HardwareProfile, Qwen4MoEModelSpec
 from openquantum.qasm_export import export_lean_to_qasm
 
 
@@ -437,6 +440,87 @@ def _cmd_evolve(args: argparse.Namespace) -> int:
     return _cmd_evolve_harness(evolve_args)
 
 
+def _resolve_hardware(name: str) -> HardwareProfile:
+    if name == "desktop8":
+        return HardwareProfile.desktop_8gb_32gb_nvme()
+    return HardwareProfile.laptop_8gb_16gb_nvme()
+
+
+def _cmd_bench_laptop(args: argparse.Namespace) -> int:
+    profile = _resolve_hardware(args.hardware)
+    spec = Qwen4MoEModelSpec()
+    print(
+        f"Hardware profile: {profile.name} "
+        f"(VRAM <= {profile.vram_budget_gb} GB, RAM <= {profile.ram_budget_gb} GB, NVMe {profile.nvme_bw_gbps} GB/s)"
+    )
+    print(
+        f"Target model    : {spec.name} "
+        f"({spec.num_layers}L x {spec.experts_per_layer} experts, top-{spec.top_k})"
+    )
+
+    alloc_path = Path("challenges/inference/lamq_allocator_baseline.py")
+    alloc_m, _ = BenchmarkVerifier(target="allocator", profile=profile, model_spec=spec).verify(
+        alloc_path.read_text(encoding="utf-8")
+    )
+    print(
+        f"\n[lookatmyquant baseline] score={alloc_m.score} tok/s={alloc_m.tok_s} "
+        f"VRAM={alloc_m.vram_gb}GB RAM={alloc_m.ram_gb}GB SSD={alloc_m.ssd_gb}GB KL={alloc_m.kl_nats}"
+    )
+
+    pref_path = Path("challenges/inference/magnitude_prefetch_baseline.py")
+    pref_m, _ = BenchmarkVerifier(target="prefetch", profile=profile, model_spec=spec).verify(
+        pref_path.read_text(encoding="utf-8")
+    )
+    print(
+        f"[magnitude baseline]     score={pref_m.score} tok/s={pref_m.tok_s} "
+        f"VRAM={pref_m.vram_gb}GB RAM={pref_m.ram_gb}GB vram_hit={pref_m.vram_hit_rate} "
+        f"prefetch_hit={pref_m.prefetch_hit_rate} ssd_miss={pref_m.ssd_miss_rate}"
+    )
+    return 0
+
+
+def _cmd_optimize_llm(args: argparse.Namespace) -> int:
+    load_dotenv()
+    llm_cfg = LLMConfig.from_env(
+        base_url=args.base_url,
+        api_key=args.api_key,
+        model=args.model,
+    )
+    dry_run = bool(args.dry_run)
+    if not dry_run and not llm_cfg.api_key:
+        print("No API key found in .env; running inference optimizer in offline --dry-run mode.")
+        dry_run = True
+
+    llm_client: LLMClient = (
+        MockInferenceLLMClient(target=args.target)
+        if dry_run
+        else OpenAICompatibleClient(llm_cfg)
+    )
+    baseline_map = {
+        "allocator": Path("challenges/inference/lamq_allocator_baseline.py"),
+        "prefetch": Path("challenges/inference/magnitude_prefetch_baseline.py"),
+    }
+    profile = _resolve_hardware(args.hardware)
+    trace_path = Path(args.trace) if args.trace else None
+
+    summary = InferenceDiscoveryLoop(
+        target=args.target,
+        baseline_path=baseline_map[args.target],
+        runs_dir=Path(args.runs_dir),
+        llm_client=llm_client,
+        profile=profile,
+        trace_path=trace_path,
+        max_iters=args.iters,
+    ).run()
+
+    print("\nInference optimization complete:")
+    print(f"  Run directory : {summary.run_dir}")
+    print(f"  Baseline      : score={summary.baseline_score} tok/s={summary.baseline_tok_s}")
+    print(f"  Best verified : score={summary.best_score} tok/s={summary.best_tok_s}")
+    print(f"  Verified      : {summary.verified_count}/{summary.iterations}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="openquantum",
@@ -625,6 +709,43 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--comparator", action="store_true", help="Run lake comparator during probes.")
     p_ev.add_argument("--dry-run", action="store_true", help="Force offline mock mode.")
     p_ev.set_defaults(func=_cmd_evolve)
+
+    p_bl = sub.add_parser(
+        "bench-laptop",
+        help="Measure baseline LookAtMyQuant & Magnitude performance on 8GB VRAM / 16GB RAM / NVMe.",
+    )
+    p_bl.add_argument(
+        "--hardware",
+        choices=("laptop8", "desktop8"),
+        default="laptop8",
+        help="Target PC hardware preset (default: laptop8).",
+    )
+    p_bl.set_defaults(func=_cmd_bench_laptop)
+
+    p_opt = sub.add_parser(
+        "optimize-llm",
+        help="Optimize LookAtMyQuant allocator or Magnitude MoE prefetch/cache for 8GB VRAM laptops.",
+    )
+    p_opt.add_argument(
+        "--target",
+        choices=("allocator", "prefetch"),
+        default="prefetch",
+        help="Target component to optimize (default: prefetch).",
+    )
+    p_opt.add_argument("--iters", type=int, default=4, help="Optimization iterations (default: 4).")
+    p_opt.add_argument(
+        "--hardware",
+        choices=("laptop8", "desktop8"),
+        default="laptop8",
+        help="Target hardware preset (default: laptop8).",
+    )
+    p_opt.add_argument("--trace", default=None, help="Optional real MoE routing trace JSONL path.")
+    p_opt.add_argument("--runs-dir", default="runs", help="Directory for run artifacts.")
+    p_opt.add_argument("--model", default=None, help="Override model from .env.")
+    p_opt.add_argument("--base-url", default=None, help="Override base URL from .env.")
+    p_opt.add_argument("--api-key", default=None, help="Override API key from .env.")
+    p_opt.add_argument("--dry-run", action="store_true", help="Run offline with deterministic mocks.")
+    p_opt.set_defaults(func=_cmd_optimize_llm)
 
     return parser
 

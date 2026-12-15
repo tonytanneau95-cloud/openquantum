@@ -39,6 +39,8 @@ Avoid long wrapped commands — configure `.env` once (`.env` is loaded automati
 ```bash
 openquantum demo                # Instant offline 4-iter multi-agent demo (no API key needed)
 openquantum evolve              # Run Harness² self-improvement (auto-falls back to dry-run if no key)
+openquantum bench-laptop        # Measure Qwen4-35B baselines on 8GB VRAM / 16GB RAM / NVMe laptop
+openquantum optimize-llm        # Optimize LookAtMyQuant & Magnitude MoE caching for 8GB VRAM laptop
 openquantum ui                  # Open live dashboard on port 8765 (0.0.0.0)
 openquantum install-challenges  # Install MiniSBox4 & FixedPointReLU8 into vendor/
 openquantum go                  # Run live multi-agent discovery on MiniSBox4 (reads .env)
@@ -128,6 +130,7 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - **Stage 4 — RLVR Dataset, Leaderboard & Cloud Pods:** JSONL reward trajectory export (`export-dataset`), automated PR CI ([verify-submission.yml](.github/workflows/verify-submission.yml)), [LEADERBOARD.md](leaderboard/LEADERBOARD.md), and [CLOUD_PODS.md](docs/CLOUD_PODS.md).
 - **Stage 5 — Hardware Export, Live Dashboard & RunPod 1-Click:** Lean 4 → OpenQASM 3.0 exporter (`export-qasm`), zero-dependency live dashboard (`openquantum serve`), and [scripts/runpod_bootstrap.sh](scripts/runpod_bootstrap.sh).
 - **Stage 6 — Harness² Recursive Self-Improvement:** `Weakness Mining → Propose → Probe → Compose` scaffolding evolution + persistent `experience_library.json` + failure escalation routing (`openquantum/harness2.py`).
+- **Stage 7 — Laptop 8 GB VRAM / 16 GB RAM / NVMe Inference Optimizer:** Hardware-calibrated simulator + AST-sandboxed `BenchmarkVerifier` for optimizing **`lookatmyquant`** bit-allocation (`allocator`) and **`magnitude`** MoE caching/prefetching (`prefetch`) on `Qwen4-35B-A3B` (`openquantum bench-laptop`, `openquantum optimize-llm`).
 
 ---
 
