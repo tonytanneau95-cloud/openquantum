@@ -141,9 +141,15 @@ All runs enforce a strict **8 GB laptop VRAM ceiling (`<= 7.20 GB`)** on `OS-Sof
 | `magnitude 0.1.0` (`--plain`, A6000 run) | 9.86 | 10.54 | — | 7.190 GB | [A6000 Magnitude](benchmarks/runpod_a6000_magnitude_qwen4_heretic_laptop8.json) |
 | `magnitude 0.1.0` (`--plain`, A40 run) | 13.635 | 16.466 | 16.674 | 6.920 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
 | `magnitude 0.1.0` (`+DFlash2`, 8 GB cap) | 10.790 | 11.668 | 12.579 | 7.176 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
-| `magnitude HEAD` (`bc17abec`, compiled) | **16.731** | 20.040 | 21.118 | 6.922 GB | [A40 Rust Opt](benchmarks/runpod_a40_magnitude_rust_opt_laptop8.json) |
-| **`magnitude HEAD` + [2-layer Rust staging patch](patches/magnitude_laptop8_optimizer.patch)** | 16.072 | **22.557** | **25.602** | **6.922 GB** | [A40 Rust Opt](benchmarks/runpod_a40_magnitude_rust_opt_laptop8.json) |
+| `magnitude HEAD` (`bc17abec`, A40) | **16.731** | 20.040 | 21.118 | 6.922 GB | [A40 Rust Opt](benchmarks/runpod_a40_magnitude_rust_opt_laptop8.json) |
+| `magnitude HEAD` + [2-layer Rust staging patch](patches/magnitude_laptop8_optimizer.patch) (A40) | 16.072 | 22.557 | 25.602 | 6.922 GB | [A40 Rust Opt](benchmarks/runpod_a40_magnitude_rust_opt_laptop8.json) |
+| **`magnitude HEAD` (`56b0ae285`) + [patch](patches/magnitude_laptop8_optimizer.patch) (8 GB cap, A6000)** | — | **30.179** | **30.561** | **6.921 GB** | [A6000 12GB vs 8GB](benchmarks/runpod_a6000_magnitude_12gb_vs_8gb.json) |
+| **`magnitude HEAD` (`56b0ae285`) + [patch](patches/magnitude_laptop8_optimizer.patch) (12 GB / 32 GB cap)** | — | **65.171** | **62.097** | **11.146 GB** | [A6000 12GB vs 8GB](benchmarks/runpod_a6000_magnitude_12gb_vs_8gb.json) |
+| `magnitude HEAD` + patch + `+DFlash2` (12 GB / 32 GB cap) | — | 51.454 | 43.967 | 11.159 GB | [A6000 12GB vs 8GB](benchmarks/runpod_a6000_magnitude_12gb_vs_8gb.json) |
 | Unconstrained 48 GB reference (`+DFlash2`, A40) | — | 118.278 | 107.532 | 25.448 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
+
+**Live Harness² Quality (`Qwen4-35B-A3B` under 8 GB VRAM cap, `peak_VRAM = 6.931 GB`):**
+Running [scripts/run_phase_c_live_quality.py](scripts/run_phase_c_live_quality.py) on the 6 verifiable engineering/math/MoE tasks improved live verified pass rate from **`4/6 (66.7%)` one-shot** to **`5/6 (83.3%)` with Harness² repair** (repaired `moe_topk_router` AST safety violation on attempt 2) and exported 5 verified RLVR trajectories to [benchmarks/quality_rlvr_qwen4_8gb.jsonl](benchmarks/quality_rlvr_qwen4_8gb.jsonl) ([live quality report](benchmarks/runpod_a6000_qwen4_live_quality_8gb.json)).
 
 To reproduce on an **8 GB / 16 GB** laptop or a **12 GB / 32 GB** desktop (`desktop12_plain_warm_ram`, `desktop12_dflash2_warm_ram`), apply [patches/magnitude_laptop8_optimizer.patch](patches/magnitude_laptop8_optimizer.patch) to `magnitudedev/magnitude`, rebuild `magnitude-inference --release`, and run [scripts/bench_phase_b_magnitude.py](scripts/bench_phase_b_magnitude.py).
 
