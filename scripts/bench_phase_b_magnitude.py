@@ -79,6 +79,8 @@ def free_tcp_port() -> int:
 
 
 def flush_gguf_page_cache(model_dir: Path) -> int:
+    if not hasattr(os, "posix_fadvise"):
+        return 0
     flushed = 0
     for p in sorted(model_dir.glob("*.gguf")):
         fd = os.open(str(p), os.O_RDONLY)

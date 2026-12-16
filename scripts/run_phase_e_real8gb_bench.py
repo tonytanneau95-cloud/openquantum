@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -40,14 +42,28 @@ def _host_hw_snapshot(work_dir: Path) -> dict[str, Any]:
         ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
         text=True,
     ).strip().splitlines()[0]
-    cpu_cores = subprocess.check_output(["nproc"], text=True).strip()
-    mem_bytes = Path("/sys/fs/cgroup/memory.max").read_text().strip() if Path("/sys/fs/cgroup/memory.max").exists() else "unknown"
+    is_win = platform.system() == "Windows"
+    cpu_cores: Any = os.cpu_count() or "unknown"
+    if not is_win:
+        try:
+            nproc_out = subprocess.check_output(["nproc"], text=True).strip()
+            if nproc_out.isdigit():
+                cpu_cores = int(nproc_out)
+        except Exception:
+            pass
+    cgroup_path = Path("/sys/fs/cgroup/memory.max")
+    if cgroup_path.exists():
+        mem_bytes = cgroup_path.read_text().strip()
+    elif is_win:
+        mem_bytes = "windows-native"
+    else:
+        mem_bytes = "unknown"
     return {
+        "os": platform.platform(),
         "gpu": gpu_info,
-        "vcpu": int(cpu_cores) if cpu_cores.isdigit() else cpu_cores,
+        "vcpu": cpu_cores,
         "cgroup_memory_max": mem_bytes,
-        "pcie": "PCIe 3.0 x8 (6 GB/s)",
-        "cpu_model": "Core i7-7700K",
+        "cpu_model": platform.processor() or "unknown",
         "work_dir": str(work_dir),
     }
 

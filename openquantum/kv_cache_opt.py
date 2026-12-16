@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import math
 import random
+import shutil
+import subprocess
+import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -720,3 +724,33 @@ pub fn oq_kv_hadamard_dot8_f32(q_rot: &[f32; 8], k_q3: &[i8; 8], k_scale: f32) -
     acc * k_scale
 }
 """
+
+
+def verify_c_hadamard_oracle(repo_root: Path | None = None) -> dict[str, Any]:
+    """Compile and run the standalone C99 Hadamard/K4V4/MoE oracle and return its metrics."""
+    root = repo_root or Path(__file__).resolve().parent.parent
+    c_src = root / "cuda_kernels" / "test_fwht_kv_cpu.c"
+    if not c_src.is_file():
+        raise FileNotFoundError(f"Missing C99 Hadamard oracle source: {c_src}")
+
+    cc_bin = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+    if not cc_bin:
+        raise RuntimeError("No C99 compiler (cc/gcc/clang) available on PATH.")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        exe_path = Path(tmpdir) / "oq_test_fwht"
+        cmd = [
+            cc_bin,
+            "-O2",
+            "-std=c99",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(c_src),
+            "-lm",
+            "-o",
+            str(exe_path),
+        ]
+        subprocess.run(cmd, check=True, capture_output=True, text=True)
+        run = subprocess.run([str(exe_path)], check=True, capture_output=True, text=True)
+        return dict(json.loads(run.stdout))
