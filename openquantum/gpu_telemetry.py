@@ -407,6 +407,8 @@ def mine_gpu_telemetry(
 
     for jf in json_files:
         payload = json.loads(jf.read_text(encoding="utf-8"))
+        if "benchmark_type" in payload:
+            continue
         if "engine" in payload and "magnitude" in str(payload.get("engine", "")).lower():
             mag_summaries.append(
                 parse_magnitude_benchmark(

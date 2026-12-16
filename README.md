@@ -152,10 +152,14 @@ All runs enforce a strict **8 GB laptop VRAM ceiling (`<= 7.20 GB`)** on `OS-Sof
 | **`magnitude HEAD` (`56b0ae285`) + [patch](patches/magnitude_laptop8_optimizer.patch) (8 GB cap, A6000)** | — | **30.179** | **30.561** | **6.921 GB** | [A6000 12GB vs 8GB](benchmarks/runpod_a6000_magnitude_12gb_vs_8gb.json) |
 | **`magnitude HEAD` (`56b0ae285`) + [patch](patches/magnitude_laptop8_optimizer.patch) (12 GB / 32 GB cap)** | — | **65.171** | **62.097** | **11.146 GB** | [A6000 12GB vs 8GB](benchmarks/runpod_a6000_magnitude_12gb_vs_8gb.json) |
 | `magnitude HEAD` + patch + `+DFlash2` (12 GB / 32 GB cap) | — | 51.454 | 43.967 | 11.159 GB | [A6000 12GB vs 8GB](benchmarks/runpod_a6000_magnitude_12gb_vs_8gb.json) |
+| `magnitude HEAD` + patch (`UD-Q8_K_XL` 62.29 GB, `8k` ctx, 12 GB / 32 GB) | — | 16.089 | 15.244 | 11.350 GB | [A6000 Q8 252k](benchmarks/runpod_a6000_qwen4_q8_252k_12gb.json) |
+| `magnitude HEAD` + patch (`UD-Q8_K_XL`, `64k` ctx, 12 GB / 32 GB) | — | 13.576 | 13.875 | 11.148 GB | [A6000 Q8 252k](benchmarks/runpod_a6000_qwen4_q8_252k_12gb.json) |
+| **`magnitude HEAD` + patch (`UD-Q8_K_XL`, `252k` ctx, 12 GB / 32 GB)** | — | **14.195** | **14.249** | **11.130 GB** | [A6000 Q8 252k](benchmarks/runpod_a6000_qwen4_q8_252k_12gb.json) |
 | Unconstrained 48 GB reference (`+DFlash2`, A40) | — | 118.278 | 107.532 | 25.448 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
 
-**Live Harness² Quality (`Qwen4-35B-A3B` under 8 GB VRAM cap, `peak_VRAM = 6.931 GB`):**
-Running [scripts/run_phase_c_live_quality.py](scripts/run_phase_c_live_quality.py) on the 6 verifiable engineering/math/MoE tasks improved live verified pass rate from **`4/6 (66.7%)` one-shot** to **`5/6 (83.3%)` with Harness² repair** (repaired `moe_topk_router` AST safety violation on attempt 2) and exported 5 verified RLVR trajectories to [benchmarks/quality_rlvr_qwen4_8gb.jsonl](benchmarks/quality_rlvr_qwen4_8gb.jsonl) ([live quality report](benchmarks/runpod_a6000_qwen4_live_quality_8gb.json)).
+**Live Harness² Quality (`Qwen4-35B-A3B` `IQ4_XS` 8 GB vs `UD-Q8_K_XL` 12 GB):**
+- **`IQ4_XS` (32.04 GB, 8 GB cap, `peak_VRAM = 6.931 GB`):** improved live verified pass rate from **`4/6 (66.7%)` one-shot** to **`5/6 (83.3%)` with Harness² repair** ([scripts/run_phase_c_live_quality.py](scripts/run_phase_c_live_quality.py), [RLVR dataset](benchmarks/quality_rlvr_qwen4_8gb.jsonl), [live quality report](benchmarks/runpod_a6000_qwen4_live_quality_8gb.json)).
+- **`UD-Q8_K_XL` (62.29 GB, 12 GB / 32 GB cap, `peak_VRAM = 11.157 GB`):** scored **`5/6 (83.3%)` one-shot** (`5/6` Harness²), matching `IQ4_XS + Harness²` on `one-shot` ([scripts/run_phase_d_q8_quality.py](scripts/run_phase_d_q8_quality.py), [Q8 RLVR dataset](benchmarks/quality_rlvr_qwen4_q8_12gb.jsonl), [Q8 quality report](benchmarks/runpod_a6000_qwen4_q8_live_quality_12gb.json)).
 
 To reproduce on an **8 GB / 16 GB** laptop or a **12 GB / 32 GB** desktop (`desktop12_plain_warm_ram`, `desktop12_dflash2_warm_ram`), apply [patches/magnitude_laptop8_optimizer.patch](patches/magnitude_laptop8_optimizer.patch) to `magnitudedev/magnitude`, rebuild `magnitude-inference --release`, and run [scripts/bench_phase_b_magnitude.py](scripts/bench_phase_b_magnitude.py).
 
