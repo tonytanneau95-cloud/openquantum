@@ -301,11 +301,16 @@ def _run_magnitude_once(
 
 
 def run_part_a(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) -> list[dict[str, Any]]:
+    hmax = args.host_max_bytes
     profiles = [
-        dict(name="laptop8_plain_cold_ssd", vram_max_bytes=6_600_000_000, host_max_bytes=10_000_000_000, cold_flush=True, warm_second_pass=False),
-        dict(name="laptop8_plain_warm_ram", vram_max_bytes=6_600_000_000, host_max_bytes=10_000_000_000, cold_flush=False, warm_second_pass=True),
-        dict(name="real8gb_native_uncapped_warm", vram_max_bytes=None, host_max_bytes=10_000_000_000, cold_flush=False, warm_second_pass=True),
+        dict(name="laptop8_plain_cold_ssd", vram_max_bytes=6_600_000_000, host_max_bytes=hmax, cold_flush=True, warm_second_pass=False),
+        dict(name="laptop8_plain_warm_ram", vram_max_bytes=6_600_000_000, host_max_bytes=hmax, cold_flush=False, warm_second_pass=True),
+        dict(name="real8gb_native_uncapped_warm", vram_max_bytes=None, host_max_bytes=hmax, cold_flush=False, warm_second_pass=True),
     ]
+    if args.only_speed_profiles:
+        sel = set(args.only_speed_profiles)
+        profiles = [pr for pr in profiles if pr["name"] in sel]
+    engine_str = args.engine_label or f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)"
     results: list[dict[str, Any]] = []
     for prof in profiles:
         print(f"\n=== [Part A] {prof['name']} ===", flush=True)
@@ -338,7 +343,7 @@ def run_part_a(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
             "gpu": hw["gpu"],
             "host_hw": hw,
             "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
-            "engine": f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
+            "engine": engine_str,
             "results": results,
         }, indent=2) + "\n")
     return results
@@ -357,7 +362,7 @@ def _calibrate_tokens_per_line(args: argparse.Namespace) -> float:
         log_dir=args.log_dir,
         context_tokens=8192,
         vram_max_bytes=6_600_000_000,
-        host_max_bytes=10_000_000_000,
+        host_max_bytes=args.host_max_bytes,
         cold_flush=False,
         warm_second_pass=False,
         prompts=[probe_prompt],
@@ -396,7 +401,7 @@ def _run_needle_tier(
             log_dir=args.log_dir,
             context_tokens=ctx_win,
             vram_max_bytes=vram_max_bytes,
-            host_max_bytes=10_000_000_000,
+            host_max_bytes=args.host_max_bytes,
             cold_flush=False,
             warm_second_pass=False,
             prompts=[prompt],
@@ -475,9 +480,9 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
             "gpu": hw["gpu"],
             "host_hw": hw,
             "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
-            "engine": f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
+            "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
             "vram_max_bytes": 6_600_000_000,
-            "host_max_bytes": 10_000_000_000,
+            "host_max_bytes": args.host_max_bytes,
             "results": rows,
         }, indent=2) + "\n")
         print(
@@ -497,9 +502,9 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
                 "gpu": hw["gpu"],
                 "host_hw": hw,
                 "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
-                "engine": f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
+                "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
                 "vram_max_bytes": 6_600_000_000,
-                "host_max_bytes": 10_000_000_000,
+                "host_max_bytes": args.host_max_bytes,
                 "results": rows,
             }, indent=2) + "\n")
             print(
@@ -523,8 +528,11 @@ def main() -> None:
     p.add_argument("--max-tokens", type=int, default=96)
     p.add_argument("--skip-part-a", action="store_true")
     p.add_argument("--skip-part-b", action="store_true")
+    p.add_argument("--only-speed-profiles", nargs="*", default=None)
     p.add_argument("--only-tiers", nargs="*", default=None)
     p.add_argument("--append-needle", action="store_true")
+    p.add_argument("--host-max-bytes", type=int, default=10_000_000_000)
+    p.add_argument("--engine-label", type=str, default=None)
     p.add_argument("--out-speed", type=Path, default=Path("/workspace/work/vastai_rtx4060ti_8gb_real_magnitude.json"))
     p.add_argument("--out-needle", type=Path, default=Path("/workspace/work/vastai_rtx4060ti_8gb_needle_kv.json"))
     args = p.parse_args()

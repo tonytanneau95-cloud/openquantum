@@ -1,0 +1,15 @@
+{
+  "benchmark_type": "real8gb_cuda_fwht_microbench",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti",
+  "l2_cache_bytes": 33554432,
+  "kv_bytes_per_tok_head": {"fp16": 1024, "affine_k8v4": 480, "rotated_k4v4": 320, "rotated_k3v3_g64": 224, "rotated_k2v2_g64": 160},
+  "compression_vs_fp16": {"rotated_k4v4": 3.20, "rotated_k3v3_g64": 4.57, "rotated_k2v2_g64": 6.40},
+  "results": [
+    {"seq_len": 4096, "fp16_us": 24.023, "k8v4_us": 29.499, "rotated_k4v4_us": 37.127, "rotated_k3v3_g64_us": 65.234, "rotated_k2v2_g64_us": 37.126, "speedup_k4v4_vs_fp16": 0.647, "speedup_k3v3_vs_fp16": 0.368, "speedup_k2v2_vs_fp16": 0.647, "speedup_k3v3_vs_k8v4": 0.452, "speedup_k2v2_vs_k8v4": 0.795, "needle_k4v4": true, "needle_k3v3": true, "needle_k2v2": true},
+    {"seq_len": 16384, "fp16_us": 90.952, "k8v4_us": 112.384, "rotated_k4v4_us": 115.782, "rotated_k3v3_g64_us": 228.114, "rotated_k2v2_g64_us": 115.793, "speedup_k4v4_vs_fp16": 0.786, "speedup_k3v3_vs_fp16": 0.399, "speedup_k2v2_vs_fp16": 0.785, "speedup_k3v3_vs_k8v4": 0.493, "speedup_k2v2_vs_k8v4": 0.971, "needle_k4v4": true, "needle_k3v3": true, "needle_k2v2": true},
+    {"seq_len": 32768, "fp16_us": 199.393, "k8v4_us": 208.957, "rotated_k4v4_us": 202.781, "rotated_k3v3_g64_us": 409.150, "rotated_k2v2_g64_us": 202.858, "speedup_k4v4_vs_fp16": 0.983, "speedup_k3v3_vs_fp16": 0.487, "speedup_k2v2_vs_fp16": 0.983, "speedup_k3v3_vs_k8v4": 0.511, "speedup_k2v2_vs_k8v4": 1.030, "needle_k4v4": true, "needle_k3v3": true, "needle_k2v2": true},
+    {"seq_len": 65536, "fp16_us": 636.539, "k8v4_us": 408.781, "rotated_k4v4_us": 395.360, "rotated_k3v3_g64_us": 807.976, "rotated_k2v2_g64_us": 395.716, "speedup_k4v4_vs_fp16": 1.610, "speedup_k3v3_vs_fp16": 0.788, "speedup_k2v2_vs_fp16": 1.609, "speedup_k3v3_vs_k8v4": 0.506, "speedup_k2v2_vs_k8v4": 1.033, "needle_k4v4": true, "needle_k3v3": true, "needle_k2v2": true},
+    {"seq_len": 98304, "fp16_us": 953.507, "k8v4_us": 1053.788, "rotated_k4v4_us": 588.656, "rotated_k3v3_g64_us": 1207.026, "rotated_k2v2_g64_us": 588.306, "speedup_k4v4_vs_fp16": 1.620, "speedup_k3v3_vs_fp16": 0.790, "speedup_k2v2_vs_fp16": 1.621, "speedup_k3v3_vs_k8v4": 0.873, "speedup_k2v2_vs_k8v4": 1.791, "needle_k4v4": true, "needle_k3v3": true, "needle_k2v2": true},
+    {"seq_len": 131072, "fp16_us": 1270.497, "k8v4_us": 1403.177, "rotated_k4v4_us": 1349.866, "rotated_k3v3_g64_us": 1605.866, "rotated_k2v2_g64_us": 781.065, "speedup_k4v4_vs_fp16": 0.941, "speedup_k3v3_vs_fp16": 0.791, "speedup_k2v2_vs_fp16": 1.627, "speedup_k3v3_vs_k8v4": 0.874, "speedup_k2v2_vs_k8v4": 1.796, "needle_k4v4": true, "needle_k3v3": true, "needle_k2v2": true}
+  ]
+}
