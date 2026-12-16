@@ -1,0 +1,135 @@
+{
+  "benchmark_type": "ab_agentic_quality_8gb",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti, 8188 MiB, 595.99.02",
+  "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+  "temperature": 0.0,
+  "vram_max_bytes": 6600000000,
+  "host_max_bytes": 10000000000,
+  "agent_context_tokens": 131072,
+  "engines": [
+    {
+      "label": "Stock magnitude 0.1.0 (K8/V4)",
+      "native_build": "0.1.0+src.dac100404ab70eb09285357d",
+      "code_eval": null,
+      "agentic_24k": {
+        "load_s": 89.86,
+        "calibrated_tok_per_line": 60.02,
+        "filler_lines": 1597,
+        "tasks_total": 4,
+        "passed": 3,
+        "pass_rate": 0.75,
+        "mean_decode_tok_s": 6.085,
+        "mean_prefill_tok_s": 1159.3,
+        "tasks": [
+          {
+            "task_id": "agent_json_toolcall",
+            "passed": true,
+            "prompt_tokens": 95542,
+            "completion_tokens": 37,
+            "prompt_per_second": 1152.402,
+            "predicted_per_second": 5.987,
+            "wall_s": 89.2674,
+            "error": "",
+            "response_preview": "{\"tool\": \"patch_config\", \"args\": {\"service\": \"billing-eu\", \"max_retries\": 7, \"timeout_ms\": 4500}}"
+          },
+          {
+            "task_id": "agent_multihop_bug",
+            "passed": false,
+            "prompt_tokens": 95619,
+            "completion_tokens": 21,
+            "prompt_per_second": 1162.92,
+            "predicted_per_second": 3.839,
+            "wall_s": 87.7344,
+            "error": "Unexpected multihop JSON: {'fixed_cents': 7125, 'bug_file': 'pricing_engine.py'}",
+            "response_preview": "{\"fixed_cents\": 7125, \"bug_file\": \"pricing_engine.py\"}"
+          },
+          {
+            "task_id": "agent_multi_fact_sort",
+            "passed": true,
+            "prompt_tokens": 95526,
+            "completion_tokens": 34,
+            "prompt_per_second": 1187.126,
+            "predicted_per_second": 5.587,
+            "wall_s": 86.6413,
+            "error": "",
+            "response_preview": "{\"sorted_nodes\": [\"node-eu-9\", \"node-ap-2\", \"node-west-4\"], \"total_ms\": 1934}"
+          },
+          {
+            "task_id": "agent_longctx_code_exec",
+            "passed": true,
+            "prompt_tokens": 100379,
+            "completion_tokens": 148,
+            "prompt_per_second": 1134.75,
+            "predicted_per_second": 8.927,
+            "wall_s": 105.1485,
+            "error": "",
+            "response_preview": "```python\ndef merge_rate_limits(windows: list[list[int]]) -> list[list[int]]:\n    if not windows:\n        return []\n    sorted_windows = sorted(windows, key=lambda w: (w[0], w[1]))\n    merged = [sorted_windows[0][:]]\n    for w in sorted_win"
+          }
+        ],
+        "peak_vram_mib": 6461
+      }
+    },
+    {
+      "label": "OpenQuantum Clifford K2/V4 G64 (+21.2% staging)",
+      "native_build": "0.1.0+src.fc681cb5a1c48dad38f54a9c",
+      "code_eval": null,
+      "agentic_24k": {
+        "load_s": 31.24,
+        "calibrated_tok_per_line": 60.02,
+        "filler_lines": 1597,
+        "tasks_total": 4,
+        "passed": 3,
+        "pass_rate": 0.75,
+        "mean_decode_tok_s": 6.618,
+        "mean_prefill_tok_s": 1191.584,
+        "tasks": [
+          {
+            "task_id": "agent_json_toolcall",
+            "passed": true,
+            "prompt_tokens": 95542,
+            "completion_tokens": 37,
+            "prompt_per_second": 1205.489,
+            "predicted_per_second": 6.321,
+            "wall_s": 85.2996,
+            "error": "",
+            "response_preview": "{\"tool\": \"patch_config\", \"args\": {\"service\": \"billing-eu\", \"max_retries\": 7, \"timeout_ms\": 4500}}"
+          },
+          {
+            "task_id": "agent_multihop_bug",
+            "passed": false,
+            "prompt_tokens": 95619,
+            "completion_tokens": 21,
+            "prompt_per_second": 1175.892,
+            "predicted_per_second": 4.586,
+            "wall_s": 85.9275,
+            "error": "Unexpected multihop JSON: {'fixed_cents': 7125, 'bug_file': 'pricing_engine.py'}",
+            "response_preview": "{\"fixed_cents\": 7125, \"bug_file\": \"pricing_engine.py\"}"
+          },
+          {
+            "task_id": "agent_multi_fact_sort",
+            "passed": true,
+            "prompt_tokens": 95526,
+            "completion_tokens": 34,
+            "prompt_per_second": 1222.098,
+            "predicted_per_second": 6.213,
+            "wall_s": 83.7528,
+            "error": "",
+            "response_preview": "{\"sorted_nodes\": [\"node-eu-9\", \"node-ap-2\", \"node-west-4\"], \"total_ms\": 1934}"
+          },
+          {
+            "task_id": "agent_longctx_code_exec",
+            "passed": true,
+            "prompt_tokens": 100379,
+            "completion_tokens": 149,
+            "prompt_per_second": 1162.856,
+            "predicted_per_second": 9.352,
+            "wall_s": 102.3624,
+            "error": "",
+            "response_preview": "```python\ndef merge_rate_limits(windows: list[list[int]]) -> list[list[int]]:\n    if not windows:\n        return []\n    sorted_windows = sorted(windows, key=lambda w: (w[0], w[1]))\n    merged = [sorted_windows[0][:]]\n    for start, end, lim"
+          }
+        ],
+        "peak_vram_mib": 6487
+      }
+    }
+  ]
+}

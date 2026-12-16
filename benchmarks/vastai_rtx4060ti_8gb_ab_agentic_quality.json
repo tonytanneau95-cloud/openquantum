@@ -1,0 +1,266 @@
+{
+  "benchmark_type": "ab_agentic_quality_8gb",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti, 8188 MiB, 595.99.02",
+  "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+  "temperature": 0.0,
+  "vram_max_bytes": 6600000000,
+  "host_max_bytes": 10000000000,
+  "engines": [
+    {
+      "label": "Stock magnitude 0.1.0 (K8/V4)",
+      "native_build": "0.1.0+src.dac100404ab70eb09285357d",
+      "code_eval": {
+        "load_s": 265.5,
+        "wall_s": 229.21,
+        "tasks_total": 6,
+        "oneshot_passed": 4,
+        "verified_passed": 5,
+        "oneshot_pass_rate": 0.6667,
+        "verified_pass_rate": 0.8333,
+        "mean_decode_tok_s": 24.286,
+        "tasks": [
+          {
+            "task_id": "lfu_lru_cache",
+            "oneshot_passed": false,
+            "verified_passed": false,
+            "attempts_used": 3,
+            "prompt_tokens": 2782,
+            "completion_tokens": 3072,
+            "first_error": "SyntaxError: invalid syntax (line 1)"
+          },
+          {
+            "task_id": "fixed_point_q2",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 201,
+            "completion_tokens": 287,
+            "first_error": ""
+          },
+          {
+            "task_id": "safe_sql_builder",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 227,
+            "completion_tokens": 370,
+            "first_error": ""
+          },
+          {
+            "task_id": "moe_topk_router",
+            "oneshot_passed": false,
+            "verified_passed": true,
+            "attempts_used": 2,
+            "prompt_tokens": 756,
+            "completion_tokens": 521,
+            "first_error": "Forbidden builtin call blocked: __import__()"
+          },
+          {
+            "task_id": "pack_unpack_3bit",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 340,
+            "completion_tokens": 352,
+            "first_error": ""
+          },
+          {
+            "task_id": "interval_merge_budget",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 306,
+            "completion_tokens": 260,
+            "first_error": ""
+          }
+        ],
+        "peak_vram_mib": 6489
+      },
+      "agentic_24k": {
+        "load_s": 107.73,
+        "calibrated_tok_per_line": 60.02,
+        "filler_lines": 372,
+        "tasks_total": 4,
+        "passed": 3,
+        "pass_rate": 0.75,
+        "mean_decode_tok_s": 10.216,
+        "mean_prefill_tok_s": 1710.687,
+        "tasks": [
+          {
+            "task_id": "agent_json_toolcall",
+            "passed": true,
+            "prompt_tokens": 22271,
+            "completion_tokens": 37,
+            "prompt_per_second": 1637.264,
+            "predicted_per_second": 11.169,
+            "wall_s": 17.0952,
+            "error": "",
+            "response_preview": "{\"tool\": \"patch_config\", \"args\": {\"service\": \"billing-eu\", \"max_retries\": 7, \"timeout_ms\": 4500}}"
+          },
+          {
+            "task_id": "agent_multihop_bug",
+            "passed": false,
+            "prompt_tokens": 22347,
+            "completion_tokens": 21,
+            "prompt_per_second": 1666.4,
+            "predicted_per_second": 7.265,
+            "wall_s": 16.3519,
+            "error": "Unexpected multihop JSON: {'fixed_cents': 7125, 'bug_file': 'pricing_engine.py'}",
+            "response_preview": "{\"fixed_cents\": 7125, \"bug_file\": \"pricing_engine.py\"}"
+          },
+          {
+            "task_id": "agent_multi_fact_sort",
+            "passed": true,
+            "prompt_tokens": 22255,
+            "completion_tokens": 34,
+            "prompt_per_second": 1826.502,
+            "predicted_per_second": 9.6,
+            "wall_s": 15.7364,
+            "error": "",
+            "response_preview": "{\"sorted_nodes\": [\"node-eu-9\", \"node-ap-2\", \"node-west-4\"], \"total_ms\": 1934}"
+          },
+          {
+            "task_id": "agent_longctx_code_exec",
+            "passed": true,
+            "prompt_tokens": 23432,
+            "completion_tokens": 148,
+            "prompt_per_second": 1712.583,
+            "predicted_per_second": 12.829,
+            "wall_s": 25.2939,
+            "error": "",
+            "response_preview": "```python\ndef merge_rate_limits(windows: list[list[int]]) -> list[list[int]]:\n    if not windows:\n        return []\n    sorted_windows = sorted(windows, key=lambda w: (w[0], w[1]))\n    merged = [sorted_windows[0][:]]\n    for w in sorted_win"
+          }
+        ],
+        "peak_vram_mib": 6481
+      }
+    },
+    {
+      "label": "OpenQuantum Clifford K2/V4 G64 (+21.2% staging)",
+      "native_build": "0.1.0+src.fc681cb5a1c48dad38f54a9c",
+      "code_eval": {
+        "load_s": 31.02,
+        "wall_s": 321.63,
+        "tasks_total": 6,
+        "oneshot_passed": 3,
+        "verified_passed": 5,
+        "oneshot_pass_rate": 0.5,
+        "verified_pass_rate": 0.8333,
+        "mean_decode_tok_s": 23.595,
+        "tasks": [
+          {
+            "task_id": "lfu_lru_cache",
+            "oneshot_passed": false,
+            "verified_passed": true,
+            "attempts_used": 2,
+            "prompt_tokens": 1461,
+            "completion_tokens": 1905,
+            "first_error": "SyntaxError: invalid syntax (line 1)"
+          },
+          {
+            "task_id": "fixed_point_q2",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 233,
+            "completion_tokens": 424,
+            "first_error": ""
+          },
+          {
+            "task_id": "safe_sql_builder",
+            "oneshot_passed": false,
+            "verified_passed": false,
+            "attempts_used": 3,
+            "prompt_tokens": 2763,
+            "completion_tokens": 3072,
+            "first_error": "SyntaxError: unterminated string literal (detected at line 115) (line 115)"
+          },
+          {
+            "task_id": "moe_topk_router",
+            "oneshot_passed": false,
+            "verified_passed": true,
+            "attempts_used": 2,
+            "prompt_tokens": 808,
+            "completion_tokens": 642,
+            "first_error": "Forbidden builtin call blocked: __import__()"
+          },
+          {
+            "task_id": "pack_unpack_3bit",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 332,
+            "completion_tokens": 322,
+            "first_error": ""
+          },
+          {
+            "task_id": "interval_merge_budget",
+            "oneshot_passed": true,
+            "verified_passed": true,
+            "attempts_used": 1,
+            "prompt_tokens": 298,
+            "completion_tokens": 262,
+            "first_error": ""
+          }
+        ],
+        "peak_vram_mib": 6485
+      },
+      "agentic_24k": {
+        "load_s": 94.42,
+        "calibrated_tok_per_line": 60.02,
+        "filler_lines": 372,
+        "tasks_total": 4,
+        "passed": 3,
+        "pass_rate": 0.75,
+        "mean_decode_tok_s": 10.07,
+        "mean_prefill_tok_s": 1702.153,
+        "tasks": [
+          {
+            "task_id": "agent_json_toolcall",
+            "passed": true,
+            "prompt_tokens": 22271,
+            "completion_tokens": 37,
+            "prompt_per_second": 1548.794,
+            "predicted_per_second": 10.441,
+            "wall_s": 17.9627,
+            "error": "",
+            "response_preview": "{\"tool\": \"patch_config\", \"args\": {\"service\": \"billing-eu\", \"max_retries\": 7, \"timeout_ms\": 4500}}"
+          },
+          {
+            "task_id": "agent_multihop_bug",
+            "passed": false,
+            "prompt_tokens": 22347,
+            "completion_tokens": 21,
+            "prompt_per_second": 1671.318,
+            "predicted_per_second": 7.288,
+            "wall_s": 16.2395,
+            "error": "Unexpected multihop JSON: {'fixed_cents': 7125, 'bug_file': 'pricing_engine.py'}",
+            "response_preview": "{\"fixed_cents\": 7125, \"bug_file\": \"pricing_engine.py\"}"
+          },
+          {
+            "task_id": "agent_multi_fact_sort",
+            "passed": true,
+            "prompt_tokens": 22255,
+            "completion_tokens": 34,
+            "prompt_per_second": 1847.523,
+            "predicted_per_second": 9.689,
+            "wall_s": 15.553,
+            "error": "",
+            "response_preview": "{\"sorted_nodes\": [\"node-eu-9\", \"node-ap-2\", \"node-west-4\"], \"total_ms\": 1934}"
+          },
+          {
+            "task_id": "agent_longctx_code_exec",
+            "passed": true,
+            "prompt_tokens": 23432,
+            "completion_tokens": 142,
+            "prompt_per_second": 1740.979,
+            "predicted_per_second": 12.861,
+            "wall_s": 24.5201,
+            "error": "",
+            "response_preview": "```python\ndef merge_rate_limits(windows: list[list[int]]) -> list[list[int]]:\n    if not windows:\n        return []\n    windows.sort(key=lambda w: (w[0], w[1]))\n    merged = [windows[0][:]]\n    for start, end, limit in windows[1:]:\n        "
+          }
+        ],
+        "peak_vram_mib": 6487
+      }
+    }
+  ]
+}
