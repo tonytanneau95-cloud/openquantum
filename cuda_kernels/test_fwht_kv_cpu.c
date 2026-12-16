@@ -147,6 +147,48 @@ int main(void) {
     const double kv_comp_vs_fp16 = 1024.0 / (double)k4v4_bytes;
     const double kv_saved_vs_k8v4 = (480.0 - (double)k4v4_bytes) / 480.0;
 
+    /* Double-Hadamard Clifford (D_2 * H_256 * D_1 * H_256) + 2-bit Group-64 oracle */
+    double clifford_dot_rel = 0.0;
+    double naive2_mae_sum = 0.0;
+    double cliff2_mae_sum = 0.0;
+    int cliff2_hits = 0;
+    for (int qi = 0; qi < n_queries; ++qi) {
+        for (int i = 0; i < OQ_HEAD_DIM; ++i) q[i] = next_uniform(&rng);
+        oq_double_clifford_256_forward_host(q, q_rot, 42ULL, 1337ULL);
+        const int needle_pos = (qi * 19 + 3) % seq_len;
+        int ref_best = 0, cliff2_best = 0;
+        float ref_max = -1e30f, cliff2_max = -1e30f;
+        for (int t = 0; t < seq_len; ++t) {
+            for (int i = 0; i < OQ_HEAD_DIM; ++i) k[i] = next_uniform(&rng) * 0.45f;
+            k[0] = (t & 1) ? 18.0f : -18.0f;
+            k[32] = (t & 2) ? 16.0f : -16.0f;
+            k[128] = (t & 2) ? -15.0f : 15.0f;
+            k[160] = (t & 1) ? -14.0f : 14.0f;
+            if (t == needle_pos) {
+                for (int i = 0; i < OQ_HEAD_DIM; ++i) k[i] += 1.20f * q[i];
+            }
+            const double d_ref = (double)dot256(q, k);
+            oq_double_clifford_256_forward_host(k, k_rot, 42ULL, 1337ULL);
+            const double d_cl = (double)dot256(q_rot, k_rot);
+            const double dr = fabs(d_cl - d_ref) / (fabs(d_ref) + 1.0);
+            if (dr > clifford_dot_rel) clifford_dot_rel = dr;
+
+            OQVec2BitG64Host k2_naive, k2_cliff;
+            oq_quantize_2bit_g64_host(k, &k2_naive);
+            oq_quantize_2bit_g64_host(k_rot, &k2_cliff);
+            const float n2_score = oq_dot_2bit_g64_host(q, &k2_naive);
+            const float c2_score = oq_dot_2bit_g64_host(q_rot, &k2_cliff);
+            naive2_mae_sum += fabs((double)n2_score - d_ref);
+            cliff2_mae_sum += fabs((double)c2_score - d_ref);
+            if ((float)d_ref > ref_max) { ref_max = (float)d_ref; ref_best = t; }
+            if (c2_score > cliff2_max) { cliff2_max = c2_score; cliff2_best = t; }
+        }
+        if (cliff2_best == ref_best) cliff2_hits++;
+    }
+    const double naive2_mae = naive2_mae_sum / (double)(n_queries * seq_len);
+    const double cliff2_mae = cliff2_mae_sum / (double)(n_queries * seq_len);
+    const double cliff2_mae_red_pct = (naive2_mae > 0.0) ? ((naive2_mae - cliff2_mae) / naive2_mae) * 100.0 : 0.0;
+
     printf(
         "{\n"
         "  \"involution_max_err\": %.8f,\n"
@@ -161,7 +203,10 @@ int main(void) {
         "  \"rotated_k4v4_bytes_per_tok_head\": %d,\n"
         "  \"moe_had3_bytes_per_256\": %d,\n"
         "  \"kv_compression_vs_fp16\": %.4f,\n"
-        "  \"kv_bandwidth_saved_vs_k8v4\": %.4f\n"
+        "  \"kv_bandwidth_saved_vs_k8v4\": %.4f,\n"
+        "  \"clifford_dot_err\": %.8f,\n"
+        "  \"clifford_k2_needle_recall\": %.4f,\n"
+        "  \"clifford_k2_mae_reduction_pct\": %.2f\n"
         "}\n",
         max_inv_err,
         max_parseval_rel,
@@ -175,13 +220,16 @@ int main(void) {
         k4v4_bytes,
         (int)sizeof(OQVec3Bit),
         kv_comp_vs_fp16,
-        kv_saved_vs_k8v4
+        kv_saved_vs_k8v4,
+        clifford_dot_rel,
+        (double)cliff2_hits / (double)n_queries,
+        cliff2_mae_red_pct
     );
 
-    if (max_inv_err >= 1e-4 || max_parseval_rel >= 1e-4 || max_dot_rel >= 1e-4) {
+    if (max_inv_err >= 1e-4 || max_parseval_rel >= 1e-4 || max_dot_rel >= 1e-4 || clifford_dot_rel >= 1e-4) {
         return 2;
     }
-    if (rot_hits < n_queries || rot_mae >= naive_mae) {
+    if (rot_hits < n_queries || rot_mae >= naive_mae || cliff2_hits < n_queries || cliff2_mae >= naive2_mae) {
         return 3;
     }
     if (moe_had_l2 >= moe_naive_l2) {

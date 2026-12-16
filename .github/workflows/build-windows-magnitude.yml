@@ -13,6 +13,11 @@ on:
         required: false
         default: false
         type: boolean
+      enable_clifford_k2v4:
+        description: Also apply OpenQuantum Double-Hadamard Clifford K2/V4 G64 CUDA KV-cache patch (-53.3% KV bandwidth)
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - "win-v*"
@@ -72,7 +77,12 @@ jobs:
           git apply --check ..\openquantum\patches\magnitude_laptop8_optimizer.patch
           if ($LASTEXITCODE -ne 0) { throw 'OpenQuantum patch failed --check' }
           git apply ..\openquantum\patches\magnitude_laptop8_optimizer.patch
-          if ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true") {
+          if ("${{ inputs.enable_clifford_k2v4 }}" -eq "true") {
+            Write-Host "[OpenQuantum] Applying Double-Hadamard Clifford K2/V4 G64 CUDA patch..."
+            git apply --check ..\openquantum\patches\magnitude_hadamard_clifford_k2v4.patch
+            if ($LASTEXITCODE -ne 0) { throw 'Clifford K2V4 patch failed --check' }
+            git apply ..\openquantum\patches\magnitude_hadamard_clifford_k2v4.patch
+          } elseif ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true") {
             Write-Host "[OpenQuantum] Applying Hadamard Rotated K4/V4 CUDA patch..."
             git apply --check ..\openquantum\patches\magnitude_hadamard_rotated_k4v4.patch
             if ($LASTEXITCODE -ne 0) { throw 'Hadamard K4V4 patch failed --check' }

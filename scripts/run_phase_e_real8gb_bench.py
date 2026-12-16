@@ -460,6 +460,7 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
         ("needle_24k_in_32k", 32768, 24000),
         ("needle_48k_in_64k", 65536, 48000),
         ("needle_96k_in_128k", 131072, 96000),
+        ("needle_192k_in_256k", 262144, 192000),
     ]
     selected = set(args.only_tiers) if args.only_tiers else None
     rows: list[dict[str, Any]] = []

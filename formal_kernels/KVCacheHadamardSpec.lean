@@ -111,4 +111,62 @@ theorem attention_argmax_preserved
     q_best > q_other := by
   omega
 
+/-- Diagonal `±1` Rademacher/Clifford sign flip `s i * x i` on 4 lanes. -/
+def signDiag4 (s x : Fin 4 → Int) (i : Fin 4) : Int :=
+  s i * x i
+
+/--
+Diagonal sign flips preserve the 4-lane dot product whenever `s i * s i = 1` (`s i ∈ {-1, 1}`).
+-/
+theorem dot4_signDiag4_invariant
+    (s q k : Fin 4 → Int)
+    (hs : ∀ i : Fin 4, s i * s i = 1) :
+    dot4 (signDiag4 s q) (signDiag4 s k) = dot4 q k := by
+  have h0 := hs 0
+  have h1 := hs 1
+  have h2 := hs 2
+  have h3 := hs 3
+  simp only [dot4, signDiag4]
+  calc
+    s 0 * q 0 * (s 0 * k 0) + s 1 * q 1 * (s 1 * k 1) +
+        s 2 * q 2 * (s 2 * k 2) + s 3 * q 3 * (s 3 * k 3)
+      = (s 0 * s 0) * (q 0 * k 0) + (s 1 * s 1) * (q 1 * k 1) +
+        (s 2 * s 2) * (q 2 * k 2) + (s 3 * s 3) * (q 3 * k 3) := by ring
+    _ = 1 * (q 0 * k 0) + 1 * (q 1 * k 1) + 1 * (q 2 * k 2) + 1 * (q 3 * k 3) := by
+        rw [h0, h1, h2, h3]
+    _ = q 0 * k 0 + q 1 * k 1 + q 2 * k 2 + q 3 * k 3 := by ring
+
+/--
+Two-stage Clifford orthogonal rotation `H_4 ∘ D_2 ∘ H_4 ∘ D_1` eliminating
+single-Hadamard Walsh-aligned outliers prior to 2-bit Group-64 quantization.
+-/
+def doubleClifford4 (s1 s2 x : Fin 4 → Int) : Fin 4 → Int :=
+  fwht4Kv (signDiag4 s2 (fwht4Kv (signDiag4 s1 x)))
+
+/--
+Exact inner-product invariance of Double-Hadamard Clifford composition:
+`(D_1 · H_4 · D_2 · H_4 q) · (D_1 · H_4 · D_2 · H_4 k) = 16 * (q · k)`.
+-/
+theorem dot4_double_clifford_invariant
+    (s1 s2 q k : Fin 4 → Int)
+    (hs1 : ∀ i : Fin 4, s1 i * s1 i = 1)
+    (hs2 : ∀ i : Fin 4, s2 i * s2 i = 1) :
+    dot4 (doubleClifford4 s1 s2 q) (doubleClifford4 s1 s2 k) = 16 * dot4 q k := by
+  unfold doubleClifford4
+  rw [dot4_fwht4_invariant]
+  rw [dot4_signDiag4_invariant s2 _ _ hs2]
+  rw [dot4_fwht4_invariant]
+  rw [dot4_signDiag4_invariant s1 _ _ hs1]
+  ring
+
+/-- Byte budget comparison per 256-dim KV head: Group-64 K2/V4 (224 B) < stock K8/V4 (480 B) and K2/V2 (160 B) < K2/V4 (224 B). -/
+theorem clifford_k2v4_bytes_strictly_smaller :
+    80 + 144 < 288 + 192 ∧ 80 + 80 < 80 + 144 := by
+  decide
+
+/-- At 256k context tokens (`262144`), 2-bit Group-64 keys (`80 B/head`) occupy `20.97 MB < 32 MB` L2 cache. -/
+theorem clifford_k2_256k_fits_l2_32mb :
+    262144 * 80 < 33554432 := by
+  decide
+
 end OpenQuantum.Kernels

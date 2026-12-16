@@ -11,6 +11,7 @@ from pathlib import Path
 from openquantum.agents import AgentTeam
 from openquantum.archive import RunArchive
 from openquantum.bench_verifier import BenchmarkVerifier
+from openquantum.clifford_sim import verify_clifford_k2_invariants
 from openquantum.config import ChallengeConfig, LLMConfig, RunConfig, load_dotenv
 from openquantum.dashboard import serve_dashboard
 from openquantum.dataset import export_rlvr_dataset
@@ -727,6 +728,47 @@ def _cmd_plan_252k(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify_clifford(args: argparse.Namespace) -> int:
+    import json
+
+    rep = verify_clifford_k2_invariants(
+        context_tokens=args.context,
+        num_candidates=args.candidates,
+    )
+    if args.json:
+        print(json.dumps(rep.to_dict(), indent=2))
+        return 0 if rep.ok else 1
+
+    cal = rep.calibration
+    pl = rep.plan_256k
+    print(
+        f"CliffordK2Spec: ok={rep.ok} sorry={rep.lean_has_sorry} "
+        f"oracle_cases={rep.double_clifford_oracle_cases} best_seeds=({cal.best_seed1}, {cal.best_seed2})"
+    )
+    for name in (
+        "naive_2bit_g64",
+        "single_hadamard_2bit_g64",
+        "double_clifford_2bit_g64",
+        "double_clifford_4bit_g64",
+    ):
+        m = cal.metrics[name]
+        print(
+            f"  [{m.method:25s} {m.bits_key}b G{m.group_size}] key={m.key_bytes_per_head:3d}B/head "
+            f"coh={m.mean_coherence:.4f} attn_L2={m.attn_l2_rel_error:.4f} needle={m.needle_top1_recall:.1%}"
+        )
+    print(
+        f"  256k L2 Plan ({pl.context_tokens} tok): K2_key={pl.cold_key_l2_footprint_mb:.2f}MB "
+        f"fits_32MB_L2={pl.fits_32mb_l2_cache} | FP16={pl.fp16_model_ctx_gb:.2f}GB -> "
+        f"K2V4={pl.clifford_k2v4_model_ctx_gb:.2f}GB (x{pl.compression_k2v4_vs_fp16:.2f}), "
+        f"K2V2={pl.clifford_k2v2_model_ctx_gb:.2f}GB (x{pl.compression_k2v2_vs_fp16:.2f})"
+    )
+    if rep.errors:
+        for err in rep.errors:
+            print(f"  ERROR: {err}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_eval_quality(args: argparse.Namespace) -> int:
     load_dotenv()
     llm_cfg = LLMConfig.from_env(
@@ -1102,6 +1144,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_p252.add_argument("--min-recall", type=float, default=0.98, help="Minimum Needle top-1 recall (default: 0.98).")
     p_p252.set_defaults(func=_cmd_plan_252k)
+
+    p_vc = sub.add_parser(
+        "verify-clifford",
+        help="Verify Lean 4 Double-Hadamard Clifford invariants, 2-bit G64 simulator, and 256k L2 cache plan.",
+    )
+    p_vc.add_argument("--context", type=int, default=262144, help="Context tokens (default: 262144 = 256k).")
+    p_vc.add_argument("--candidates", type=int, default=12, help="Clifford seed pairs to benchmark (default: 12).")
+    p_vc.add_argument("--json", action="store_true", help="Emit JSON report.")
+    p_vc.set_defaults(func=_cmd_verify_clifford)
 
     return parser
 

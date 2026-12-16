@@ -136,6 +136,13 @@ typedef struct {
     uint16_t zeros[OQ_NUM_GROUPS];
 } OQVec3Bit;
 
+/* Group-64 2-bit: 16 words (64B) + 4*(scale,zero) f16 (16B) = 80B per 256-dim vector */
+typedef struct {
+    uint32_t codes[16];
+    uint16_t scales[4];
+    uint16_t zeros[4];
+} OQVec2BitG64Host;
+
 /* --- Host C99 / C++ exact FWHT-256 + RHT-256 (Sylvester order) --- */
 
 static inline void oq_fwht_256_butterfly(float v[OQ_HEAD_DIM]) {
@@ -184,6 +191,62 @@ static inline void oq_rht_256_inverse_host(
     for (uint32_t i = 0; i < OQ_HEAD_DIM; ++i) {
         out_vec[i] *= oq_lane_sign(h1, block_idx, i);
     }
+}
+
+static inline void oq_double_clifford_256_forward_host(
+    const float in_vec[OQ_HEAD_DIM],
+    float out_vec[OQ_HEAD_DIM],
+    uint64_t seed1,
+    uint64_t seed2) {
+    float tmp[OQ_HEAD_DIM];
+    oq_rht_256_forward_host(in_vec, tmp, seed1, 0U, 0U, 0U);
+    oq_rht_256_forward_host(tmp, out_vec, seed2, 1U, 0U, 0U);
+}
+
+static inline void oq_quantize_2bit_g64_host(const float vec[OQ_HEAD_DIM], OQVec2BitG64Host *out) {
+    for (int i = 0; i < 16; ++i) out->codes[i] = 0U;
+    for (int g = 0; g < 4; ++g) {
+        const int base = g * 64;
+        float lo = vec[base], hi = vec[base];
+        for (int j = 1; j < 64; ++j) {
+            const float x = vec[base + j];
+            if (x < lo) lo = x;
+            if (x > hi) hi = x;
+        }
+        const uint16_t z16 = oq_f32_to_f16_bits(lo);
+        const float z = oq_f16_bits_to_f32(z16);
+        const uint16_t s16 = oq_f32_to_f16_bits((hi - z) / 3.0f);
+        const float s = oq_f16_bits_to_f32(s16);
+        const float inv = (s > 0.0f) ? (1.0f / s) : 0.0f;
+        out->zeros[g] = z16;
+        out->scales[g] = s16;
+        for (int j = 0; j < 64; ++j) {
+            const int idx = base + j;
+            float t = (vec[idx] - z) * inv + 0.5f;
+            if (t < 0.0f) t = 0.0f;
+            if (t > 3.0f) t = 3.0f;
+            const uint32_t c = (uint32_t)t;
+            out->codes[idx >> 4] |= (c << ((idx & 15) * 2));
+        }
+    }
+}
+
+static inline float oq_dot_2bit_g64_host(const float q[OQ_HEAD_DIM], const OQVec2BitG64Host *k) {
+    float acc = 0.0f;
+    for (int g = 0; g < 4; ++g) {
+        const int base = g * 64;
+        const float s = oq_f16_bits_to_f32(k->scales[g]);
+        const float z = oq_f16_bits_to_f32(k->zeros[g]);
+        float g_dot = 0.0f, g_qsum = 0.0f;
+        for (int j = 0; j < 64; ++j) {
+            const int idx = base + j;
+            const uint32_t code = (k->codes[idx >> 4] >> ((idx & 15) * 2)) & 3U;
+            g_dot += q[idx] * (float)code;
+            g_qsum += q[idx];
+        }
+        acc += s * g_dot + z * g_qsum;
+    }
+    return acc;
 }
 
 /* --- Host 4-bit & 3-bit Group-32 Affine Encoders / Decoders --- */

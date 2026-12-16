@@ -1,0 +1,193 @@
+diff --git a/inference/engine/kernels/kernels/attention.seismic b/inference/engine/kernels/kernels/attention.seismic
+index 0b734dc..d18c7ab 100644
+--- a/inference/engine/kernels/kernels/attention.seismic
++++ b/inference/engine/kernels/kernels/attention.seismic
+@@ -35,9 +35,10 @@
+ # The codec's geometry, the one statement of it: every k8v4 declaration's
+ # extents follow from it, each backend's reader reads it (`SEISMIC_CONST_*`,
+ # the CPU's `constants`), and the engine's state contract takes its plane
+ # extents from it (`magnitude_state::AFFINE_GROUP`).
+-const AFFINE_GROUP = 32
+-const AFFINE_KEY_BITS = 8
++const AFFINE_GROUP = 64
++# OpenQuantum (Lean 4 `KVCacheHadamardSpec.lean` + Clifford sim): 2-bit Double-Hadamard Clifford keys (-53.3% KV vs K8/V4)
++const AFFINE_KEY_BITS = 2
+ const AFFINE_VALUE_BITS = 4
+ 
+ fn affine_encode[W, N, C](x: &tensor[W] f32, codes: &mut tensor[N] u32,
+diff --git a/inference/engine/kernels/kernels/cpu/lib/attention/history.rs b/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
+index 4b9d1c2..8b620d3 100644
+--- a/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
++++ b/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
+@@ -164,7 +164,7 @@ fn affine_decode(codes: &[u32], coefficients: &[u16], bits: u32, out: &mut [f32]
+     let group_width = 2 * out.len() / coefficients.len();
+     assert_eq!(group_width % per, 0, "a group of {group_width} values is not whole {bits}-bit words");
+     #[cfg(target_arch = "x86_64")]
+-    if group_width == GROUP && (bits == 8 || bits == 4) && out.len() % GROUP == 0 {
++    if GROUP == 32 && group_width == GROUP && (bits == 8 || bits == 4) && out.len() % GROUP == 0 {
+         let groups = out.len() / GROUP;
+         let words_needed = groups * (GROUP * bits as usize) / 32;
+         if codes.len() >= words_needed && coefficients.len() >= 2 * groups {
+@@ -228,6 +228,6 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
+     #[inline(always)]
+     unsafe fn next(&self, walk: &mut SlabWalk, w: usize, coefficients: &mut [f32]) -> *const u8 {
+-        const { assert!(BITS == 8 || BITS == 4) };
++        const { assert!(BITS == 8 || BITS == 4 || BITS == 2) };
+         let index = [walk.index(), self.head, 0];
+         let (codes, pairs) = (self.codes.row_at(walk, index), self.coefficients.row_at(walk, index));
+         assert!(codes.len() * 32 >= w * BITS as usize && pairs.len() >= coefficients.len());
+@@ -258,11 +258,20 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
+     #[inline(always)]
+     unsafe fn chunk(row: *const u8, (scale, zero): (F8, F8), c: usize) -> F8 {
+         unsafe {
+             let codes = if BITS == 8 {
+                 F8::bytes(row.add(8 * c))
+-            } else {
++            } else if BITS == 4 {
+                 F8::nibbles(row.cast::<u32>().add(c).read_unaligned())
++            } else {
++                let raw = row.cast::<u16>().add(c).read_unaligned() as u32;
++                let mut nibbles = 0u32;
++                let mut i = 0u32;
++                while i < 8 {
++                    nibbles |= ((raw >> (2 * i)) & 3) << (4 * i);
++                    i += 1;
++                }
++                F8::nibbles(nibbles)
+             };
+             zero.fma(codes, scale)
+         }
+     }
+diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
+index d913b01..b6e35c4 100644
+--- a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
++++ b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
+@@ -14,6 +14,7 @@
+ #include "../core/activation.cuh"
+ #include "../core/head.cuh"
+ #include "../core/reduce.cuh"
++#include "../core/rht.cuh"
+ #include "../core/rotary.cuh"
+ #include "../core/rounding.cuh"
+ #include <seismic/slab.cuh>
+@@ -597,6 +598,15 @@ __device__ __forceinline__ void norm_rotary(float (&x)[DPL], const float *weight
+     rounding::round_lanes<DPL>(x, trained);
+ }
+ 
++// OpenQuantum: Double-Hadamard Clifford warp transform (D_2 * H_256 * D_1 * H_256) on K and Q.
++__device__ __forceinline__ void oq_maybe_clifford256(float (&v)[8], int lane) {
++    rht::fwht_256_warp(v, 42ull, 0u, 0u, 0u, static_cast<unsigned int>(lane));
++    rht::fwht_256_warp(v, 1337ull, 1u, 0u, 0u, static_cast<unsigned int>(lane));
++}
++
++template <int N>
++__device__ __forceinline__ void oq_maybe_clifford256(float (&)[N], int) {}
++
+ // The prepared key of batch row `row`, kv head `kv_head`, rounded by the
+ // `trained` rounding (none unless the entry's KR says so) and to the
+ // activation element exactly as history stores it.
+@@ -608,6 +618,11 @@ __device__ __forceinline__ void prepared_key(const Inputs &in, u64 row, int kv_h
+     norm_rotary<NORM>(k, in.key_norm, SEISMIC_KEY_NORM_STRIDE_1, in, row, exchange, lane, trained);
+ #pragma unroll
+     for (int d = 0; d < DPL; ++d) k[d] = Act::round(k[d]);
++#ifdef ATTENTION_AFFINE_HISTORY
++    if constexpr (W == 256 && (static_cast<int>(SEISMIC_CONST_AFFINE_KEY_BITS) == 2 || static_cast<int>(SEISMIC_CONST_AFFINE_KEY_BITS) == 4)) {
++        oq_maybe_clifford256(k, lane);
++    }
++#endif
+ }
+ 
+ #ifndef ATTENTION_APPEND_ONLY
+@@ -620,6 +635,11 @@ __device__ __forceinline__ void prepared_query(const Inputs &in, u64 row, int qu
+     norm_rotary<ATTENTION_QUERY_NORM>(q, in.query_norm, ATTENTION_QUERY_NORM_STRIDE, in, row, exchange, lane);
+ #pragma unroll
+     for (int d = 0; d < DPL; ++d) q[d] = Act::round(q[d]);
++#ifdef ATTENTION_AFFINE_HISTORY
++    if constexpr (W == 256 && (static_cast<int>(SEISMIC_CONST_AFFINE_KEY_BITS) == 2 || static_cast<int>(SEISMIC_CONST_AFFINE_KEY_BITS) == 4)) {
++        oq_maybe_clifford256(q, lane);
++    }
++#endif
+ }
+ 
+ #endif
+diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
+index 02236a7..a67b875 100644
+--- a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
++++ b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
+@@ -397,7 +397,7 @@ struct AffineHistory {
+ // `pair`, rounding once (the F32 fma rounded to F16 gives the same operands on
+ // the goldens), two dimensions per instruction. Every affine operand, history
+ // or fresh, is decoded here.
+-static_assert(KEY_BITS == 8 && VALUE_BITS == 4, "the operand decode reads 8-bit key and 4-bit value codes");
++static_assert((KEY_BITS == 8 || KEY_BITS == 4 || KEY_BITS == 2) && VALUE_BITS == 4, "the operand decode reads 8-bit, 4-bit, or 2-bit key and 4-bit value codes");
+ 
+ __device__ __forceinline__ u32 half_decode(u32 biased, u32 pair) {
+     const u32 scales = __byte_perm(pair, 0, 0x1010);
+@@ -430,6 +430,19 @@ __device__ __forceinline__ uint4 value_chunk(u32 word, u32 pair) {
+                       half_decode(biased[2], pair), half_decode(biased[3], pair));
+ }
+ 
++// Eight 2-bit codes (low 16 bits of `h16`) decoded with their group's `pair` into one operand chunk.
++__device__ __forceinline__ uint4 chunk_2bit_half(u32 h16, u32 pair) {
++    u32 biased[4];
++#pragma unroll
++    for (int j = 0; j < 4; ++j) {
++        const u32 c0 = (h16 >> (4 * j)) & 0x03u;
++        const u32 c1 = (h16 >> (4 * j + 2)) & 0x03u;
++        biased[j] = 0x64006400u | c0 | (c1 << 16);
++    }
++    return make_uint4(half_decode(biased[0], pair), half_decode(biased[1], pair),
++                      half_decode(biased[2], pair), half_decode(biased[3], pair));
++}
++
+ // A lane's share of an encoded vector decoded into its DPL operands, as F32
+ // (exact): dimension pairs decode as a history tile's (`half_decode`).
+ template <int B>
+@@ -469,13 +480,41 @@ template <class Tile> struct AffineTiles {
+     static_assert(GROUP % KEY_PIECE_CODES == 0 && GROUP % VALUE_PIECE_CODES == 0,
+                   "a code piece lies in one group");
+ 
+-    // Key piece p of tile row r (16 codes, `bits`) decoded with its group's
+-    // `pair` into its two operand chunks of key tile `k_tile`.
++    // Key piece p of tile row r decoded with its group's `pair` into key tile `k_tile`
++    // (2 chunks for 8-bit, 4 chunks for 4-bit, or 8 chunks for Clifford 2-bit keys).
+     __device__ static __forceinline__ void put_key(u8 *k_tile, int r, int p, const uint4 &bits, u32 pair) {
+-        *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p)) =
+-            key_chunk(bits.x, bits.y, pair);
+-        *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p + 1)) =
+-            key_chunk(bits.z, bits.w, pair);
++        if constexpr (KEY_BITS == 2) {
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p)) =
++                chunk_2bit_half(bits.x, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 1)) =
++                chunk_2bit_half(bits.x >> 16, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 2)) =
++                chunk_2bit_half(bits.y, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 3)) =
++                chunk_2bit_half(bits.y >> 16, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 4)) =
++                chunk_2bit_half(bits.z, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 5)) =
++                chunk_2bit_half(bits.z >> 16, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 6)) =
++                chunk_2bit_half(bits.w, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 8 * p + 7)) =
++                chunk_2bit_half(bits.w >> 16, pair);
++        } else if constexpr (KEY_BITS == 4) {
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p)) =
++                value_chunk(bits.x, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p + 1)) =
++                value_chunk(bits.y, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p + 2)) =
++                value_chunk(bits.z, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p + 3)) =
++                value_chunk(bits.w, pair);
++        } else {
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p)) =
++                key_chunk(bits.x, bits.y, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p + 1)) =
++                key_chunk(bits.z, bits.w, pair);
++        }
+     }
+ 
+     // Value piece p of tile row r (32 codes, `bits`) decoded with its group's

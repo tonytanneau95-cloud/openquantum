@@ -691,9 +691,9 @@ int main(int argc, char **argv) {
     cudaDeviceProp prop;
     CUDA_CHECK(cudaGetDeviceProperties(&prop, 0));
 
-    const int seqs[] = {4096, 16384, 32768, 65536, 98304, 131072};
+    const int seqs[] = {4096, 16384, 32768, 65536, 98304, 131072, 262144};
     const int n_seqs = (int)(sizeof(seqs) / sizeof(seqs[0]));
-    const int max_seq = 131072;
+    const int max_seq = 262144;
     const int parts = 64;
     const float inv_sqrt_d = 1.0f / sqrtf((float)OQ_HEAD_DIM);
 
