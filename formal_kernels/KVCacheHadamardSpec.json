@@ -1,0 +1,20 @@
+{
+  "name": "KVCacheHadamardSpec",
+  "lean_spec": "formal_kernels/KVCacheHadamardSpec.lean",
+  "namespace": "OpenQuantum.Kernels",
+  "transform": {
+    "family": "Walsh-Hadamard KV-cache dot-product invariance (QuaRot / PolarQuant)",
+    "block_sizes": [4, 8],
+    "router_guard": "Sink + Recent + Heavy-Hitter Q8 protection"
+  },
+  "theorems": [
+    "OpenQuantum.Kernels.dot4_fwht4_invariant",
+    "OpenQuantum.Kernels.dot8_fwht8_invariant",
+    "OpenQuantum.Kernels.dot4_quant_error_bound",
+    "OpenQuantum.Kernels.attention_argmax_preserved"
+  ],
+  "calibrated_models": [
+    "Qwen4-35B-A3B (278.83 MB @ 8192 ctx => 33.24 KB/token)",
+    "Dense-32B-GQA (160.0 KB/token)"
+  ]
+}

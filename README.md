@@ -44,6 +44,8 @@ openquantum optimize-llm        # Optimize LookAtMyQuant & Magnitude MoE caching
 openquantum mine-gpu            # Summarize real-GPU RunPod/laptop telemetry
 openquantum verify-dequant      # Verify Lean 4 3-bit dequant spec & emit CUDA/Rust kernels
 openquantum verify-hadamard     # Verify Lean 4 Hadamard rotation & MoE router stability
+openquantum verify-kv           # Verify Lean 4 Hadamard KV-cache attention & Needle recall
+openquantum optimize-kv         # Find optimal 4x-5x compressed KV-cache policy via Harness²
 openquantum eval-quality        # Benchmark one-shot vs Harness² verified quality (or --dry-run)
 openquantum ui                  # Open live dashboard on port 8765 (0.0.0.0)
 openquantum install-challenges  # Install MiniSBox4 & FixedPointReLU8 into vendor/
@@ -127,6 +129,8 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - `openquantum mine-gpu [--benchmarks-dir benchmarks]` — Mine real-GPU telemetry and optionally evolve GPU Harness² (`--hardware laptop8|desktop8|desktop12`).
 - `openquantum verify-dequant [--emit-cuda] [--emit-rust]` — Exhaustively verify [Dequant3BitSpec.lean](formal_kernels/Dequant3BitSpec.lean) invariants.
 - `openquantum verify-hadamard [--bits 3|4] [--emit-rust]` — Verify [HadamardQuantSpec.lean](formal_kernels/HadamardQuantSpec.lean) and MoE Top-K router preservation.
+- `openquantum verify-kv [--context 65536] [--model-kind qwen4_35b|dense_32b] [--emit-rust]` — Verify [KVCacheHadamardSpec.lean](formal_kernels/KVCacheHadamardSpec.lean) rotated attention dot-product invariance and Needle recall.
+- `openquantum optimize-kv [--context 65536] [--hardware laptop8|desktop12] [--max-ctx-gb 0.60]` — Search compressed Hadamard KV-cache policies preserving `>= 98%` Needle recall and recovering MoE VRAM slots.
 - `openquantum eval-quality [--dry-run] [--export-rlvr runs/quality_rlvr.jsonl]` — Measure `one-shot` vs Harness² verified quality pass rates on any OpenAI-compatible local server (`magnitude`, Ollama) or `--dry-run`.
 
 ---
@@ -166,6 +170,7 @@ To reproduce on an **8 GB / 16 GB** laptop or a **12 GB / 32 GB** desktop (`desk
 - **Stage 7 — Laptop 8 GB VRAM / 16 GB RAM / NVMe Inference Optimizer:** Hardware-calibrated simulator + AST-sandboxed `BenchmarkVerifier` for optimizing **`lookatmyquant`** bit-allocation (`allocator`) and **`magnitude`** MoE caching/prefetching (`prefetch`) on `Qwen4-35B-A3B` (`openquantum bench-laptop`, `openquantum optimize-llm`, `openquantum mine-gpu`).
 - **Stage 8 — 12 GB / 32 GB Tier & Lean 4 Hadamard Quantization Spec:** Adds `desktop_12gb_32gb_nvme` presets plus [HadamardQuantSpec.lean](formal_kernels/HadamardQuantSpec.lean) & [openquantum/hadamard_quant.py](openquantum/hadamard_quant.py) proving Walsh-Hadamard involution, Parseval energy conservation, outlier spreading, and MoE Top-K router preservation (`openquantum verify-hadamard`).
 - **Stage 9 — Local Harness² Quality Verification Engine:** Closed-loop `Verify -> Repair -> RLVR Export` engine (`openquantum/quality_bench.py`, `openquantum/verify_assist.py`, `openquantum eval-quality`) boosting small/quantized local models beyond one-shot accuracy on code, fixed-point math, security, and MoE routing.
+- **Stage 10 — Formal Hadamard KV-Cache Compression & Context Optimizer:** Lean 4 proof of `(H q)·(H k) = n(q·k)` + attention argmax bounds ([KVCacheHadamardSpec.lean](formal_kernels/KVCacheHadamardSpec.lean)) paired with [openquantum/kv_cache_opt.py](openquantum/kv_cache_opt.py) (`openquantum verify-kv`, `openquantum optimize-kv`) to cut long-context KV-cache VRAM by 4×+ while protecting sinks, recent window, and heavy hitters.
 
 ---
 

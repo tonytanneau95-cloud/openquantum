@@ -1,0 +1,114 @@
+/-
+Copyright 2026 openquantum contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-/
+
+/-!
+# Formal Hadamard KV-Cache Attention Inner-Product Spec (`KVCacheHadamardSpec`)
+
+Standalone pure-Lean 4 specification bridging `google-deepmind/formal-quantum-computation`
+Hadamard orthogonal transform reasoning with low-bit (3-bit / 4-bit) rotated KV-cache
+attention (`Q · Kᵀ`), quantized dot-product error bounds, and Needle-in-a-Haystack
+attention argmax preservation.
+-/
+
+namespace OpenQuantum.Kernels
+
+/-- Unnormalized 4-point Walsh-Hadamard transform (`H_4 x`) for KV-cache blocks. -/
+def fwht4Kv (x : Fin 4 → Int) (i : Fin 4) : Int :=
+  match i.val with
+  | 0 => x 0 + x 1 + x 2 + x 3
+  | 1 => x 0 - x 1 + x 2 - x 3
+  | 2 => x 0 + x 1 - x 2 - x 3
+  | _ => x 0 - x 1 - x 2 + x 3
+
+/-- Unnormalized 8-point Walsh-Hadamard transform (`H_8 = H_2 ⊗ H_4`) for KV-cache blocks. -/
+def fwht8Kv (x : Fin 8 → Int) (i : Fin 8) : Int :=
+  let lo : Fin 4 → Int := fun j => x ⟨j.val, by omega⟩
+  let hi : Fin 4 → Int := fun j => x ⟨j.val + 4, by omega⟩
+  let a := fwht4Kv lo ⟨i.val % 4, Nat.mod_lt _ (by decide)⟩
+  let b := fwht4Kv hi ⟨i.val % 4, Nat.mod_lt _ (by decide)⟩
+  if i.val < 4 then a + b else a - b
+
+/-- 4-lane exact integer attention inner product. -/
+def dot4 (q k : Fin 4 → Int) : Int :=
+  q 0 * k 0 + q 1 * k 1 + q 2 * k 2 + q 3 * k 3
+
+/-- 8-lane exact integer attention inner product. -/
+def dot8 (q k : Fin 8 → Int) : Int :=
+  q 0 * k 0 + q 1 * k 1 + q 2 * k 2 + q 3 * k 3 +
+  q 4 * k 4 + q 5 * k 5 + q 6 * k 6 + q 7 * k 7
+
+/--
+Attention dot-product invariance under 4-point Hadamard rotation:
+computing `(H_4 q) · (H_4 k)` in the rotated domain yields `4 * (q · k)` without inverse transforms.
+-/
+theorem dot4_fwht4_invariant (q k : Fin 4 → Int) :
+    dot4 (fwht4Kv q) (fwht4Kv k) = 4 * dot4 q k := by
+  simp [dot4, fwht4Kv]
+  ring
+
+/--
+Attention dot-product invariance under 8-point Hadamard rotation:
+computing `(H_8 q) · (H_8 k)` yields `8 * (q · k)`, eliminating runtime inverse FWHT on KV-cache keys.
+-/
+theorem dot8_fwht8_invariant (q k : Fin 8 → Int) :
+    dot8 (fwht8Kv q) (fwht8Kv k) = 8 * dot8 q k := by
+  simp [dot8, fwht8Kv, fwht4Kv]
+  ring
+
+/--
+Strict worst-case attention score error bound after per-coordinate key quantization by `±eps`
+when rotated query coordinates stay within `[-Qmax, Qmax]`.
+-/
+theorem dot4_quant_error_bound
+    (q k dq : Fin 4 → Int)
+    (Qmax eps : Int)
+    (hQ : 0 ≤ Qmax)
+    (hE : 0 ≤ eps)
+    (hq : ∀ i : Fin 4, -Qmax ≤ q i ∧ q i ≤ Qmax)
+    (he : ∀ i : Fin 4, -eps ≤ dq i - k i ∧ dq i - k i ≤ eps) :
+    -(4 * Qmax * eps) ≤ dot4 q dq - dot4 q k ∧
+      dot4 q dq - dot4 q k ≤ 4 * Qmax * eps := by
+  have hterm : ∀ i : Fin 4,
+      -(Qmax * eps) ≤ q i * (dq i - k i) ∧ q i * (dq i - k i) ≤ Qmax * eps := by
+    intro i
+    have ⟨hq_lo, hq_hi⟩ := hq i
+    have ⟨he_lo, he_hi⟩ := he i
+    constructor <;> nlinarith
+  have h0 := hterm 0
+  have h1 := hterm 1
+  have h2 := hterm 2
+  have h3 := hterm 3
+  have hdiff : dot4 q dq - dot4 q k =
+      q 0 * (dq 0 - k 0) + q 1 * (dq 1 - k 1) +
+      q 2 * (dq 2 - k 2) + q 3 * (dq 3 - k 3) := by
+    simp only [dot4]
+    ring
+  rw [hdiff]
+  omega
+
+/--
+Needle-in-a-Haystack attention argmax preservation: if the true needle token outscores
+competing tokens by `s_best - s_other > 2 * bound`, quantized KV attention retains the exact top-1 token.
+-/
+theorem attention_argmax_preserved
+    (s_best s_other q_best q_other bound : Int)
+    (hmargin : s_best - s_other > 2 * bound)
+    (hb : -bound ≤ q_best - s_best ∧ q_best - s_best ≤ bound)
+    (ho : -bound ≤ q_other - s_other ∧ q_other - s_other ≤ bound) :
+    q_best > q_other := by
+  omega
+
+end OpenQuantum.Kernels

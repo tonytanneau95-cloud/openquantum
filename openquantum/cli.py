@@ -24,6 +24,12 @@ from openquantum.hadamard_quant import (
     emit_rust_fwht8_inline,
     verify_hadamard_quant_invariants,
 )
+from openquantum.kv_cache_opt import (
+    KVModelSpec,
+    emit_rust_kv_hadamard_dot8_inline,
+    optimize_kv_policy_harness2,
+    verify_kv_hadamard_invariants,
+)
 from openquantum.harness2 import (
     Harness2Engine,
     HarnessConfig,
@@ -625,6 +631,64 @@ def _cmd_verify_hadamard(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify_kv(args: argparse.Namespace) -> int:
+    report = verify_kv_hadamard_invariants()
+    model_spec = KVModelSpec.from_kind(args.model_kind)
+    fp16_gb = (model_spec.fp16_kb_per_token * args.context * 1024.0) / 1e9
+    print(
+        f"KVCacheHadamardSpec: ok={report.ok} sorry={report.lean_has_sorry} "
+        f"dot4={report.dot4_cases_checked} dot8={report.dot8_cases_checked} "
+        f"bound={report.bound_cases_checked} argmax={report.argmax_cases_checked}"
+    )
+    print(f"  Model {model_spec.name} @ {args.context} tokens: FP16 KV = {fp16_gb:.3f} GB")
+    for name in ("fp16_ref", "naive_3bit", "hadamard_3bit", "hadamard_4bit", "hybrid_sink_recent_had3"):
+        m = report.metrics[name]
+        est_gb = fp16_gb / m.compression_x
+        print(
+            f"  [{m.method:23s} {m.bits_effective:5.2f}b] x{m.compression_x:4.2f} (~{est_gb:.3f} GB) "
+            f"attn_L2={m.attn_l2_rel_error:.4f} needle_top1={m.needle_top1_recall:.1%} cert={m.formal_certified_rate:.1%}"
+        )
+    if report.errors:
+        for err in report.errors:
+            print(f"  ERROR: {err}", file=sys.stderr)
+        return 1
+    if args.emit_rust:
+        print("\n" + emit_rust_kv_hadamard_dot8_inline())
+    return 0
+
+
+def _cmd_optimize_kv(args: argparse.Namespace) -> int:
+    res = optimize_kv_policy_harness2(
+        model_kind=args.model_kind,
+        context_tokens=args.context,
+        hardware=args.hardware,
+        max_ctx_gb=args.max_ctx_gb,
+        min_recall=args.min_recall,
+    )
+    b = res.baseline
+    best = res.best
+    p = best.policy
+    print(
+        f"KV Harness² Optimizer ({res.model_name}, {res.hardware}, ctx={res.context_tokens}, "
+        f"max_ctx<={res.max_ctx_gb:.2f}GB, min_recall>={res.min_recall:.1%}):"
+    )
+    print(
+        f"  Baseline FP16   : {b.fp16_ctx_gb:.3f} GB | recall={b.estimated_needle_recall:.1%}"
+    )
+    print(
+        f"  Best Verified   : {best.compressed_ctx_gb:.3f} GB (x{best.compression_x:.2f}, saved={best.vram_saved_gb:.3f} GB, "
+        f"+{best.extra_moe_slots_gained} MoE VRAM slots)"
+    )
+    print(
+        f"  Policy          : sink={p.sink_tokens} recent={p.recent_tokens} "
+        f"heavy_hitter={p.heavy_hitter_frac:.0%} middle={p.middle_bits}bit "
+        f"hadamard={p.use_hadamard} evict={p.evict_tail_frac:.0%} "
+        f"| recall={best.estimated_needle_recall:.1%} attn_L2={best.estimated_attn_l2_error:.4f}"
+    )
+    print(f"  Candidates      : tested={res.candidates_tested} rejected={res.candidates_rejected}")
+    return 0 if best.fits_ctx_budget and best.estimated_needle_recall >= res.min_recall else 1
+
+
 def _cmd_eval_quality(args: argparse.Namespace) -> int:
     load_dotenv()
     llm_cfg = LLMConfig.from_env(
@@ -945,6 +1009,47 @@ def build_parser() -> argparse.ArgumentParser:
     p_eq.add_argument("--api-key", default=None, help="API key (optional for localhost endpoints).")
     p_eq.add_argument("--dry-run", action="store_true", help="Use deterministic quantized mock LLM.")
     p_eq.set_defaults(func=_cmd_eval_quality)
+
+    p_vk = sub.add_parser(
+        "verify-kv",
+        help="Verify Lean 4 Hadamard KV-cache dot-product invariance and Needle recall.",
+    )
+    p_vk.add_argument("--context", type=int, default=65536, help="Context window tokens (default: 65536).")
+    p_vk.add_argument(
+        "--hardware",
+        choices=("laptop8", "desktop8", "desktop12"),
+        default="laptop8",
+        help="Target hardware preset (default: laptop8).",
+    )
+    p_vk.add_argument(
+        "--model-kind",
+        choices=("qwen4_35b", "dense_32b"),
+        default="qwen4_35b",
+        help="Model KV-cache sizing profile (default: qwen4_35b).",
+    )
+    p_vk.add_argument("--emit-rust", action="store_true", help="Print verified Rust KV Hadamard dot8 kernel.")
+    p_vk.set_defaults(func=_cmd_verify_kv)
+
+    p_ok = sub.add_parser(
+        "optimize-kv",
+        help="Optimize Hadamard + Sinks/Recent/Heavy-Hitter KV-cache compression via Harness².",
+    )
+    p_ok.add_argument("--context", type=int, default=65536, help="Context window tokens (default: 65536).")
+    p_ok.add_argument(
+        "--hardware",
+        choices=("laptop8", "desktop8", "desktop12"),
+        default="laptop8",
+        help="Target hardware preset (default: laptop8).",
+    )
+    p_ok.add_argument(
+        "--model-kind",
+        choices=("qwen4_35b", "dense_32b"),
+        default="qwen4_35b",
+        help="Model KV-cache sizing profile (default: qwen4_35b).",
+    )
+    p_ok.add_argument("--max-ctx-gb", type=float, default=0.60, help="Max KV-cache VRAM budget in GB (default: 0.60).")
+    p_ok.add_argument("--min-recall", type=float, default=0.98, help="Minimum Needle top-1 recall (default: 0.98).")
+    p_ok.set_defaults(func=_cmd_optimize_kv)
 
     return parser
 
