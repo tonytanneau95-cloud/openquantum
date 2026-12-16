@@ -32,6 +32,12 @@ cd "${MAG_SRC}"
 git checkout -- .
 git apply --check "${PATCH_FILE}"
 git apply "${PATCH_FILE}"
+if [ "${ENABLE_HADAMARD_K4V4:-0}" = "1" ]; then
+  K4V4_PATCH="${REPO_ROOT}/patches/magnitude_hadamard_rotated_k4v4.patch"
+  echo "[2b/4] Applying Hadamard Rotated K4/V4 CUDA patch..."
+  git apply --check "${K4V4_PATCH}"
+  git apply "${K4V4_PATCH}"
+fi
 
 echo "[3/4] Running Magnitude Rust watcher::link tests & release build..."
 cargo test --release --manifest-path inference/Cargo.toml -p magnitude-executor --lib experts::watcher::link

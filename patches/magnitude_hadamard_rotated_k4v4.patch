@@ -1,0 +1,109 @@
+diff --git a/inference/engine/kernels/kernels/attention.seismic b/inference/engine/kernels/kernels/attention.seismic
+index 0b734dc..cfa69fa 100644
+--- a/inference/engine/kernels/kernels/attention.seismic
++++ b/inference/engine/kernels/kernels/attention.seismic
+@@ -36,7 +36,8 @@
+ # the CPU's `constants`), and the engine's state contract takes its plane
+ # extents from it (`magnitude_state::AFFINE_GROUP`).
+ const AFFINE_GROUP = 32
+-const AFFINE_KEY_BITS = 8
++# OpenQuantum (Lean 4 `KVCacheHadamardSpec.lean`): 4-bit Hadamard-rotated keys (-33.3% KV bandwidth vs K8/V4)
++const AFFINE_KEY_BITS = 4
+ const AFFINE_VALUE_BITS = 4
+ 
+ fn affine_encode[W, N, C](x: &tensor[W] f32, codes: &mut tensor[N] u32,
+diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
+index d913b01..947410c 100644
+--- a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
++++ b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
+@@ -14,6 +14,7 @@
+ #include "../core/activation.cuh"
+ #include "../core/head.cuh"
+ #include "../core/reduce.cuh"
++#include "../core/rht.cuh"
+ #include "../core/rotary.cuh"
+ #include "../core/rounding.cuh"
+ #include <seismic/slab.cuh>
+@@ -597,6 +598,14 @@ __device__ __forceinline__ void norm_rotary(float (&x)[DPL], const float *weight
+     rounding::round_lanes<DPL>(x, trained);
+ }
+ 
++// OpenQuantum: warp-level FWHT-256 on K and Q (exact inner-product invariance, no V inverse needed).
++__device__ __forceinline__ void oq_maybe_rht256(float (&v)[8], int lane) {
++    rht::fwht_256_warp(v, 42ull, 0u, 0u, 0u, static_cast<unsigned int>(lane));
++}
++
++template <int N>
++__device__ __forceinline__ void oq_maybe_rht256(float (&)[N], int) {}
++
+ // The prepared key of batch row `row`, kv head `kv_head`, rounded by the
+ // `trained` rounding (none unless the entry's KR says so) and to the
+ // activation element exactly as history stores it.
+@@ -608,6 +617,11 @@ __device__ __forceinline__ void prepared_key(const Inputs &in, u64 row, int kv_h
+     norm_rotary<NORM>(k, in.key_norm, SEISMIC_KEY_NORM_STRIDE_1, in, row, exchange, lane, trained);
+ #pragma unroll
+     for (int d = 0; d < DPL; ++d) k[d] = Act::round(k[d]);
++#ifdef ATTENTION_AFFINE_HISTORY
++    if constexpr (W == 256 && static_cast<int>(SEISMIC_CONST_AFFINE_KEY_BITS) == 4) {
++        oq_maybe_rht256(k, lane);
++    }
++#endif
+ }
+ 
+ #ifndef ATTENTION_APPEND_ONLY
+@@ -620,6 +634,11 @@ __device__ __forceinline__ void prepared_query(const Inputs &in, u64 row, int qu
+     norm_rotary<ATTENTION_QUERY_NORM>(q, in.query_norm, ATTENTION_QUERY_NORM_STRIDE, in, row, exchange, lane);
+ #pragma unroll
+     for (int d = 0; d < DPL; ++d) q[d] = Act::round(q[d]);
++#ifdef ATTENTION_AFFINE_HISTORY
++    if constexpr (W == 256 && static_cast<int>(SEISMIC_CONST_AFFINE_KEY_BITS) == 4) {
++        oq_maybe_rht256(q, lane);
++    }
++#endif
+ }
+ 
+ #endif
+diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
+index 02236a7..bab3503 100644
+--- a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
++++ b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
+@@ -397,7 +397,7 @@ struct AffineHistory {
+ // `pair`, rounding once (the F32 fma rounded to F16 gives the same operands on
+ // the goldens), two dimensions per instruction. Every affine operand, history
+ // or fresh, is decoded here.
+-static_assert(KEY_BITS == 8 && VALUE_BITS == 4, "the operand decode reads 8-bit key and 4-bit value codes");
++static_assert((KEY_BITS == 8 || KEY_BITS == 4) && VALUE_BITS == 4, "the operand decode reads 8-bit or 4-bit key and 4-bit value codes");
+ 
+ __device__ __forceinline__ u32 half_decode(u32 biased, u32 pair) {
+     const u32 scales = __byte_perm(pair, 0, 0x1010);
+@@ -469,13 +469,24 @@ template <class Tile> struct AffineTiles {
+     static_assert(GROUP % KEY_PIECE_CODES == 0 && GROUP % VALUE_PIECE_CODES == 0,
+                   "a code piece lies in one group");
+ 
+-    // Key piece p of tile row r (16 codes, `bits`) decoded with its group's
+-    // `pair` into its two operand chunks of key tile `k_tile`.
++    // Key piece p of tile row r decoded with its group's `pair` into key tile `k_tile`
++    // (2 operand chunks for 8-bit keys, 4 operand chunks for Hadamard 4-bit keys).
+     __device__ static __forceinline__ void put_key(u8 *k_tile, int r, int p, const uint4 &bits, u32 pair) {
+-        *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p)) =
+-            key_chunk(bits.x, bits.y, pair);
+-        *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p + 1)) =
+-            key_chunk(bits.z, bits.w, pair);
++        if constexpr (KEY_BITS == 4) {
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p)) =
++                value_chunk(bits.x, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p + 1)) =
++                value_chunk(bits.y, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p + 2)) =
++                value_chunk(bits.z, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 4 * p + 3)) =
++                value_chunk(bits.w, pair);
++        } else {
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p)) =
++                key_chunk(bits.x, bits.y, pair);
++            *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p + 1)) =
++                key_chunk(bits.z, bits.w, pair);
++        }
+     }
+ 
+     // Value piece p of tile row r (32 codes, `bits`) decoded with its group's

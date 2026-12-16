@@ -20,6 +20,7 @@ param(
     [string]$WorkDir = "$PSScriptRoot\..\work_win64",
     [string]$PatchedZip = "",
     [string]$MagnitudeReleaseUrl = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev%2Fcli%400.3.34/magnitude-icn-base-windows-x64-msvc.tar.gz",
+    [switch]$EnableHadamardK4V4,
     [switch]$SkipDownload
 )
 
@@ -180,6 +181,12 @@ if ($Mode -eq "build" -or $Mode -eq "all") {
         $PatchFile = Join-Path $RepoRoot "patches\magnitude_laptop8_optimizer.patch"
         git apply --check $PatchFile
         git apply $PatchFile
+        if ($EnableHadamardK4V4) {
+            Write-Host "[OpenQuantum] Also applying Hadamard Rotated K4/V4 CUDA patch..."
+            $K4V4Patch = Join-Path $RepoRoot "patches\magnitude_hadamard_rotated_k4v4.patch"
+            git apply --check $K4V4Patch
+            git apply $K4V4Patch
+        }
         Write-Host "[OpenQuantum] Running Magnitude Rust link unit tests..."
         cargo test --release --manifest-path inference\Cargo.toml -p magnitude-executor --lib experts::watcher::link
         if ($LASTEXITCODE -ne 0) { throw "Rust unit tests failed." }

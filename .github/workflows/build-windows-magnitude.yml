@@ -8,6 +8,11 @@ on:
         required: false
         default: "main"
         type: string
+      enable_hadamard_k4v4:
+        description: Also apply OpenQuantum Hadamard Rotated K4/V4 CUDA KV-cache patch (-33.3% KV bandwidth)
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - "win-v*"
@@ -67,6 +72,12 @@ jobs:
           git apply --check ..\openquantum\patches\magnitude_laptop8_optimizer.patch
           if ($LASTEXITCODE -ne 0) { throw 'OpenQuantum patch failed --check' }
           git apply ..\openquantum\patches\magnitude_laptop8_optimizer.patch
+          if ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true") {
+            Write-Host "[OpenQuantum] Applying Hadamard Rotated K4/V4 CUDA patch..."
+            git apply --check ..\openquantum\patches\magnitude_hadamard_rotated_k4v4.patch
+            if ($LASTEXITCODE -ne 0) { throw 'Hadamard K4V4 patch failed --check' }
+            git apply ..\openquantum\patches\magnitude_hadamard_rotated_k4v4.patch
+          }
           Pop-Location
 
       - name: Run Magnitude Rust watcher::link unit tests
@@ -104,27 +115,34 @@ jobs:
           Copy-Item "magnitude\inference\target\release\magnitude-inference.exe" $exeDst -Force
 
           $ver = & $exeDst version --json | ConvertFrom-Json
+          $k4v4Enabled = ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true")
+          $patchDesc = "magnitude_laptop8_optimizer.patch (+21.2% 2-layer Host->VRAM staging)"
+          if ($k4v4Enabled) {
+            $patchDesc += " + magnitude_hadamard_rotated_k4v4.patch (-33.3% KV)"
+          }
           $inst = @{
             schemaVersion = 1
             nativeBuild   = $ver.native_build
-            openquantumPatch = "magnitude_laptop8_optimizer.patch (+21.2% 2-layer Host->VRAM staging)"
+            openquantumPatch = $patchDesc
           }
           $inst | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $bundleRoot "installation.json")
 
           Copy-Item "openquantum\scripts\windows_openquantum_magnitude.ps1" "dist\windows_openquantum_magnitude.ps1" -Force
           Copy-Item "openquantum\patches\magnitude_laptop8_optimizer.patch" "dist\magnitude_laptop8_optimizer.patch" -Force
+          Copy-Item "openquantum\patches\magnitude_hadamard_rotated_k4v4.patch" "dist\magnitude_hadamard_rotated_k4v4.patch" -Force
 
-          Compress-Archive -Path $bundleRoot -DestinationPath "dist\openquantum-magnitude-win64-patched.zip" -Force
-          Get-Item "dist\openquantum-magnitude-win64-patched.zip"
+          $zipName = if ($k4v4Enabled) { "openquantum-magnitude-win64-patched-k4v4.zip" } else { "openquantum-magnitude-win64-patched.zip" }
+          Compress-Archive -Path $bundleRoot -DestinationPath "dist\$zipName" -Force
+          Get-Item "dist\$zipName"
 
       - name: Upload patched Win64 bundle artifact
         uses: actions/upload-artifact@v4
         with:
-          name: openquantum-magnitude-win64-patched
+          name: ${{ inputs.enable_hadamard_k4v4 && 'openquantum-magnitude-win64-patched-k4v4' || 'openquantum-magnitude-win64-patched' }}
           path: |
-            dist/openquantum-magnitude-win64-patched.zip
+            dist/openquantum-magnitude-win64-patched*.zip
             dist/windows_openquantum_magnitude.ps1
-            dist/magnitude_laptop8_optimizer.patch
+            dist/magnitude_*.patch
           retention-days: 30
           if-no-files-found: error
 
@@ -133,6 +151,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/openquantum-magnitude-win64-patched.zip
+            dist/openquantum-magnitude-win64-patched*.zip
             dist/windows_openquantum_magnitude.ps1
-            dist/magnitude_laptop8_optimizer.patch
+            dist/magnitude_*.patch
