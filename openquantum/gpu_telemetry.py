@@ -53,6 +53,7 @@ class MagnitudeBenchSummary:
     laptop8_vram_ok: bool
     reference_tok_s: float
     laptop8_vs_ref_ratio: float
+    laptop8_steady_tok_s: float = 0.0
     log_metrics: MagnitudeLogMetrics | None = None
 
 
@@ -116,7 +117,11 @@ class GpuWeaknessReport:
                     "",
                     f"## Magnitude ({m.engine})",
                     f"- Model: {m.model}",
-                    f"- Laptop 8GB cold_ssd: {m.laptop8_cold_tok_s:.2f} tok/s | warm_ram: {m.laptop8_warm_tok_s:.2f} tok/s",
+                    (
+                        f"- Laptop 8GB cold_ssd: {m.laptop8_cold_tok_s:.2f} tok/s | "
+                        f"warm_ram: {m.laptop8_warm_tok_s:.2f} tok/s"
+                        + (f" (steady: {m.laptop8_steady_tok_s:.2f} tok/s)" if m.laptop8_steady_tok_s > 0 else "")
+                    ),
                     f"- Laptop peak VRAM: {m.laptop8_peak_vram_gb:.3f} GB (ok={m.laptop8_vram_ok})",
                     f"- Unconstrained 48 GB reference: {m.reference_tok_s:.2f} tok/s ({m.laptop8_vs_ref_ratio:.1%} retained under 8 GB cap)",
                 ]
@@ -288,12 +293,13 @@ def parse_magnitude_benchmark(
     rows: list[dict[str, Any]] = raw.get("results") or []
     by_name = {str(r.get("name")): r for r in rows}
 
-    cold = by_name.get("laptop8_cold_ssd") or (rows[0] if rows else {})
-    warm = by_name.get("laptop8_warm_ram") or cold
-    ref = by_name.get("a6000_reference_48gb") or {}
+    cold = by_name.get("laptop8_plain_cold_ssd") or by_name.get("laptop8_cold_ssd") or (rows[0] if rows else {})
+    warm = by_name.get("laptop8_plain_warm_ram") or by_name.get("laptop8_warm_ram") or cold
+    ref = by_name.get("a6000_reference_48gb") or by_name.get("a40_dflash2_reference_48gb") or {}
 
     cold_tok = float(cold.get("overall_decode_tok_s") or 0.0)
     warm_tok = float(warm.get("overall_decode_tok_s") or 0.0)
+    steady_tok = float(warm.get("steady_decode_tok_s") or 0.0)
     ref_tok = float(ref.get("overall_decode_tok_s") or 0.0)
     peak_vram = max(
         float(cold.get("peak_vram_gb") or 0.0),
@@ -310,6 +316,7 @@ def parse_magnitude_benchmark(
         laptop8_vram_ok=peak_vram <= vram_budget_gb,
         reference_tok_s=round(ref_tok, 3),
         laptop8_vs_ref_ratio=round(ratio, 4),
+        laptop8_steady_tok_s=round(steady_tok, 3),
         log_metrics=log_metrics if (log_metrics and log_metrics.log_lines_matched > 0) else None,
     )
 
@@ -396,16 +403,37 @@ def mine_gpu_telemetry(
 
     log_metrics = parse_magnitude_logs(log_files) if log_files else None
     lamq: LamqBenchSummary | None = None
-    magnitude: MagnitudeBenchSummary | None = None
+    mag_summaries: list[MagnitudeBenchSummary] = []
 
     for jf in json_files:
         payload = json.loads(jf.read_text(encoding="utf-8"))
-        if "gpu" in payload and "results" in payload:
-            lamq = parse_lamq_benchmark(jf, vram_budget_gb=vram_budget_gb)
-        elif "engine" in payload and "magnitude" in str(payload.get("engine", "")).lower():
-            magnitude = parse_magnitude_benchmark(
-                jf, vram_budget_gb=vram_budget_gb, log_metrics=log_metrics
+        if "engine" in payload and "magnitude" in str(payload.get("engine", "")).lower():
+            mag_summaries.append(
+                parse_magnitude_benchmark(
+                    jf, vram_budget_gb=vram_budget_gb, log_metrics=log_metrics
+                )
             )
+        elif "gpu" in payload and "results" in payload:
+            lamq = parse_lamq_benchmark(jf, vram_budget_gb=vram_budget_gb)
+
+    magnitude: MagnitudeBenchSummary | None = None
+    if mag_summaries:
+        valid_mag = [m for m in mag_summaries if m.laptop8_vram_ok] or mag_summaries
+        best_mag = max(valid_mag, key=lambda m: (m.laptop8_warm_tok_s, m.laptop8_steady_tok_s))
+        max_ref = max((m.reference_tok_s for m in mag_summaries), default=0.0)
+        ratio = round(best_mag.laptop8_warm_tok_s / max_ref, 4) if max_ref > 0 else 0.0
+        magnitude = MagnitudeBenchSummary(
+            model=best_mag.model,
+            engine=best_mag.engine,
+            laptop8_cold_tok_s=best_mag.laptop8_cold_tok_s,
+            laptop8_warm_tok_s=best_mag.laptop8_warm_tok_s,
+            laptop8_peak_vram_gb=best_mag.laptop8_peak_vram_gb,
+            laptop8_vram_ok=best_mag.laptop8_vram_ok,
+            reference_tok_s=round(max_ref, 3),
+            laptop8_vs_ref_ratio=ratio,
+            laptop8_steady_tok_s=best_mag.laptop8_steady_tok_s,
+            log_metrics=best_mag.log_metrics,
+        )
 
     bottlenecks, mutations = _derive_gpu_diagnostics(lamq, magnitude, vram_budget_gb)
     return GpuWeaknessReport(

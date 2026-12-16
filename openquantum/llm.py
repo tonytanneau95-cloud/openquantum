@@ -38,7 +38,9 @@ class OpenAICompatibleClient:
         self.max_retries = max_retries
 
     def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
-        if not self.config.api_key:
+        is_local = "127.0.0.1" in self.config.base_url or "localhost" in self.config.base_url
+        api_key = self.config.api_key or ("local" if is_local else "")
+        if not api_key:
             raise ValueError(
                 "Missing API key. Set OPENAI_API_KEY (or pass --api-key) before running live."
             )
@@ -56,7 +58,7 @@ class OpenAICompatibleClient:
         body = json.dumps(payload).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.config.api_key}",
+            "Authorization": f"Bearer {api_key}",
         }
 
         last_err: Exception | None = None

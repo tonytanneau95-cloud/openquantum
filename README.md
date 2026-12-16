@@ -39,8 +39,12 @@ Avoid long wrapped commands — configure `.env` once (`.env` is loaded automati
 ```bash
 openquantum demo                # Instant offline 4-iter multi-agent demo (no API key needed)
 openquantum evolve              # Run Harness² self-improvement (auto-falls back to dry-run if no key)
-openquantum bench-laptop        # Measure Qwen4-35B baselines on 8GB VRAM / 16GB RAM / NVMe laptop
-openquantum optimize-llm        # Optimize LookAtMyQuant & Magnitude MoE caching for 8GB VRAM laptop
+openquantum bench-laptop        # Measure baselines on 8GB/12GB VRAM presets
+openquantum optimize-llm        # Optimize LookAtMyQuant & Magnitude MoE caching for 8GB/12GB VRAM
+openquantum mine-gpu            # Summarize real-GPU RunPod/laptop telemetry
+openquantum verify-dequant      # Verify Lean 4 3-bit dequant spec & emit CUDA/Rust kernels
+openquantum verify-hadamard     # Verify Lean 4 Hadamard rotation & MoE router stability
+openquantum eval-quality        # Benchmark one-shot vs Harness² verified quality (or --dry-run)
 openquantum ui                  # Open live dashboard on port 8765 (0.0.0.0)
 openquantum install-challenges  # Install MiniSBox4 & FixedPointReLU8 into vendor/
 openquantum go                  # Run live multi-agent discovery on MiniSBox4 (reads .env)
@@ -120,9 +124,32 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - `openquantum serve --runs-dir runs [--port 8765]` — Launch the live web dashboard (cost curve, traces, Lemma Wiki, OpenQASM 3 preview).
 - `openquantum evolve-harness [--generations 1] [--probe-iters 3]` — Run **Harness²** (`Weakness Mining → Propose → Probe → Compose`) to evolve `harness/active_harness.json`.
 
+- `openquantum mine-gpu [--benchmarks-dir benchmarks]` — Mine real-GPU telemetry and optionally evolve GPU Harness² (`--hardware laptop8|desktop8|desktop12`).
+- `openquantum verify-dequant [--emit-cuda] [--emit-rust]` — Exhaustively verify [Dequant3BitSpec.lean](formal_kernels/Dequant3BitSpec.lean) invariants.
+- `openquantum verify-hadamard [--bits 3|4] [--emit-rust]` — Verify [HadamardQuantSpec.lean](formal_kernels/HadamardQuantSpec.lean) and MoE Top-K router preservation.
+- `openquantum eval-quality [--dry-run] [--export-rlvr runs/quality_rlvr.jsonl]` — Measure `one-shot` vs Harness² verified quality pass rates on any OpenAI-compatible local server (`magnitude`, Ollama) or `--dry-run`.
+
 ---
 
-## Implemented Stages (1–6)
+## Real-GPU Low-VRAM Benchmarks (`Qwen4-35B-A3B` 32.04 GB, `peak_VRAM <= 7.20 GB`)
+
+All runs enforce a strict **8 GB laptop VRAM ceiling (`<= 7.20 GB`)** on `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS)` with 8192 context (plus 48 GB unconstrained references):
+
+| Engine / Configuration | Cold SSD (tok/s) | Warm RAM (tok/s) | Steady (tok/s) | Peak VRAM | Reference JSON |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `lookatmyquant` + [laptop8 patch](patches/lookatmyquant_qwen4_laptop8.patch) | — | 3.59 | — | 6.647 GB | [A6000 LAMQ](benchmarks/runpod_a6000_qwen4_35b_laptop8.json) |
+| `magnitude 0.1.0` (`--plain`, A6000 run) | 9.86 | 10.54 | — | 7.190 GB | [A6000 Magnitude](benchmarks/runpod_a6000_magnitude_qwen4_heretic_laptop8.json) |
+| `magnitude 0.1.0` (`--plain`, A40 run) | 13.635 | 16.466 | 16.674 | 6.920 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
+| `magnitude 0.1.0` (`+DFlash2`, 8 GB cap) | 10.790 | 11.668 | 12.579 | 7.176 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
+| `magnitude HEAD` (`bc17abec`, compiled) | **16.731** | 20.040 | 21.118 | 6.922 GB | [A40 Rust Opt](benchmarks/runpod_a40_magnitude_rust_opt_laptop8.json) |
+| **`magnitude HEAD` + [2-layer Rust staging patch](patches/magnitude_laptop8_optimizer.patch)** | 16.072 | **22.557** | **25.602** | **6.922 GB** | [A40 Rust Opt](benchmarks/runpod_a40_magnitude_rust_opt_laptop8.json) |
+| Unconstrained 48 GB reference (`+DFlash2`, A40) | — | 118.278 | 107.532 | 25.448 GB | [A40 DFlash2 Ablation](benchmarks/runpod_a40_magnitude_dflash2_laptop8.json) |
+
+To reproduce on an **8 GB / 16 GB** laptop or a **12 GB / 32 GB** desktop (`desktop12_plain_warm_ram`, `desktop12_dflash2_warm_ram`), apply [patches/magnitude_laptop8_optimizer.patch](patches/magnitude_laptop8_optimizer.patch) to `magnitudedev/magnitude`, rebuild `magnitude-inference --release`, and run [scripts/bench_phase_b_magnitude.py](scripts/bench_phase_b_magnitude.py).
+
+---
+
+## Implemented Stages (1–9)
 
 - **Stage 1 — Verified Repair Loop:** Zero-dependency Python harness connecting any OpenAI-compatible LLM to `lake build` / `lake comparator` with safe file restoration.
 - **Stage 2 — Evolutionary Multi-Agent + Lemma Wiki:** Critic/Architect/Prover team, population archive (`top_entries`), and automatic Lean declaration extraction (`openquantum/wiki.py`).
@@ -130,7 +157,9 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - **Stage 4 — RLVR Dataset, Leaderboard & Cloud Pods:** JSONL reward trajectory export (`export-dataset`), automated PR CI ([verify-submission.yml](.github/workflows/verify-submission.yml)), [LEADERBOARD.md](leaderboard/LEADERBOARD.md), and [CLOUD_PODS.md](docs/CLOUD_PODS.md).
 - **Stage 5 — Hardware Export, Live Dashboard & RunPod 1-Click:** Lean 4 → OpenQASM 3.0 exporter (`export-qasm`), zero-dependency live dashboard (`openquantum serve`), and [scripts/runpod_bootstrap.sh](scripts/runpod_bootstrap.sh).
 - **Stage 6 — Harness² Recursive Self-Improvement:** `Weakness Mining → Propose → Probe → Compose` scaffolding evolution + persistent `experience_library.json` + failure escalation routing (`openquantum/harness2.py`).
-- **Stage 7 — Laptop 8 GB VRAM / 16 GB RAM / NVMe Inference Optimizer:** Hardware-calibrated simulator + AST-sandboxed `BenchmarkVerifier` for optimizing **`lookatmyquant`** bit-allocation (`allocator`) and **`magnitude`** MoE caching/prefetching (`prefetch`) on `Qwen4-35B-A3B` (`openquantum bench-laptop`, `openquantum optimize-llm`).
+- **Stage 7 — Laptop 8 GB VRAM / 16 GB RAM / NVMe Inference Optimizer:** Hardware-calibrated simulator + AST-sandboxed `BenchmarkVerifier` for optimizing **`lookatmyquant`** bit-allocation (`allocator`) and **`magnitude`** MoE caching/prefetching (`prefetch`) on `Qwen4-35B-A3B` (`openquantum bench-laptop`, `openquantum optimize-llm`, `openquantum mine-gpu`).
+- **Stage 8 — 12 GB / 32 GB Tier & Lean 4 Hadamard Quantization Spec:** Adds `desktop_12gb_32gb_nvme` presets plus [HadamardQuantSpec.lean](formal_kernels/HadamardQuantSpec.lean) & [openquantum/hadamard_quant.py](openquantum/hadamard_quant.py) proving Walsh-Hadamard involution, Parseval energy conservation, outlier spreading, and MoE Top-K router preservation (`openquantum verify-hadamard`).
+- **Stage 9 — Local Harness² Quality Verification Engine:** Closed-loop `Verify -> Repair -> RLVR Export` engine (`openquantum/quality_bench.py`, `openquantum/verify_assist.py`, `openquantum eval-quality`) boosting small/quantized local models beyond one-shot accuracy on code, fixed-point math, security, and MoE routing.
 
 ---
 

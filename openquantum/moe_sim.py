@@ -57,6 +57,35 @@ class HardwareProfile:
             thermal_cpu_factor=1.0,
         )
 
+    @classmethod
+    def desktop_12gb_32gb_nvme(cls) -> HardwareProfile:
+        """Desktop with 12 GB VRAM (e.g. RTX 3060 12 GB), 32 GB RAM, NVMe SSD."""
+        return cls(
+            name="desktop_12gb_32gb_nvme",
+            vram_budget_gb=11.2,
+            ram_budget_gb=26.0,
+            ssd_budget_gb=250.0,
+            vram_bw_gbps=360.0,
+            pcie_bw_gbps=16.0,
+            ram_bw_gbps=64.0,
+            nvme_bw_gbps=5.0,
+            nvme_latency_ms=0.05,
+            thermal_cpu_factor=1.0,
+        )
+
+    @classmethod
+    def from_preset(cls, name: str) -> HardwareProfile:
+        """Resolve a CLI/Harness hardware preset name into a `HardwareProfile`."""
+        presets = {
+            "laptop8": cls.laptop_8gb_16gb_nvme,
+            "desktop8": cls.desktop_8gb_32gb_nvme,
+            "desktop12": cls.desktop_12gb_32gb_nvme,
+        }
+        factory = presets.get(name)
+        if factory is None:
+            raise ValueError(f"Unknown hardware preset {name!r}; expected one of {sorted(presets)}")
+        return factory()
+
 
 @dataclass(frozen=True)
 class Qwen4MoEModelSpec:

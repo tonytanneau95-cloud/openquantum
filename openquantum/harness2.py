@@ -606,11 +606,7 @@ def evolve_gpu_harness(
     if not active_path.exists():
         active_cfg.save(active_path)
 
-    profile = (
-        HardwareProfile.desktop_8gb_32gb_nvme()
-        if hardware == "desktop8"
-        else HardwareProfile.laptop_8gb_16gb_nvme()
-    )
+    profile = HardwareProfile.from_preset(hardware)
     repo_root = Path(__file__).resolve().parent.parent
     baseline_map = {
         "allocator": repo_root / "challenges" / "inference" / "lamq_allocator_baseline.py",

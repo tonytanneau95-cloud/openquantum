@@ -20,6 +20,10 @@ from openquantum.dequant_oracle import (
     verify_dequant3_invariants,
 )
 from openquantum.gpu_telemetry import mine_gpu_telemetry
+from openquantum.hadamard_quant import (
+    emit_rust_fwht8_inline,
+    verify_hadamard_quant_invariants,
+)
 from openquantum.harness2 import (
     Harness2Engine,
     HarnessConfig,
@@ -33,6 +37,11 @@ from openquantum.llm import LLMClient, MockLLMClient, OpenAICompatibleClient
 from openquantum.loop import DiscoveryLoop
 from openquantum.moe_sim import HardwareProfile, Qwen4MoEModelSpec
 from openquantum.qasm_export import export_lean_to_qasm
+from openquantum.verify_assist import (
+    MockQualityLLMClient,
+    QualityHarnessLoop,
+    export_quality_rlvr,
+)
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -452,9 +461,7 @@ def _cmd_evolve(args: argparse.Namespace) -> int:
 
 
 def _resolve_hardware(name: str) -> HardwareProfile:
-    if name == "desktop8":
-        return HardwareProfile.desktop_8gb_32gb_nvme()
-    return HardwareProfile.laptop_8gb_16gb_nvme()
+    return HardwareProfile.from_preset(name)
 
 
 def _cmd_bench_laptop(args: argparse.Namespace) -> int:
@@ -594,6 +601,70 @@ def _cmd_verify_dequant(args: argparse.Namespace) -> int:
     if args.emit_rust:
         print("\n" + emit_rust_dequant3_inline())
     return 0
+
+
+def _cmd_verify_hadamard(args: argparse.Namespace) -> int:
+    report = verify_hadamard_quant_invariants(bits=args.bits)
+    print(
+        f"HadamardQuantSpec: ok={report.ok} sorry={report.lean_has_sorry} "
+        f"fwht4={report.fwht4_cases_checked} fwht8={report.fwht8_cases_checked} "
+        f"margin_cases={report.router_margin_cases_checked}"
+    )
+    for m in (report.naive, report.hadamard, report.protected_q8):
+        print(
+            f"  [{m.method:12s} {m.bits}-bit] rel_L2={m.l2_rel_error:.4f} "
+            f"max_err={m.max_abs_error:.4f} topk_overlap={m.topk_overlap_rate:.1%} "
+            f"exact_topk={m.exact_topk_set_rate:.1%} formal_cert={m.formal_margin_certified_rate:.1%}"
+        )
+    if report.errors:
+        for err in report.errors:
+            print(f"  ERROR: {err}", file=sys.stderr)
+        return 1
+    if args.emit_rust:
+        print("\n" + emit_rust_fwht8_inline())
+    return 0
+
+
+def _cmd_eval_quality(args: argparse.Namespace) -> int:
+    load_dotenv()
+    llm_cfg = LLMConfig.from_env(
+        base_url=args.base_url,
+        api_key=args.api_key,
+        model=args.model,
+    )
+    dry_run = bool(args.dry_run)
+    is_local = "127.0.0.1" in llm_cfg.base_url or "localhost" in llm_cfg.base_url
+    if not dry_run and not llm_cfg.api_key and not is_local:
+        print("No API key or localhost endpoint configured; running eval-quality in offline --dry-run mode.")
+        dry_run = True
+
+    llm_client: LLMClient = (
+        MockQualityLLMClient() if dry_run else OpenAICompatibleClient(llm_cfg)
+    )
+    harness_cfg = HarnessConfig.load(Path(args.harness)) if args.harness else None
+    summary = QualityHarnessLoop(
+        llm_client=llm_client,
+        runs_dir=Path(args.runs_dir),
+        max_attempts=args.max_attempts,
+        harness_config=harness_cfg,
+    ).run()
+
+    print(
+        f"Quality Eval ({'dry-run' if dry_run else llm_cfg.model}): "
+        f"one-shot={summary.oneshot_passed}/{summary.tasks_total} ({summary.oneshot_pass_rate:.1%}) -> "
+        f"Harness2 verified={summary.verified_passed}/{summary.tasks_total} ({summary.verified_pass_rate:.1%})"
+    )
+    print(f"  Run dir : {summary.run_dir}")
+    for res in summary.results:
+        status = "PASS" if res.verified_passed else "FAIL"
+        print(
+            f"  - [{status}] {res.task_id:22s} oneshot={res.oneshot_passed} "
+            f"attempts={res.attempts_used} tokens={res.prompt_tokens}+{res.completion_tokens}"
+        )
+    if args.export_rlvr:
+        written = export_quality_rlvr(summary, Path(args.export_rlvr))
+        print(f"  RLVR exported : {written} verified trajectories -> {args.export_rlvr}")
+    return 0 if summary.verified_passed > 0 else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -791,7 +862,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_bl.add_argument(
         "--hardware",
-        choices=("laptop8", "desktop8"),
+        choices=("laptop8", "desktop8", "desktop12"),
         default="laptop8",
         help="Target PC hardware preset (default: laptop8).",
     )
@@ -799,7 +870,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_opt = sub.add_parser(
         "optimize-llm",
-        help="Optimize LookAtMyQuant allocator or Magnitude MoE prefetch/cache for 8GB VRAM laptops.",
+        help="Optimize LookAtMyQuant allocator or Magnitude MoE prefetch/cache for 8GB/12GB VRAM.",
     )
     p_opt.add_argument(
         "--target",
@@ -810,7 +881,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_opt.add_argument("--iters", type=int, default=4, help="Optimization iterations (default: 4).")
     p_opt.add_argument(
         "--hardware",
-        choices=("laptop8", "desktop8"),
+        choices=("laptop8", "desktop8", "desktop12"),
         default="laptop8",
         help="Target hardware preset (default: laptop8).",
     )
@@ -832,7 +903,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_mg.add_argument("--evolve", action="store_true", help="Run one Harness² Propose-Probe-Compose step.")
     p_mg.add_argument("--harness-dir", default="harness", help="Directory for GPU Harness² state.")
     p_mg.add_argument("--target", choices=("allocator", "prefetch"), default="prefetch", help="Inference target.")
-    p_mg.add_argument("--hardware", choices=("laptop8", "desktop8"), default="laptop8", help="Hardware profile.")
+    p_mg.add_argument(
+        "--hardware",
+        choices=("laptop8", "desktop8", "desktop12"),
+        default="laptop8",
+        help="Hardware profile.",
+    )
     p_mg.add_argument("--probe-iters", type=int, default=3, help="Iterations per Harness² probe.")
     p_mg.add_argument("--model", default=None, help="Override LLM model.")
     p_mg.add_argument("--base-url", default=None, help="Override OpenAI-compatible base URL.")
@@ -847,6 +923,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_vd.add_argument("--emit-cuda", action="store_true", help="Print verified CUDA __device__ inline kernel.")
     p_vd.add_argument("--emit-rust", action="store_true", help="Print verified Rust #[inline(always)] kernel.")
     p_vd.set_defaults(func=_cmd_verify_dequant)
+
+    p_vh = sub.add_parser(
+        "verify-hadamard",
+        help="Verify Lean 4 Walsh-Hadamard rotation & MoE Top-K router preservation invariants.",
+    )
+    p_vh.add_argument("--bits", type=int, choices=(3, 4), default=3, help="Quantization bit-width (default: 3).")
+    p_vh.add_argument("--emit-rust", action="store_true", help="Print verified Rust #[inline(always)] FWHT-8 helper.")
+    p_vh.set_defaults(func=_cmd_verify_hadamard)
+
+    p_eq = sub.add_parser(
+        "eval-quality",
+        help="Benchmark raw one-shot vs Harness² verified repair quality on coding/math/MoE tasks.",
+    )
+    p_eq.add_argument("--max-attempts", type=int, default=3, help="Max repair attempts per task (default: 3).")
+    p_eq.add_argument("--runs-dir", default="runs/quality", help="Directory for quality evaluation traces.")
+    p_eq.add_argument("--export-rlvr", default=None, help="Optional output JSONL path for verified RLVR records.")
+    p_eq.add_argument("--harness", default=None, help="Optional active_harness.json path.")
+    p_eq.add_argument("--model", default=None, help="Override model name.")
+    p_eq.add_argument("--base-url", default=None, help="OpenAI-compatible base URL (e.g. local Magnitude).")
+    p_eq.add_argument("--api-key", default=None, help="API key (optional for localhost endpoints).")
+    p_eq.add_argument("--dry-run", action="store_true", help="Use deterministic quantized mock LLM.")
+    p_eq.set_defaults(func=_cmd_eval_quality)
 
     return parser
 

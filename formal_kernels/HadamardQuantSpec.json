@@ -1,0 +1,22 @@
+{
+  "name": "HadamardQuantSpec",
+  "lean_spec": "formal_kernels/HadamardQuantSpec.lean",
+  "namespace": "OpenQuantum.Kernels",
+  "transform": {
+    "family": "Walsh-Hadamard (QuaRot / SpinQuant block rotation)",
+    "block_sizes": [4, 8],
+    "router_guard": "Q8 / FP16 margin preservation theorem"
+  },
+  "theorems": [
+    "OpenQuantum.Kernels.fwht4_involution",
+    "OpenQuantum.Kernels.fwht8_involution",
+    "OpenQuantum.Kernels.fwht4_parseval",
+    "OpenQuantum.Kernels.fwht8_parseval",
+    "OpenQuantum.Kernels.hadamard_spreads_spike4",
+    "OpenQuantum.Kernels.router_pair_order_preserved"
+  ],
+  "hardware_targets": [
+    "Rust/CUDA (magnitude online block-8 Hadamard expert/activation smoothing)",
+    "CUDA (lookatmyquant router Q8 guard + block-8 Hadamard quant)"
+  ]
+}

@@ -321,6 +321,7 @@ def run_profile(
             "peak_vram_mib": peak_mib,
             "peak_vram_gb": round(peak_gb, 3),
             "laptop8_vram_ok": bool(peak_gb <= 7.2),
+            "desktop12_vram_ok": bool(peak_gb <= 11.2),
             "allocation": inst["lifecycle"].get("allocation"),
             "overall_decode_tok_s": round(tot_toks / max(1e-6, tot_s), 3),
             "steady_decode_tok_s": round(steady_toks / max(1e-6, steady_s), 3) if steady_toks else None,
@@ -355,6 +356,8 @@ def main() -> None:
         dict(name="laptop8_plain_warm_ram", use_dflash2=False, vram_max_bytes=6_600_000_000, host_max_bytes=10_000_000_000, cold_flush=False, warm_second_pass=True),
         dict(name="laptop8_dflash2_cold_ssd", use_dflash2=True, vram_max_bytes=6_600_000_000, host_max_bytes=10_000_000_000, cold_flush=True, warm_second_pass=False),
         dict(name="laptop8_dflash2_warm_ram", use_dflash2=True, vram_max_bytes=6_600_000_000, host_max_bytes=10_000_000_000, cold_flush=False, warm_second_pass=True),
+        dict(name="desktop12_plain_warm_ram", use_dflash2=False, vram_max_bytes=10_800_000_000, host_max_bytes=24_000_000_000, cold_flush=False, warm_second_pass=True),
+        dict(name="desktop12_dflash2_warm_ram", use_dflash2=True, vram_max_bytes=10_800_000_000, host_max_bytes=24_000_000_000, cold_flush=False, warm_second_pass=True),
         dict(name="a40_dflash2_reference_48gb", use_dflash2=True, vram_max_bytes=None, host_max_bytes=None, cold_flush=False, warm_second_pass=True),
     ]
     if args.profiles:
@@ -383,10 +386,18 @@ def main() -> None:
             warm_second_pass=prof["warm_second_pass"],
             max_tokens=args.max_tokens,
         )
-        # Enforce strict <= 7.2 GB on laptop profiles if DFlash2 pushed CUDA overhead slightly past 7.2 GB
-        if prof["name"].startswith("laptop8_") and not res["laptop8_vram_ok"] and vmax is not None:
-            print(f"  VRAM {res['peak_vram_gb']:.3f} GB > 7.2 GB, tightening vram_max_bytes to 6.10 GB and retrying...", flush=True)
-            dflash_vram_override = 6_100_000_000
+        # Enforce strict <= 7.2 GB on laptop profiles (or <= 11.2 GB on desktop12) if DFlash2 exceeded budget
+        over_laptop = prof["name"].startswith("laptop8_") and not res["laptop8_vram_ok"]
+        over_desktop12 = prof["name"].startswith("desktop12_") and not res["desktop12_vram_ok"]
+        if (over_laptop or over_desktop12) and vmax is not None:
+            retry_vram = 10_200_000_000 if over_desktop12 else 6_100_000_000
+            limit_gb = 11.2 if over_desktop12 else 7.2
+            print(
+                f"  VRAM {res['peak_vram_gb']:.3f} GB > {limit_gb:.1f} GB, "
+                f"tightening vram_max_bytes to {retry_vram / 1e9:.2f} GB and retrying...",
+                flush=True,
+            )
+            dflash_vram_override = retry_vram
             res = run_profile(
                 prof["name"],
                 mag_bin=args.binary,
