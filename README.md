@@ -46,6 +46,7 @@ openquantum verify-dequant      # Verify Lean 4 3-bit dequant spec & emit CUDA/R
 openquantum verify-hadamard     # Verify Lean 4 Hadamard rotation & MoE router stability
 openquantum verify-kv           # Verify Lean 4 Hadamard KV-cache attention & Needle recall
 openquantum optimize-kv         # Find optimal 4x-5x compressed KV-cache policy via Harness²
+openquantum plan-252k           # Verify Qwen4-35B Q8_0 @ 252k ctx plan on 12 GB VRAM / 32 GB RAM
 openquantum eval-quality        # Benchmark one-shot vs Harness² verified quality (or --dry-run)
 openquantum ui                  # Open live dashboard on port 8765 (0.0.0.0)
 openquantum install-challenges  # Install MiniSBox4 & FixedPointReLU8 into vendor/
@@ -131,6 +132,7 @@ Fast-to-verify (< 30 s) Lean 4 benchmarks bridging quantum cryptanalysis and Qua
 - `openquantum verify-hadamard [--bits 3|4] [--emit-rust]` — Verify [HadamardQuantSpec.lean](formal_kernels/HadamardQuantSpec.lean) and MoE Top-K router preservation.
 - `openquantum verify-kv [--context 65536] [--model-kind qwen4_35b|dense_32b] [--emit-rust]` — Verify [KVCacheHadamardSpec.lean](formal_kernels/KVCacheHadamardSpec.lean) rotated attention dot-product invariance and Needle recall.
 - `openquantum optimize-kv [--context 65536] [--hardware laptop8|desktop12] [--max-ctx-gb 0.60]` — Search compressed Hadamard KV-cache policies preserving `>= 98%` Needle recall and recovering MoE VRAM slots.
+- `openquantum plan-252k [--context 258048] [--hardware desktop12|laptop8]` — Prove [KV252kBudgetSpec.lean](formal_kernels/KV252kBudgetSpec.lean) invariants and compute exact `Q8_0` VRAM/RAM/SSD expert placement for 252k context (`12 GB VRAM / 32 GB RAM`), paired with [scripts/bench_phase_d_q8_252k.py](scripts/bench_phase_d_q8_252k.py).
 - `openquantum eval-quality [--dry-run] [--export-rlvr runs/quality_rlvr.jsonl]` — Measure `one-shot` vs Harness² verified quality pass rates on any OpenAI-compatible local server (`magnitude`, Ollama) or `--dry-run`.
 
 ---
@@ -171,6 +173,7 @@ To reproduce on an **8 GB / 16 GB** laptop or a **12 GB / 32 GB** desktop (`desk
 - **Stage 8 — 12 GB / 32 GB Tier & Lean 4 Hadamard Quantization Spec:** Adds `desktop_12gb_32gb_nvme` presets plus [HadamardQuantSpec.lean](formal_kernels/HadamardQuantSpec.lean) & [openquantum/hadamard_quant.py](openquantum/hadamard_quant.py) proving Walsh-Hadamard involution, Parseval energy conservation, outlier spreading, and MoE Top-K router preservation (`openquantum verify-hadamard`).
 - **Stage 9 — Local Harness² Quality Verification Engine:** Closed-loop `Verify -> Repair -> RLVR Export` engine (`openquantum/quality_bench.py`, `openquantum/verify_assist.py`, `openquantum eval-quality`) boosting small/quantized local models beyond one-shot accuracy on code, fixed-point math, security, and MoE routing.
 - **Stage 10 — Formal Hadamard KV-Cache Compression & Context Optimizer:** Lean 4 proof of `(H q)·(H k) = n(q·k)` + attention argmax bounds ([KVCacheHadamardSpec.lean](formal_kernels/KVCacheHadamardSpec.lean)) paired with [openquantum/kv_cache_opt.py](openquantum/kv_cache_opt.py) (`openquantum verify-kv`, `openquantum optimize-kv`) to cut long-context KV-cache VRAM by 4×+ while protecting sinks, recent window, and heavy hitters.
+- **Stage 11 — Qwen4 `Q8_0` @ `252k` Context Planner (`12 GB VRAM / 32 GB RAM`):** Formal proof in [KV252kBudgetSpec.lean](formal_kernels/KV252kBudgetSpec.lean) that uncompressed `FP16` 252k context overflows 12 GB VRAM while Hadamard `>= 4x` compression unlocks `40+` `Q8_0` MoE slots (`openquantum plan-252k` + [scripts/bench_phase_d_q8_252k.py](scripts/bench_phase_d_q8_252k.py)).
 
 ---
 

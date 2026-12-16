@@ -44,6 +44,16 @@ class KVModelSpec:
         )
 
     @classmethod
+    def qwen4_35b_q8_0(cls) -> KVModelSpec:
+        """Qwen4-35B-A3B Q8_0 (~60 GB shards, 129.5 MB/expert slot, 3.80 GB dense/compute base)."""
+        return cls(
+            name="Qwen4-35B-A3B-Q8_0",
+            fp16_kb_per_token=278_830_240 / 8192.0 / 1024.0,
+            expert_slot_mb=129.5,
+            model_base_gb=3.80,
+        )
+
+    @classmethod
     def dense_32b_gqa(cls) -> KVModelSpec:
         """Standard dense-attention 32B GQA Transformer (`160 KB/token` FP16 KV-cache)."""
         return cls(
@@ -57,6 +67,7 @@ class KVModelSpec:
     def from_kind(cls, kind: str) -> KVModelSpec:
         mapping = {
             "qwen4_35b": cls.qwen4_35b_a3b,
+            "qwen4_35b_q8": cls.qwen4_35b_q8_0,
             "dense_32b": cls.dense_32b_gqa,
         }
         factory = mapping.get(kind)
@@ -532,6 +543,164 @@ def optimize_kv_policy_harness2(
         best=best,
         candidates_tested=len(candidates),
         candidates_rejected=rejected,
+    )
+
+
+_REQUIRED_252K_THEOREMS = (
+    "fp16_252k_q8_overflows_12gb",
+    "hadamard_kv_unlocks_q8_experts",
+    "q8_weights_plus_hadamard_kv_error_bound",
+    "paged_kv_252k_conservation",
+)
+
+
+@dataclass(frozen=True)
+class KV252kPlanReport:
+    """Verified Lean 4 + Harness² feasibility and expert-tier placement plan for Q8_0 @ 252k."""
+
+    ok: bool
+    lean_spec_path: str
+    lean_has_sorry: bool
+    missing_theorems: list[str]
+    joint_error_cases_checked: int
+    hardware: str
+    model_name: str
+    context_tokens: int
+    fp16_total_vram_gb: float
+    fp16_fits_vram: bool
+    fp16_vram_q8_slots: int
+    compressed_total_vram_gb: float
+    compressed_fits_vram: bool
+    vram_q8_slots: int
+    ram_q8_slots: int
+    ssd_q8_slots: int
+    vram_ram_coverage_pct: float
+    recommended_pod_disk_gb: int
+    harness_result: KVHarnessResult
+    errors: list[str]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "lean_spec_path": self.lean_spec_path,
+            "lean_has_sorry": self.lean_has_sorry,
+            "missing_theorems": self.missing_theorems,
+            "joint_error_cases_checked": self.joint_error_cases_checked,
+            "hardware": self.hardware,
+            "model_name": self.model_name,
+            "context_tokens": self.context_tokens,
+            "fp16_total_vram_gb": self.fp16_total_vram_gb,
+            "fp16_fits_vram": self.fp16_fits_vram,
+            "fp16_vram_q8_slots": self.fp16_vram_q8_slots,
+            "compressed_total_vram_gb": self.compressed_total_vram_gb,
+            "compressed_fits_vram": self.compressed_fits_vram,
+            "vram_q8_slots": self.vram_q8_slots,
+            "ram_q8_slots": self.ram_q8_slots,
+            "ssd_q8_slots": self.ssd_q8_slots,
+            "vram_ram_coverage_pct": self.vram_ram_coverage_pct,
+            "recommended_pod_disk_gb": self.recommended_pod_disk_gb,
+            "harness_result": self.harness_result.to_dict(),
+            "errors": self.errors,
+        }
+
+
+def plan_q8_252k_harness2(
+    context_tokens: int = 258048,
+    hardware: str = "desktop12",
+    min_recall: float = 0.98,
+    lean_spec_path: Path | None = None,
+) -> KV252kPlanReport:
+    """Verify `KV252kBudgetSpec.lean` and optimize Q8_0 + 252k context via Harness²."""
+    spec_path = lean_spec_path or (
+        Path(__file__).resolve().parent.parent / "formal_kernels" / "KV252kBudgetSpec.lean"
+    )
+    lean_text = spec_path.read_text(encoding="utf-8") if spec_path.is_file() else ""
+    has_sorry = ("sorry" in lean_text) or (not spec_path.is_file())
+    missing = [t for t in _REQUIRED_252K_THEOREMS if f"theorem {t}" not in lean_text]
+
+    errors: list[str] = []
+    if not spec_path.is_file():
+        errors.append(f"Missing Lean spec: {spec_path}")
+    elif has_sorry:
+        errors.append(f"Lean spec contains sorry: {spec_path}")
+    if missing:
+        errors.append(f"Missing Lean theorems: {missing}")
+
+    rng = random.Random(252000)
+    joint_cases = 0
+    for _ in range(2000):
+        joint_cases += 1
+        wmax = rng.randint(1, 255)
+        kmax = rng.randint(1, 255)
+        ew = rng.randint(0, 8)
+        ek = rng.randint(0, 16)
+        w = rng.randint(-wmax, wmax)
+        k = rng.randint(-kmax, kmax)
+        qw = w + rng.randint(-ew, ew)
+        qk = k + rng.randint(-ek, ek)
+        err = abs(qw * qk - w * k)
+        bound = wmax * ek + kmax * ew + ew * ek
+        if err > bound:
+            errors.append(f"Joint Q8+KV error bound violated: {err} > {bound}")
+            break
+
+    profile = HardwareProfile.from_preset(hardware)
+    spec = KVModelSpec.qwen4_35b_q8_0()
+    max_ctx_gb = round(max(0.60, profile.vram_budget_gb - spec.model_base_gb - 5.20), 2)
+    hres = optimize_kv_policy_harness2(
+        model_kind="qwen4_35b_q8",
+        context_tokens=context_tokens,
+        hardware=hardware,
+        max_ctx_gb=max_ctx_gb,
+        min_recall=min_recall,
+    )
+
+    slot_gb = spec.expert_slot_mb / 1000.0
+    fp16_total = round(spec.model_base_gb + hres.baseline.fp16_ctx_gb, 3)
+    fp16_fits = fp16_total <= profile.vram_budget_gb
+    fp16_vram_slots = (
+        int(max(0.0, profile.vram_budget_gb - fp16_total) / slot_gb) if fp16_fits else 0
+    )
+
+    best_ctx = hres.best.compressed_ctx_gb
+    vram_headroom_gb = max(0.0, profile.vram_budget_gb - spec.model_base_gb - best_ctx)
+    vram_slots = min(256, int(vram_headroom_gb / slot_gb))
+    comp_total = round(spec.model_base_gb + best_ctx + vram_slots * slot_gb, 3)
+    comp_fits = (spec.model_base_gb + best_ctx) <= profile.vram_budget_gb
+
+    ram_budget_experts_gb = profile.ram_budget_gb * 0.85
+    ram_slots = min(256 - vram_slots, int(ram_budget_experts_gb / slot_gb))
+    ssd_slots = max(0, 256 - vram_slots - ram_slots)
+    coverage_pct = round(((vram_slots + ram_slots) / 256.0) * 100.0, 1)
+
+    if hardware == "desktop12" and vram_slots < 40:
+        errors.append(f"Expected >= 40 Q8 VRAM expert slots on 12GB tier, got {vram_slots}")
+    if hres.best.estimated_needle_recall < min_recall:
+        errors.append(
+            f"Best policy recall {hres.best.estimated_needle_recall} < {min_recall}"
+        )
+
+    return KV252kPlanReport(
+        ok=(len(errors) == 0),
+        lean_spec_path=str(spec_path),
+        lean_has_sorry=has_sorry,
+        missing_theorems=missing,
+        joint_error_cases_checked=joint_cases,
+        hardware=profile.name,
+        model_name=spec.name,
+        context_tokens=context_tokens,
+        fp16_total_vram_gb=fp16_total,
+        fp16_fits_vram=fp16_fits,
+        fp16_vram_q8_slots=fp16_vram_slots,
+        compressed_total_vram_gb=comp_total,
+        compressed_fits_vram=comp_fits,
+        vram_q8_slots=vram_slots,
+        ram_q8_slots=ram_slots,
+        ssd_q8_slots=ssd_slots,
+        vram_ram_coverage_pct=coverage_pct,
+        recommended_pod_disk_gb=200,
+        harness_result=hres,
+        errors=errors,
     )
 
 

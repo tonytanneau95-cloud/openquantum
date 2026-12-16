@@ -28,6 +28,7 @@ from openquantum.kv_cache_opt import (
     KVModelSpec,
     emit_rust_kv_hadamard_dot8_inline,
     optimize_kv_policy_harness2,
+    plan_q8_252k_harness2,
     verify_kv_hadamard_invariants,
 )
 from openquantum.harness2 import (
@@ -689,6 +690,43 @@ def _cmd_optimize_kv(args: argparse.Namespace) -> int:
     return 0 if best.fits_ctx_budget and best.estimated_needle_recall >= res.min_recall else 1
 
 
+def _cmd_plan_252k(args: argparse.Namespace) -> int:
+    rep = plan_q8_252k_harness2(
+        context_tokens=args.context,
+        hardware=args.hardware,
+        min_recall=args.min_recall,
+    )
+    h = rep.harness_result
+    p = h.best.policy
+    print(
+        f"KV252kBudgetSpec: ok={rep.ok} sorry={rep.lean_has_sorry} "
+        f"joint_error_cases={rep.joint_error_cases_checked} ({rep.model_name} on {rep.hardware}, ctx={rep.context_tokens})"
+    )
+    print(
+        f"  FP16 Baseline   : total_VRAM={rep.fp16_total_vram_gb:.3f} GB "
+        f"(KV={h.baseline.fp16_ctx_gb:.3f} GB) fits={rep.fp16_fits_vram} vram_q8_slots={rep.fp16_vram_q8_slots}"
+    )
+    print(
+        f"  Harness² Had+Q8 : KV={h.best.compressed_ctx_gb:.3f} GB (x{h.best.compression_x:.2f}, "
+        f"recall={h.best.estimated_needle_recall:.1%}) -> total_VRAM={rep.compressed_total_vram_gb:.3f} GB "
+        f"fits={rep.compressed_fits_vram}"
+    )
+    print(
+        f"  Expert Tiering  : VRAM={rep.vram_q8_slots}/256 slots | RAM={rep.ram_q8_slots}/256 slots "
+        f"| SSD={rep.ssd_q8_slots}/256 slots (VRAM+RAM={rep.vram_ram_coverage_pct:.1f}%)"
+    )
+    print(
+        f"  Policy          : sink={p.sink_tokens} recent={p.recent_tokens} "
+        f"heavy_hitter={p.heavy_hitter_frac:.0%} middle={p.middle_bits}bit hadamard={p.use_hadamard} "
+        f"evict={p.evict_tail_frac:.0%} | Pod disk needed >= {rep.recommended_pod_disk_gb} GB"
+    )
+    if rep.errors:
+        for err in rep.errors:
+            print(f"  ERROR: {err}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_eval_quality(args: argparse.Namespace) -> int:
     load_dotenv()
     llm_cfg = LLMConfig.from_env(
@@ -1023,7 +1061,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_vk.add_argument(
         "--model-kind",
-        choices=("qwen4_35b", "dense_32b"),
+        choices=("qwen4_35b", "qwen4_35b_q8", "dense_32b"),
         default="qwen4_35b",
         help="Model KV-cache sizing profile (default: qwen4_35b).",
     )
@@ -1043,13 +1081,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_ok.add_argument(
         "--model-kind",
-        choices=("qwen4_35b", "dense_32b"),
+        choices=("qwen4_35b", "qwen4_35b_q8", "dense_32b"),
         default="qwen4_35b",
         help="Model KV-cache sizing profile (default: qwen4_35b).",
     )
     p_ok.add_argument("--max-ctx-gb", type=float, default=0.60, help="Max KV-cache VRAM budget in GB (default: 0.60).")
     p_ok.add_argument("--min-recall", type=float, default=0.98, help="Minimum Needle top-1 recall (default: 0.98).")
     p_ok.set_defaults(func=_cmd_optimize_kv)
+
+    p_p252 = sub.add_parser(
+        "plan-252k",
+        help="Verify Qwen4-35B Q8_0 @ 252k context feasibility on 12 GB VRAM / 32 GB RAM via Lean 4 + Harness².",
+    )
+    p_p252.add_argument("--context", type=int, default=258048, help="Context tokens (default: 258048 = 252k).")
+    p_p252.add_argument(
+        "--hardware",
+        choices=("desktop12", "laptop8"),
+        default="desktop12",
+        help="Target hardware preset (default: desktop12).",
+    )
+    p_p252.add_argument("--min-recall", type=float, default=0.98, help="Minimum Needle top-1 recall (default: 0.98).")
+    p_p252.set_defaults(func=_cmd_plan_252k)
 
     return parser
 

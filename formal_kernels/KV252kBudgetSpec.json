@@ -1,0 +1,16 @@
+{
+  "name": "KV252kBudgetSpec",
+  "lean_spec": "formal_kernels/KV252kBudgetSpec.lean",
+  "namespace": "OpenQuantum.Kernels",
+  "target": {
+    "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (Q8_0, ~60 GB)",
+    "context_tokens": 258048,
+    "hardware": "12 GB VRAM (11.20 GB usable) + 32 GB RAM + NVMe SSD"
+  },
+  "theorems": [
+    "OpenQuantum.Kernels.fp16_252k_q8_overflows_12gb",
+    "OpenQuantum.Kernels.hadamard_kv_unlocks_q8_experts",
+    "OpenQuantum.Kernels.q8_weights_plus_hadamard_kv_error_bound",
+    "OpenQuantum.Kernels.paged_kv_252k_conservation"
+  ]
+}
