@@ -18,6 +18,7 @@ param(
     [ValidateSet("quick", "cuda-bench", "build", "all")]
     [string]$Mode = "quick",
     [string]$WorkDir = "$PSScriptRoot\..\work_win64",
+    [string]$PatchedZip = "",
     [string]$MagnitudeReleaseUrl = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev%2Fcli%400.3.34/magnitude-icn-base-windows-x64-msvc.tar.gz",
     [switch]$SkipDownload
 )
@@ -135,7 +136,20 @@ if ($Mode -eq "cuda-bench" -or $Mode -eq "all") {
 }
 
 $ActiveIcn = $IcnDir
-if ($Mode -eq "quick" -or $Mode -eq "all") {
+if ($PatchedZip -and (Test-Path $PatchedZip)) {
+    Write-Host "[OpenQuantum] Extracting prebuilt patched bundle $PatchedZip -> $PatchedIcnDir..."
+    Expand-Archive -Path $PatchedZip -DestinationPath $WorkAbs -Force
+    Ensure-WindowsNvrtc -TargetIcnDir $PatchedIcnDir -PythonExe $PyExe
+    Sync-InstallationJson -TargetIcnDir $PatchedIcnDir
+    $ActiveIcn = $PatchedIcnDir
+    Ensure-ModelDownloaded -PythonExe $PyExe
+} elseif ((Test-Path (Join-Path $PatchedIcnDir "bin\magnitude-inference.exe")) -and $Mode -eq "quick") {
+    Write-Host "[OpenQuantum] Using existing patched Win64 ICN in $PatchedIcnDir"
+    Ensure-WindowsNvrtc -TargetIcnDir $PatchedIcnDir -PythonExe $PyExe
+    Sync-InstallationJson -TargetIcnDir $PatchedIcnDir
+    $ActiveIcn = $PatchedIcnDir
+    Ensure-ModelDownloaded -PythonExe $PyExe
+} elseif ($Mode -eq "quick" -or $Mode -eq "all") {
     $binPath = Join-Path $IcnDir "bin\magnitude-inference.exe"
     if (-not (Test-Path $binPath)) {
         $tgz = Join-Path $WorkAbs "magnitude-icn-win64.tar.gz"
@@ -151,7 +165,7 @@ if ($Mode -eq "quick" -or $Mode -eq "all") {
 
 if ($Mode -eq "build" -or $Mode -eq "all") {
     Import-MsvcEnvIfNeeded
-    foreach ($tool in @("cargo", "cmake", "nvcc", "git")) {
+    foreach ($tool in @("cargo", "cmake", "git")) {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
             throw "Missing required build tool '$tool' for -Mode build."
         }
@@ -167,14 +181,14 @@ if ($Mode -eq "build" -or $Mode -eq "all") {
         git apply --check $PatchFile
         git apply $PatchFile
         Write-Host "[OpenQuantum] Running Magnitude Rust link unit tests..."
-        cargo test --release -p magnitude-executor --lib experts::watcher::link
+        cargo test --release --manifest-path inference\Cargo.toml -p magnitude-executor --lib experts::watcher::link
         if ($LASTEXITCODE -ne 0) { throw "Rust unit tests failed." }
         Write-Host "[OpenQuantum] Building patched magnitude-inference.exe (release)..."
-        cargo build --release -p magnitude-inference
+        cargo build --release --manifest-path inference\Cargo.toml -p magnitude-service-server --bin magnitude-inference
         if ($LASTEXITCODE -ne 0) { throw "cargo build failed." }
 
         New-Item -ItemType Directory -Force -Path (Join-Path $PatchedIcnDir "bin"), (Join-Path $PatchedIcnDir "catalog"), (Join-Path $PatchedIcnDir "runtime") | Out-Null
-        Copy-Item (Join-Path $MagSrc "target\release\magnitude-inference.exe") (Join-Path $PatchedIcnDir "bin\magnitude-inference.exe") -Force
+        Copy-Item (Join-Path $MagSrc "inference\target\release\magnitude-inference.exe") (Join-Path $PatchedIcnDir "bin\magnitude-inference.exe") -Force
         if (Test-Path (Join-Path $IcnDir "catalog")) {
             Copy-Item (Join-Path $IcnDir "catalog\*") (Join-Path $PatchedIcnDir "catalog\") -Force -ErrorAction SilentlyContinue
         }

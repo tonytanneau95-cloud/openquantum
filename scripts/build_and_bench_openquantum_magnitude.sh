@@ -34,10 +34,10 @@ git apply --check "${PATCH_FILE}"
 git apply "${PATCH_FILE}"
 
 echo "[3/4] Running Magnitude Rust watcher::link tests & release build..."
-cargo test --release -p magnitude-executor --lib experts::watcher::link
-cargo build --release -p magnitude-inference
+cargo test --release --manifest-path inference/Cargo.toml -p magnitude-executor --lib experts::watcher::link
+cargo build --release --manifest-path inference/Cargo.toml -p magnitude-service-server --bin magnitude-inference
 
-cp -f target/release/magnitude-inference "${ICN_DIR}/bin/magnitude-inference"
+cp -f inference/target/release/magnitude-inference "${ICN_DIR}/bin/magnitude-inference"
 python3 - <<PY
 import json, pathlib, subprocess
 ver = json.loads(subprocess.check_output(["${ICN_DIR}/bin/magnitude-inference", "version", "--json"], text=True))

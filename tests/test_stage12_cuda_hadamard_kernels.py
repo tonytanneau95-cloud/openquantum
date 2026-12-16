@@ -47,6 +47,22 @@ class TestStage12CudaHadamardKernels(unittest.TestCase):
         self.assertIn("magnitude-icn-base-windows-x64-msvc.tar.gz", ps1_text)
         self.assertIn('"quick", "cuda-bench", "build", "all"', ps1_text)
         self.assertIn("magnitude_laptop8_optimizer.patch", ps1_text)
+        self.assertIn(r"inference\Cargo.toml", ps1_text)
+        self.assertIn("magnitude-service-server", ps1_text)
+
+        sh_text = sh.read_text(encoding="utf-8")
+        self.assertIn("inference/Cargo.toml", sh_text)
+        self.assertIn("magnitude-service-server", sh_text)
+
+        win_wf = REPO_ROOT / ".github" / "workflows" / "build-windows-magnitude.yml"
+        self.assertTrue(win_wf.is_file(), f"Missing workflow: {win_wf}")
+        wf_text = win_wf.read_text(encoding="utf-8")
+        self.assertIn("windows-latest", wf_text)
+        self.assertIn("1.91.1", wf_text)
+        self.assertIn("magnitude_laptop8_optimizer.patch", wf_text)
+        self.assertIn("magnitude-service-server", wf_text)
+        self.assertIn("inference\\Cargo.toml", wf_text)
+        self.assertIn("openquantum-magnitude-win64-patched", wf_text)
 
         phase_b_text = phase_b.read_text(encoding="utf-8")
         self.assertIn('hasattr(os, "posix_fadvise")', phase_b_text)

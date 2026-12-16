@@ -1,0 +1,138 @@
+name: Build Windows Magnitude (Patched)
+
+on:
+  workflow_dispatch:
+    inputs:
+      magnitude_ref:
+        description: Branch, tag, or commit SHA of magnitudedev/magnitude to patch and compile
+        required: false
+        default: "main"
+        type: string
+  push:
+    tags:
+      - "win-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Exclude build directories from Windows Defender
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath @(
+              $env:GITHUB_WORKSPACE,
+              $env:RUNNER_TEMP,
+              "$env:USERPROFILE\.cargo"
+            ) -ErrorAction SilentlyContinue
+          } catch {}
+
+      - name: Checkout openquantum
+        uses: actions/checkout@v4
+        with:
+          path: openquantum
+
+      - name: Set up Rust 1.91.1 (x86_64-pc-windows-msvc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.91.1"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry and git dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: win64-cargo-${{ runner.os }}-${{ inputs.magnitude_ref || 'main' }}
+
+      - name: Clone magnitudedev/magnitude & apply OpenQuantum Harness² patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ref = "${{ inputs.magnitude_ref || 'main' }}"
+          git clone --depth 1 --branch $ref https://github.com/magnitudedev/magnitude.git magnitude
+          if ($LASTEXITCODE -ne 0) {
+            git clone https://github.com/magnitudedev/magnitude.git magnitude
+            Push-Location magnitude
+            git checkout $ref
+            Pop-Location
+          }
+          Push-Location magnitude
+          git apply --check ..\openquantum\patches\magnitude_laptop8_optimizer.patch
+          if ($LASTEXITCODE -ne 0) { throw 'OpenQuantum patch failed --check' }
+          git apply ..\openquantum\patches\magnitude_laptop8_optimizer.patch
+          Pop-Location
+
+      - name: Run Magnitude Rust watcher::link unit tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location magnitude
+          cargo test --release --manifest-path inference\Cargo.toml -p magnitude-executor --lib experts::watcher::link
+          if ($LASTEXITCODE -ne 0) { throw 'Rust link unit tests failed' }
+          Pop-Location
+
+      - name: Build patched magnitude-inference.exe (release)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location magnitude
+          cargo build --release --manifest-path inference\Cargo.toml -p magnitude-service-server --bin magnitude-inference
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
+          Pop-Location
+
+      - name: Package portable Win64 ICN bundle (exe + NVRTC runtime + catalog)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundleRoot = Join-Path $PWD "dist\magnitude-openquantum-win64-icn"
+          $baseUrl = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev%2Fcli%400.3.34/magnitude-icn-base-windows-x64-msvc.tar.gz"
+          New-Item -ItemType Directory -Force -Path $bundleRoot | Out-Null
+
+          $tgz = Join-Path $PWD "icn-base-win64.tar.gz"
+          Invoke-WebRequest -Uri $baseUrl -OutFile $tgz
+          tar -xzf $tgz -C $bundleRoot
+          Remove-Item $tgz -Force
+
+          $exeDst = Join-Path $bundleRoot "bin\magnitude-inference.exe"
+          Copy-Item "magnitude\inference\target\release\magnitude-inference.exe" $exeDst -Force
+
+          $ver = & $exeDst version --json | ConvertFrom-Json
+          $inst = @{
+            schemaVersion = 1
+            nativeBuild   = $ver.native_build
+            openquantumPatch = "magnitude_laptop8_optimizer.patch (+21.2% 2-layer Host->VRAM staging)"
+          }
+          $inst | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $bundleRoot "installation.json")
+
+          Copy-Item "openquantum\scripts\windows_openquantum_magnitude.ps1" "dist\windows_openquantum_magnitude.ps1" -Force
+          Copy-Item "openquantum\patches\magnitude_laptop8_optimizer.patch" "dist\magnitude_laptop8_optimizer.patch" -Force
+
+          Compress-Archive -Path $bundleRoot -DestinationPath "dist\openquantum-magnitude-win64-patched.zip" -Force
+          Get-Item "dist\openquantum-magnitude-win64-patched.zip"
+
+      - name: Upload patched Win64 bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openquantum-magnitude-win64-patched
+          path: |
+            dist/openquantum-magnitude-win64-patched.zip
+            dist/windows_openquantum_magnitude.ps1
+            dist/magnitude_laptop8_optimizer.patch
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on win-v* tag
+        if: startsWith(github.ref, 'refs/tags/win-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/openquantum-magnitude-win64-patched.zip
+            dist/windows_openquantum_magnitude.ps1
+            dist/magnitude_laptop8_optimizer.patch
