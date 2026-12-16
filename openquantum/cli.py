@@ -757,8 +757,10 @@ def _cmd_verify_clifford(args: argparse.Namespace) -> int:
             f"coh={m.mean_coherence:.4f} attn_L2={m.attn_l2_rel_error:.4f} needle={m.needle_top1_recall:.1%}"
         )
     print(
-        f"  256k L2 Plan ({pl.context_tokens} tok): K2_key={pl.cold_key_l2_footprint_mb:.2f}MB "
-        f"fits_32MB_L2={pl.fits_32mb_l2_cache} | FP16={pl.fp16_model_ctx_gb:.2f}GB -> "
+        f"  256k KV Budget ({pl.context_tokens} tok): 1_KV_head_K2={pl.cold_key_l2_footprint_mb:.2f}MiB "
+        f"(single_head<32MB_L2={pl.fits_32mb_l2_cache}) | 2_KV_heads_1_layer={pl.per_layer_2_kv_heads_mb:.2f}MiB | "
+        f"full_model_K2={pl.full_model_keys_2bit_mb:.1f}MiB (fits_32MB_L2={pl.full_model_keys_fit_32mb_l2}) | "
+        f"FP16={pl.fp16_model_ctx_gb:.2f}GB -> "
         f"K2V4={pl.clifford_k2v4_model_ctx_gb:.2f}GB (x{pl.compression_k2v4_vs_fp16:.2f}), "
         f"K2V2={pl.clifford_k2v2_model_ctx_gb:.2f}GB (x{pl.compression_k2v2_vs_fp16:.2f})"
     )

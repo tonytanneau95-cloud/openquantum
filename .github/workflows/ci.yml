@@ -27,3 +27,21 @@ jobs:
 
       - name: Verify CLI dry-run loop
         run: python3 -m openquantum run --challenge examples/arcsin_k25.json --dry-run --max-iters 3 --runs-dir /tmp/oq_ci_runs
+
+  lean-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean 4 (elan v4.20.0)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.20.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Compile standalone formal_kernels/*.lean with real Lean 4
+        run: |
+          lean --version
+          for f in formal_kernels/*.lean; do
+            echo "Checking $f"
+            lean "$f"
+          done

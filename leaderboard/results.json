@@ -18,15 +18,6 @@
     "source": "google-deepmind/formal-quantum-computation#discoveries"
   },
   {
-    "challenge": "QuantumComputationSpecs.Primitives.Toffoli4T",
-    "model": "deepseek-chat (openquantum multi-agent)",
-    "cost": 16,
-    "verified_iters": 1,
-    "total_iters": 4,
-    "date": "2026-12-14",
-    "source": "discoveries/Toffoli4T_verified.lean"
-  },
-  {
     "challenge": "QuantumComputationSpecs.Primitives.MiniSBox4",
     "model": "Open Challenge",
     "cost": null,

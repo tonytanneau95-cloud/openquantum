@@ -58,7 +58,8 @@ class TestStage14CliffordK2V4(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         self.assertIn("CliffordK2Spec: ok=True", proc.stdout)
-        self.assertIn("fits_32MB_L2=True", proc.stdout)
+        self.assertIn("single_head<32MB_L2=True", proc.stdout)
+        self.assertIn("fits_32MB_L2=False", proc.stdout)
 
         if shutil.which("cc") or shutil.which("gcc") or shutil.which("clang"):
             metrics = verify_c_hadamard_oracle(REPO_ROOT)

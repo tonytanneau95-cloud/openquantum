@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Standardized public benchmark A/B suite (GSM8K, HumanEval, RULER 32k/128k) + McNemar stats.
+"""Standardized public benchmark A/B suite (GSM8K, HumanEval, RULER-like 32k/128k) + McNemar stats.
 
-Supports:
-  1. Managed A/B runs on Linux/Vast.ai or Windows (spawning Stock vs Hadamard/Clifford servers).
-  2. External server mode (`--base-url http://127.0.0.1:PORT --arm-label "..."`) for live Windows/Mac PCs.
-  3. `--dry-run` mode using an in-process mock client (0 GPU / 0 network) to verify the full pipeline.
-  4. Automatic checkpointing (`<out>.ckpt.json`) and `--resume` recovery.
+Notes on scope & terminology:
+  - GSM8K (`openai/gsm8k`, split `test`, 1,319 total items; use `--gsm8k-limit 0` for full set)
+    and HumanEval (`openai/human-eval`, 164 items) load directly from official OpenAI datasets.
+  - The long-context suite is **RULER-like** (synthetic multi-key/multi-value NIAH, 4-hop variable
+    tracking, and multi-hop QA inspired by NVIDIA RULER; it is NOT the official `NVIDIA/RULER` repo).
+  - The HumanEval retry column (`harness2_passed`) is a simple closed-loop code-repair retry (NOT
+    Google's official `google-research/harness2` agent framework, which lives in `vendor/harness2`
+    and targets agentic workspace tasks via `scripts/run_real_harness2_local.py`).
 """
 
 from __future__ import annotations
@@ -1146,7 +1149,9 @@ def _print_arm_summary(arm: dict[str, Any]) -> None:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Standardized GSM8K, HumanEval, and RULER A/B benchmark suite.")
+    p = argparse.ArgumentParser(
+        description="Standardized GSM8K, HumanEval, and RULER-like synthetic long-context A/B benchmark suite."
+    )
     p.add_argument("--stock-bin", type=Path, default=Path("/workspace/work/magnitude-base-icn/bin/magnitude-inference"))
     p.add_argument("--stock-inst", type=Path, default=Path("/workspace/work/magnitude-base-icn/installation.json"))
     p.add_argument("--hadamard-bin", type=Path, default=None)
@@ -1163,9 +1168,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--log-dir", type=Path, default=Path("/workspace/work/mag_logs_std_bench"))
     p.add_argument("--vram-max-bytes", type=int, default=6_600_000_000)
     p.add_argument("--host-max-bytes", type=int, default=10_000_000_000)
-    p.add_argument("--gsm8k-limit", type=int, default=100)
-    p.add_argument("--humaneval-limit", type=int, default=164)
-    p.add_argument("--ruler-contexts", type=str, default="32768,131072")
+    p.add_argument("--gsm8k-limit", type=int, default=100, help="Number of GSM8K test items (0 = all 1,319 items).")
+    p.add_argument("--humaneval-limit", type=int, default=164, help="Number of HumanEval items (0 = all 164 items).")
+    p.add_argument("--ruler-contexts", type=str, default="32768,131072", help="Comma-separated context sizes for RULER-like synthetic tasks.")
     p.add_argument("--ruler-trials", type=int, default=2)
     p.add_argument("--gsm8k-max-tokens", type=int, default=512)
     p.add_argument("--humaneval-max-tokens", type=int, default=768)
@@ -1231,6 +1236,8 @@ def main(argv: list[str] | None = None) -> int:
 
     report: dict[str, Any] = {
         "benchmark_type": "standardized_public_benchmarks_ab",
+        "long_context_suite_note": "RULER-like synthetic tasks inspired by NVIDIA RULER (not the official NVIDIA/RULER repository).",
+        "repair_retry_note": "HumanEval retry column is a basic error-feedback retry, not Google's official vendor/harness2 agent framework.",
         "dry_run": bool(args.dry_run),
         "gpu": gpu_name,
         "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",

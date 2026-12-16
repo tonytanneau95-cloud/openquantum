@@ -19,6 +19,7 @@ _CLIFFORD_THEOREMS = (
     "dot4_double_clifford_invariant",
     "clifford_k2v4_bytes_strictly_smaller",
     "clifford_k2_256k_fits_l2_32mb",
+    "clifford_k2_256k_two_kv_heads_exceeds_l2_32mb",
 )
 
 _MASK64 = 0xFFFFFFFFFFFFFFFF
@@ -320,7 +321,13 @@ def calibrate_clifford_seeds(
 
 @dataclass(frozen=True)
 class Hybrid256kL2Plan:
-    """L2-cache & VRAM residency analysis for hybrid K4V4 + Clifford K2V4/K2V2 up to 256k."""
+    """Memory & L2 residency analysis for two-stage randomized Hadamard K2/V4 up to 256k.
+
+    Note: `cold_key_l2_footprint_mb` and `fits_32mb_l2_cache` apply strictly to a
+    **single KV head of a single attention layer** (`80 B/tok/head`). Even 2 KV heads
+    of 1 layer (`per_layer_2_kv_heads_mb`) and the full model (`full_model_keys_2bit_mb`)
+    exceed a 32 MB L2 cache (`full_model_keys_fit_32mb_l2 == False`).
+    """
 
     context_tokens: int
     sink_tokens: int
@@ -332,6 +339,9 @@ class Hybrid256kL2Plan:
     kv_k2v2_bytes_per_tok_head: int
     cold_key_l2_footprint_mb: float
     fits_32mb_l2_cache: bool
+    per_layer_2_kv_heads_mb: float
+    full_model_keys_2bit_mb: float
+    full_model_keys_fit_32mb_l2: bool
     fp16_model_ctx_gb: float
     k8v4_model_ctx_gb: float
     clifford_k2v4_model_ctx_gb: float
@@ -349,7 +359,7 @@ def evaluate_hybrid_256k_l2_plan(
     sink_tokens: int = 64,
     recent_tokens: int = 2048,
 ) -> Hybrid256kL2Plan:
-    """Compute RTX 4060 Ti 32 MB L2 residency and Qwen4-35B KV footprint at 256k tokens."""
+    """Compute per-head vs full-model KV footprint for Qwen4-35B at up to 256k tokens."""
     protected = min(context_tokens, sink_tokens + recent_tokens)
     cold = max(0, context_tokens - protected)
 
@@ -364,12 +374,16 @@ def evaluate_hybrid_256k_l2_plan(
 
     cold_key_bytes = context_tokens * k2_head_b
     cold_key_mb = cold_key_bytes / (1024.0 * 1024.0)
+    per_layer_2_heads_mb = (cold_key_bytes * 2) / (1024.0 * 1024.0)
 
     spec = KVModelSpec.qwen4_35b_a3b()
-    fp16_gb = (spec.fp16_kb_per_token * context_tokens * 1024.0) / 1e9
+    fp16_bytes_total = spec.fp16_kb_per_token * context_tokens * 1024.0
+    fp16_gb = fp16_bytes_total / 1e9
     k8v4_gb = fp16_gb * (480.0 / 1024.0)
     k2v4_gb = fp16_gb * ((protected * k4v4_head_b + cold * k2v4_head_b) / (max(1, context_tokens) * 1024.0))
     k2v2_gb = fp16_gb * ((protected * k4v4_head_b + cold * k2v2_head_b) / (max(1, context_tokens) * 1024.0))
+    full_model_keys_bytes = fp16_bytes_total * (k2_head_b / 1024.0)
+    full_model_keys_mb = full_model_keys_bytes / (1024.0 * 1024.0)
 
     return Hybrid256kL2Plan(
         context_tokens=context_tokens,
@@ -382,6 +396,9 @@ def evaluate_hybrid_256k_l2_plan(
         kv_k2v2_bytes_per_tok_head=k2v2_head_b,
         cold_key_l2_footprint_mb=round(cold_key_mb, 3),
         fits_32mb_l2_cache=(cold_key_bytes <= l2_bytes),
+        per_layer_2_kv_heads_mb=round(per_layer_2_heads_mb, 3),
+        full_model_keys_2bit_mb=round(full_model_keys_mb, 3),
+        full_model_keys_fit_32mb_l2=(full_model_keys_bytes <= l2_bytes),
         fp16_model_ctx_gb=round(fp16_gb, 4),
         k8v4_model_ctx_gb=round(k8v4_gb, 4),
         clifford_k2v4_model_ctx_gb=round(k2v4_gb, 4),
