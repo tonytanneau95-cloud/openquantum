@@ -1070,27 +1070,46 @@ def _run_arm_suites(
         assert mag_bin is not None and mag_inst is not None
         native_build = _sync_installation(mag_bin, mag_inst)
         if gsm_tasks or he_tasks:
-            proc, log_f, base_url, model_id, chat_props, _load_s, vmon = _start_server_and_load(
-                mag_bin=mag_bin,
-                mag_inst=mag_inst,
-                model_dir=args.model_dir,
-                mag_store=args.store,
-                mag_cache=args.cache,
-                log_path=args.log_dir / f"{arm_slug}_short_ctx8192.log",
-                context_tokens=8192,
-                vram_max_bytes=args.vram_max_bytes,
-                host_max_bytes=args.host_max_bytes,
+            short_all_cached = all(
+                _ckpt_key(arm_slug, "gsm8k", t["task_id"]) in ckpt_entries for t in gsm_tasks
+            ) and all(
+                _ckpt_key(arm_slug, "humaneval", t["task_id"]) in ckpt_entries for t in he_tasks
             )
-            try:
-                openapi = http_json(f"{base_url}/openapi.json", timeout=10.0)
-                logprobs_info = probe_logprobs_capability(openapi)
-                client = DeterministicMagnitudeClient(base_url, model_id, chat_props, max_tokens=args.gsm8k_max_tokens)
-                _run_short_suites_with_client(client)
-            finally:
-                peak_vram_by_stage["short_8k"] = _stop_server(proc, log_f, vmon)
+            if short_all_cached:
+                _run_short_suites_with_client(None)  # type: ignore[arg-type]
+            else:
+                proc, log_f, base_url, model_id, chat_props, _load_s, vmon = _start_server_and_load(
+                    mag_bin=mag_bin,
+                    mag_inst=mag_inst,
+                    model_dir=args.model_dir,
+                    mag_store=args.store,
+                    mag_cache=args.cache,
+                    log_path=args.log_dir / f"{arm_slug}_short_ctx8192.log",
+                    context_tokens=8192,
+                    vram_max_bytes=args.vram_max_bytes,
+                    host_max_bytes=args.host_max_bytes,
+                )
+                try:
+                    openapi = http_json(f"{base_url}/openapi.json", timeout=10.0)
+                    logprobs_info = probe_logprobs_capability(openapi)
+                    client = DeterministicMagnitudeClient(base_url, model_id, chat_props, max_tokens=args.gsm8k_max_tokens)
+                    _run_short_suites_with_client(client)
+                finally:
+                    peak_vram_by_stage["short_8k"] = _stop_server(proc, log_f, vmon)
 
         for ctx in ruler_contexts:
             print(f"\n=== [{label}] Running RULER {ctx} ({4 * args.ruler_trials} tasks) ===", flush=True)
+            expected_rids = [
+                f"ruler_{ctx}_{fam}_t{tr}"
+                for tr in range(args.ruler_trials)
+                for fam in ("niah_multikey_2", "niah_multivalue", "vt_4hop", "qa_multihop")
+            ]
+            if all(_ckpt_key(arm_slug, f"ruler_{ctx}", tid) in ckpt_entries for tid in expected_rids):
+                suites[f"ruler_{ctx}"] = _evaluate_ruler_tier(
+                    client=None, context_tier=ctx, trials=args.ruler_trials, arm_slug=arm_slug,
+                    ckpt_entries=ckpt_entries, ckpt_path=ckpt_path, dry_filler_lines=0,
+                )
+                continue
             proc, log_f, base_url, model_id, chat_props, _load_s, vmon = _start_server_and_load(
                 mag_bin=mag_bin,
                 mag_inst=mag_inst,

@@ -409,13 +409,18 @@ def mine_gpu_telemetry(
         payload = json.loads(jf.read_text(encoding="utf-8"))
         if "benchmark_type" in payload:
             continue
-        if "engine" in payload and "magnitude" in str(payload.get("engine", "")).lower():
+        engine_l = str(payload.get("engine", "")).lower()
+        if "engine" in payload and ("magnitude" in engine_l or "openquantum" in engine_l):
             mag_summaries.append(
                 parse_magnitude_benchmark(
                     jf, vram_budget_gb=vram_budget_gb, log_metrics=log_metrics
                 )
             )
-        elif "gpu" in payload and "results" in payload:
+        elif "gpu" in payload and "results" in payload and (
+            "cold_store_delta" in json.dumps((payload.get("results") or [{}])[0])
+            or "lamq" in jf.name.lower()
+            or "lookatmyquant" in engine_l
+        ):
             lamq = parse_lamq_benchmark(jf, vram_budget_gb=vram_budget_gb)
 
     magnitude: MagnitudeBenchSummary | None = None

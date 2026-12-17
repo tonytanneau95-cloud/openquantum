@@ -9,7 +9,7 @@
     "work_dir": "C:\\Users\\tonyt\\openquantum\\work_win64\\models"
   },
   "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
-  "engine": "OpenQuantum Rust 2-layer staging (Win64 RTX 2070 SUPER 8GB)",
+  "engine": "magnitudedev/magnitude 0.1.0 + OpenQuantum Rust 2-layer staging (Win64 RTX 2070 SUPER 8GB)",
   "results": [
     {
       "name": "laptop8_plain_cold_ssd",
