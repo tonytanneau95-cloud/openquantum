@@ -310,7 +310,7 @@ def run_part_a(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
     if args.only_speed_profiles:
         sel = set(args.only_speed_profiles)
         profiles = [pr for pr in profiles if pr["name"] in sel]
-    engine_str = args.engine_label or f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)"
+    engine_str = args.engine_label or f"magnitudedev/magnitude {engine_ver} ({hw['gpu']})"
     results: list[dict[str, Any]] = []
     for prof in profiles:
         print(f"\n=== [Part A] {prof['name']} ===", flush=True)
@@ -481,7 +481,7 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
             "gpu": hw["gpu"],
             "host_hw": hw,
             "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
-            "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
+            "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} ({hw['gpu']})",
             "vram_max_bytes": 6_600_000_000,
             "host_max_bytes": args.host_max_bytes,
             "results": rows,
@@ -503,7 +503,7 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
                 "gpu": hw["gpu"],
                 "host_hw": hw,
                 "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
-                "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} (real RTX 4060 Ti 8GB)",
+                "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} ({hw['gpu']})",
                 "vram_max_bytes": 6_600_000_000,
                 "host_max_bytes": args.host_max_bytes,
                 "results": rows,

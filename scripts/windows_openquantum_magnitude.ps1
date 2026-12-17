@@ -79,7 +79,8 @@ function Sync-InstallationJson([string]$TargetIcnDir) {
         nativeBuild   = $verJson.native_build
     }
     $instPath = Join-Path $TargetIcnDir "installation.json"
-    $instObj | ConvertTo-Json | Set-Content -Encoding UTF8 $instPath
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($instPath, ($instObj | ConvertTo-Json) + "`n", $utf8NoBom)
     Write-Host "[OpenQuantum] Synced $instPath -> nativeBuild=$($verJson.native_build)"
 }
 
@@ -99,7 +100,8 @@ function Ensure-WindowsNvrtc([string]$TargetIcnDir, [string]$PythonExe) {
 function Ensure-ModelDownloaded([string]$PythonExe) {
     if ($SkipDownload) { return }
     & $PythonExe -m pip install -q huggingface_hub
-    $shards = Get-ChildItem -Path $ModelDir -Filter "Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-*.gguf" -ErrorAction SilentlyContinue
+    if ($LASTEXITCODE -ne 0) { throw "Failed to install huggingface_hub." }
+    $shards = @(Get-ChildItem -Path $ModelDir -Filter "Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-*.gguf" -ErrorAction SilentlyContinue)
     if ($shards.Count -ge 2) {
         Write-Host "[OpenQuantum] UD-IQ4_XS shards already present in $ModelDir"
         return
@@ -113,7 +115,15 @@ snapshot_download(
     allow_patterns=["Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-*.gguf"],
 )
 "@
-    & $PythonExe -c $pyCode
+    $dlScript = Join-Path $WorkAbs "_download_model.py"
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($dlScript, $pyCode, $utf8NoBom)
+    try {
+        & $PythonExe -u $dlScript
+        if ($LASTEXITCODE -ne 0) { throw "HuggingFace model download failed with exit code $LASTEXITCODE." }
+    } finally {
+        Remove-Item $dlScript -Force -ErrorAction SilentlyContinue
+    }
 }
 
 $PyExe = Get-PythonExe

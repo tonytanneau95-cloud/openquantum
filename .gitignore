@@ -11,3 +11,4 @@ vendor/
 *.egg-info/
 dist/
 build/
+work_win64/
