@@ -33,12 +33,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Lean 4 (elan v4.20.0)
+      - name: Install Lean 4 (elan v4.35.0)
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.20.0
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.35.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Compile standalone formal_kernels/*.lean with real Lean 4
+      - name: Compile standalone formal_kernels/*.lean with real Lean 4.35.0
         run: |
           lean --version
           for f in formal_kernels/*.lean; do

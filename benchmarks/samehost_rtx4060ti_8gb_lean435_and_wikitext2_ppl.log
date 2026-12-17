@@ -1,0 +1,81 @@
+=== Building real Google DeepMind formal-quantum-computation (Lean 4.35.0) ===
+Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+✔ [1582/1880] Built Physlib.Meta.TODO.Basic (914ms)
+✔ [2840/2881] Built QuantumInfo.ForMathlib.Tactic.Commutes.Attribute (1.4s)
+✔ [2841/2881] Built QuantumComputation.QuantumHoareLogic.Store (2.0s)
+✔ [2842/2881] Built QuantumComputation.Maths.OmegaCompletePartialOrder (4.1s)
+✔ [2843/2881] Built QuantumComputation.Maths.Basis (4.3s)
+✔ [2844/2881] Built QuantumInfo.ForMathlib.IsMaximalSelfAdjoint (4.9s)
+✔ [2845/2881] Built QuantumComputation.Registers.Basic (5.3s)
+✔ [2846/2881] Built QuantumInfo.ForMathlib.Misc (6.8s)
+✔ [2847/2881] Built QuantumInfo.ForMathlib.ContinuousLinearMap (6.8s)
+✔ [2848/2881] Built QuantumInfo.ForMathlib.LinearEquiv (7.7s)
+✔ [2849/2881] Built QuantumComputation.Registers.Basis (2.4s)
+✔ [2850/2881] Built QuantumInfo.ForMathlib.Tactic.Commutes (7.2s)
+✔ [2851/2881] Built QuantumInfo.ForMathlib.Matrix (17s)
+✔ [2852/2881] Built QuantumInfo.ForMathlib.Isometry (11s)
+✔ [2853/2881] Built QuantumInfo.ForMathlib.HermitianMat.Basic (15s)
+✔ [2854/2881] Built QuantumInfo.ForMathlib.HermitianMat.Reindex (3.0s)
+✔ [2855/2881] Built QuantumInfo.ForMathlib.HermitianMat.Trace (3.3s)
+✔ [2856/2881] Built QuantumInfo.ForMathlib.HermitianMat.Order (8.7s)
+✔ [2857/2881] Built QuantumInfo.ForMathlib.HermitianMat.Inner (6.4s)
+✔ [2858/2881] Built QuantumInfo.ForMathlib.HermitianMat.Unitary (2.9s)
+✔ [2859/2881] Built QuantumComputation.Maths.Matrix (4.6s)
+✔ [2860/2881] Built QuantumComputation.Maths.LinearAlgebra (5.9s)
+✔ [2861/2881] Built QuantumComputation.Maths.Tsum (6.5s)
+✔ [2862/2881] Built QuantumComputation.Maths.Observable (6.8s)
+✔ [2863/2881] Built QuantumComputation.Maths.PartialDensityOperator (7.0s)
+✔ [2864/2881] Built QuantumInfo.States.Pure.Qubit (14s)
+✔ [2865/2881] Built QuantumComputation.Registers.Embed (4.8s)
+✔ [2866/2881] Built QuantumComputation.Primitives.Measure (4.4s)
+✔ [2867/2881] Built QuantumComputation.QuantumHoareLogic.CQAssertion (4.4s)
+✔ [2868/2881] Built QuantumComputation.QuantumHoareLogic.CQState (5.1s)
+✔ [2869/2881] Built QuantumComputation.Circuits.Gates (3.1s)
+✔ [2870/2881] Built QuantumComputation.QuantumHoareLogic.QMonad (2.2s)
+✔ [2871/2881] Built QuantumComputation.QuantumHoareLogic.Semantics (2.0s)
+✔ [2872/2881] Built QuantumComputation.QuantumHoareLogic.Syntax (3.9s)
+✔ [2873/2881] Built QuantumComputation.QuantumHoareLogic.Expectation (3.9s)
+✔ [2874/2881] Built QuantumComputation.Registers.Measurement (2.6s)
+✔ [2875/2881] Built QuantumComputation.Circuits.Basic (2.8s)
+✔ [2876/2881] Built QuantumComputation.Registers.Assertions (2.7s)
+✔ [2877/2881] Built QuantumComputation.QuantumHoareLogic.WP (5.9s)
+✔ [2878/2881] Built QuantumComputation.Circuits.Combinators (3.2s)
+✔ [2879/2881] Built QuantumComputation.QuantumHoareLogic.CleanAncilla (2.4s)
+✔ [2880/2881] Built QuantumComputation.Circuits.DynamicCircuit (2.9s)
+✔ [2881/2881] Built QuantumComputation.Circuits.Toffoli (15s)
+Build completed successfully (2881 jobs).
+✔ [2882/2883] Built QuantumComputation.Circuits.ResourceCounting (2.4s)
+✔ [2883/2883] Built QuantumComputationSpecs.Primitives.Arcsin (3.0s)
+Build completed successfully (2883 jobs).
+error: unknown executable comparator
+GOOGLE_FQC_BUILD_DONE=1
+=== Running real llama.cpp WikiText-2 Perplexity (f16 vs q8_0 vs q4_0 KV) ===
+-rw-rw---- 1 root root 1.3M Dec 16 21:21 wiki.test.raw
+=== llama-perplexity WikiText-2 KV=f16 ===
+0.12.574.574 I perplexity: tokenizing the input ..
+0.12.785.593 I perplexity: tokenization took 211.009 ms
+0.12.786.581 I perplexity: calculating perplexity over 12 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.39.423.737 I perplexity: 26.64 seconds per pass - ETA 5.32 minutes
+[1]6.3972,[2]7.7259,[3]7.8206,[4]7.4789,[5]7.4244,[6]6.3883,[7]5.7466,[8]5.7387,[9]6.1179,[10]6.2824,[11]6.4003,[12]6.6963,
+3.37.336.385 I Final estimate: PPL = 6.6963 +/- 0.16571
+
+3.37.346.916 W ~llama_context:      CUDA0 compute buffer size of 544.0938 MiB, does not match expectation of 524.0938 MiB
+=== llama-perplexity WikiText-2 KV=q8_0 ===
+0.08.397.911 I perplexity: tokenizing the input ..
+0.08.658.443 I perplexity: tokenization took 260.516 ms
+0.08.659.462 I perplexity: calculating perplexity over 12 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.32.338.162 I perplexity: 23.68 seconds per pass - ETA 4.73 minutes
+[1]6.2990,[2]7.7133,[3]7.8185,[4]7.4634,[5]7.3959,[6]6.3603,[7]5.7267,[8]5.7222,[9]6.0934,[10]6.2616,[11]6.3811,[12]6.6750,
+3.16.856.994 I Final estimate: PPL = 6.6750 +/- 0.16504
+
+3.16.889.327 W ~llama_context:      CUDA0 compute buffer size of 544.0938 MiB, does not match expectation of 524.0938 MiB
+=== llama-perplexity WikiText-2 KV=q4_0 ===
+0.06.322.370 I perplexity: tokenizing the input ..
+0.06.561.043 I perplexity: tokenization took 238.66 ms
+0.06.562.001 I perplexity: calculating perplexity over 12 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.28.838.518 I perplexity: 22.28 seconds per pass - ETA 4.45 minutes
+[1]6.3801,[2]7.7449,[3]7.8355,[4]7.4839,[5]7.4109,[6]6.3676,[7]5.7222,[8]5.7241,[9]6.1027,[10]6.2669,[11]6.3821,[12]6.6737,
+2.39.791.814 I Final estimate: PPL = 6.6737 +/- 0.16496
+
+2.39.814.761 W ~llama_context:      CUDA0 compute buffer size of 544.0938 MiB, does not match expectation of 524.0938 MiB
+LLAMA_PPL_DONE=1

@@ -1,0 +1,300 @@
+{
+  "benchmark_type": "same_host_rtx4060ti_8gb_multi_context_sweep",
+  "same_host_verified": true,
+  "host_hw": {
+    "gpu": "NVIDIA GeForce RTX 4060 Ti, 8188 MiB, 595.99.02",
+    "vcpus": 16,
+    "cgroup_memory_max": "23941087232"
+  },
+  "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+  "vram_max_bytes": 6600000000,
+  "host_max_bytes": 10000000000,
+  "engines": [
+    {
+      "slug": "stock_k8v4",
+      "label": "Stock magnitude (K8/V4, unpatched)",
+      "native_build": "0.1.0+src.ddce8d934e30afe1f7da8867",
+      "short_8k_cap66": {
+        "ok": true,
+        "load_s": 230.73,
+        "vram_max_bytes": 6600000000,
+        "mean_decode_tok_s": 17.812,
+        "steady_decode_tok_s": 16.027,
+        "prompts": [
+          {
+            "prompt_idx": 0,
+            "wall_s": 4.8952,
+            "prompt_tokens": 58,
+            "completion_tokens": 92,
+            "prompt_per_second": 64.272,
+            "predicted_per_second": 23.168
+          },
+          {
+            "prompt_idx": 1,
+            "wall_s": 7.0792,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 57.467,
+            "predicted_per_second": 15.9
+          },
+          {
+            "prompt_idx": 2,
+            "wall_s": 7.0658,
+            "prompt_tokens": 64,
+            "completion_tokens": 96,
+            "prompt_per_second": 56.803,
+            "predicted_per_second": 16.177
+          },
+          {
+            "prompt_idx": 3,
+            "wall_s": 6.9948,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 59.414,
+            "predicted_per_second": 16.003
+          }
+        ],
+        "peak_vram_mib": 6496
+      },
+      "short_8k_native8": {
+        "ok": true,
+        "load_s": 138.45,
+        "vram_max_bytes": null,
+        "mean_decode_tok_s": 19.057,
+        "steady_decode_tok_s": 17.43,
+        "prompts": [
+          {
+            "prompt_idx": 0,
+            "wall_s": 4.5224,
+            "prompt_tokens": 58,
+            "completion_tokens": 92,
+            "prompt_per_second": 87.74,
+            "predicted_per_second": 23.938
+          },
+          {
+            "prompt_idx": 1,
+            "wall_s": 6.8065,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 55.104,
+            "predicted_per_second": 16.746
+          },
+          {
+            "prompt_idx": 2,
+            "wall_s": 6.5212,
+            "prompt_tokens": 64,
+            "completion_tokens": 96,
+            "prompt_per_second": 62.299,
+            "predicted_per_second": 17.496
+          },
+          {
+            "prompt_idx": 3,
+            "wall_s": 6.2464,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 62.844,
+            "predicted_per_second": 18.048
+          }
+        ],
+        "peak_vram_mib": 7795
+      },
+      "context_tiers": [
+        {
+          "ok": true,
+          "context_tokens": 32768,
+          "load_s": 85.74,
+          "prompt_tokens": 25357,
+          "completion_tokens": 11,
+          "prefill_tok_s": 1411.792,
+          "decode_tok_s": 7.317,
+          "wall_s": 20.2398,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6490
+        },
+        {
+          "ok": true,
+          "context_tokens": 65536,
+          "load_s": 60.0,
+          "prompt_tokens": 50830,
+          "completion_tokens": 11,
+          "prefill_tok_s": 1540.427,
+          "decode_tok_s": 5.572,
+          "wall_s": 35.0136,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6477
+        },
+        {
+          "ok": true,
+          "context_tokens": 131072,
+          "load_s": 86.46,
+          "prompt_tokens": 99196,
+          "completion_tokens": 11,
+          "prefill_tok_s": 1174.388,
+          "decode_tok_s": 5.062,
+          "wall_s": 86.6742,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6481
+        },
+        {
+          "ok": true,
+          "context_tokens": 262144,
+          "load_s": 95.73,
+          "prompt_tokens": 185476,
+          "completion_tokens": 11,
+          "prefill_tok_s": 566.299,
+          "decode_tok_s": 4.494,
+          "wall_s": 330.1181,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6467
+        }
+      ]
+    },
+    {
+      "slug": "hadamard_k4v4",
+      "label": "OpenQuantum Rust staging + Hadamard K4/V4",
+      "native_build": "0.1.0+src.d4245e6e732840d843ddbb8d",
+      "short_8k_cap66": {
+        "ok": true,
+        "load_s": 137.19,
+        "vram_max_bytes": 6600000000,
+        "mean_decode_tok_s": 15.166,
+        "steady_decode_tok_s": 14.994,
+        "prompts": [
+          {
+            "prompt_idx": 0,
+            "wall_s": 7.2599,
+            "prompt_tokens": 58,
+            "completion_tokens": 92,
+            "prompt_per_second": 41.844,
+            "predicted_per_second": 15.684
+          },
+          {
+            "prompt_idx": 1,
+            "wall_s": 9.8001,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 37.126,
+            "predicted_per_second": 11.728
+          },
+          {
+            "prompt_idx": 2,
+            "wall_s": 7.0685,
+            "prompt_tokens": 64,
+            "completion_tokens": 96,
+            "prompt_per_second": 44.601,
+            "predicted_per_second": 17.072
+          },
+          {
+            "prompt_idx": 3,
+            "wall_s": 7.0174,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 54.796,
+            "predicted_per_second": 16.182
+          }
+        ],
+        "peak_vram_mib": 6498
+      },
+      "short_8k_native8": {
+        "ok": true,
+        "load_s": 95.67,
+        "vram_max_bytes": null,
+        "mean_decode_tok_s": 17.785,
+        "steady_decode_tok_s": 17.746,
+        "prompts": [
+          {
+            "prompt_idx": 0,
+            "wall_s": 5.9549,
+            "prompt_tokens": 58,
+            "completion_tokens": 92,
+            "prompt_per_second": 73.465,
+            "predicted_per_second": 17.901
+          },
+          {
+            "prompt_idx": 1,
+            "wall_s": 7.37,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 47.722,
+            "predicted_per_second": 15.675
+          },
+          {
+            "prompt_idx": 2,
+            "wall_s": 6.0783,
+            "prompt_tokens": 64,
+            "completion_tokens": 96,
+            "prompt_per_second": 78.694,
+            "predicted_per_second": 18.386
+          },
+          {
+            "prompt_idx": 3,
+            "wall_s": 5.8727,
+            "prompt_tokens": 59,
+            "completion_tokens": 96,
+            "prompt_per_second": 67.651,
+            "predicted_per_second": 19.176
+          }
+        ],
+        "peak_vram_mib": 7804
+      },
+      "context_tiers": [
+        {
+          "ok": true,
+          "context_tokens": 32768,
+          "load_s": 86.05,
+          "prompt_tokens": 25357,
+          "completion_tokens": 11,
+          "prefill_tok_s": 1554.07,
+          "decode_tok_s": 5.388,
+          "wall_s": 18.2901,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6491
+        },
+        {
+          "ok": true,
+          "context_tokens": 65536,
+          "load_s": 90.08,
+          "prompt_tokens": 50830,
+          "completion_tokens": 11,
+          "prefill_tok_s": 1508.878,
+          "decode_tok_s": 5.398,
+          "wall_s": 35.7232,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6485
+        },
+        {
+          "ok": true,
+          "context_tokens": 131072,
+          "load_s": 95.99,
+          "prompt_tokens": 99196,
+          "completion_tokens": 11,
+          "prefill_tok_s": 1195.783,
+          "decode_tok_s": 4.834,
+          "wall_s": 85.2532,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6491
+        },
+        {
+          "ok": true,
+          "context_tokens": 262144,
+          "load_s": 96.78,
+          "prompt_tokens": 185476,
+          "completion_tokens": 11,
+          "prefill_tok_s": 768.958,
+          "decode_tok_s": 3.956,
+          "wall_s": 244.0583,
+          "needle_found": true,
+          "response_preview": "OQ-7391-ALPHA",
+          "peak_vram_mib": 6491
+        }
+      ]
+    }
+  ]
+}

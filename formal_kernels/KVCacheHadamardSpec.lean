@@ -83,6 +83,11 @@ def fwht4Kv (x : Fin 4 → Int) (i : Fin 4) : Int :=
   | 2 => x 0 + x 1 - x 2 - x 3
   | _ => x 0 - x 1 - x 2 + x 3
 
+private theorem fwht4Kv_0 (x : Fin 4 → Int) : fwht4Kv x 0 = x 0 + x 1 + x 2 + x 3 := rfl
+private theorem fwht4Kv_1 (x : Fin 4 → Int) : fwht4Kv x 1 = x 0 - x 1 + x 2 - x 3 := rfl
+private theorem fwht4Kv_2 (x : Fin 4 → Int) : fwht4Kv x 2 = x 0 + x 1 - x 2 - x 3 := rfl
+private theorem fwht4Kv_3 (x : Fin 4 → Int) : fwht4Kv x 3 = x 0 - x 1 - x 2 + x 3 := rfl
+
 /-- Unnormalized 8-point Walsh-Hadamard transform (`H_8 = H_2 ⊗ H_4`) for KV-cache blocks. -/
 def fwht8Kv (x : Fin 8 → Int) (i : Fin 8) : Int :=
   let lo : Fin 4 → Int := fun j => x ⟨j.val, by omega⟩
@@ -106,7 +111,7 @@ computing `(H_4 q) · (H_4 k)` in the rotated domain yields `4 * (q · k)` witho
 -/
 theorem dot4_fwht4_invariant (q k : Fin 4 → Int) :
     dot4 (fwht4Kv q) (fwht4Kv k) = 4 * dot4 q k := by
-  simp only [dot4, fwht4Kv]
+  simp only [dot4, fwht4Kv_0, fwht4Kv_1, fwht4Kv_2, fwht4Kv_3]
   have h02 := dot_add_sub (q 0 + q 1) (q 2 + q 3) (k 0 + k 1) (k 2 + k 3)
   have h13 := dot_add_sub (q 0 - q 1) (q 2 - q 3) (k 0 - k 1) (k 2 - k 3)
   have h01 := dot_add_sub (q 0) (q 1) (k 0) (k 1)

@@ -42,6 +42,11 @@ def fwht4 (x : Fin 4 → Int) (i : Fin 4) : Int :=
   | 2 => x 0 + x 1 - x 2 - x 3
   | _ => x 0 - x 1 - x 2 + x 3
 
+private theorem fwht4_0 (x : Fin 4 → Int) : fwht4 x 0 = x 0 + x 1 + x 2 + x 3 := rfl
+private theorem fwht4_1 (x : Fin 4 → Int) : fwht4 x 1 = x 0 - x 1 + x 2 - x 3 := rfl
+private theorem fwht4_2 (x : Fin 4 → Int) : fwht4 x 2 = x 0 + x 1 - x 2 - x 3 := rfl
+private theorem fwht4_3 (x : Fin 4 → Int) : fwht4 x 3 = x 0 - x 1 - x 2 + x 3 := rfl
+
 /-- Unnormalized 8-point Walsh-Hadamard transform (`H_8 = H_2 ⊗ H_4`) over exact integers. -/
 def fwht8 (x : Fin 8 → Int) (i : Fin 8) : Int :=
   let lo : Fin 4 → Int := fun j => x ⟨j.val, by omega⟩
@@ -95,54 +100,54 @@ theorem fwht8_involution (x : Fin 8 → Int) (i : Fin 8) :
     have h0 : fwht8 (fwht8 x) 0 =
         (fwht8 x 0 + fwht8 x 1 + fwht8 x 2 + fwht8 x 3) +
         (fwht8 x 4 + fwht8 x 5 + fwht8 x 6 + fwht8 x 7) := rfl
-    rw [h0, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h0, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨1, _⟩ =>
     change fwht8 (fwht8 x) 1 = 8 * x 1
     have h1 : fwht8 (fwht8 x) 1 =
         (fwht8 x 0 - fwht8 x 1 + fwht8 x 2 - fwht8 x 3) +
         (fwht8 x 4 - fwht8 x 5 + fwht8 x 6 - fwht8 x 7) := rfl
-    rw [h1, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h1, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨2, _⟩ =>
     change fwht8 (fwht8 x) 2 = 8 * x 2
     have h2 : fwht8 (fwht8 x) 2 =
         (fwht8 x 0 + fwht8 x 1 - fwht8 x 2 - fwht8 x 3) +
         (fwht8 x 4 + fwht8 x 5 - fwht8 x 6 - fwht8 x 7) := rfl
-    rw [h2, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h2, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨3, _⟩ =>
     change fwht8 (fwht8 x) 3 = 8 * x 3
     have h3 : fwht8 (fwht8 x) 3 =
         (fwht8 x 0 - fwht8 x 1 - fwht8 x 2 + fwht8 x 3) +
         (fwht8 x 4 - fwht8 x 5 - fwht8 x 6 + fwht8 x 7) := rfl
-    rw [h3, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h3, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨4, _⟩ =>
     change fwht8 (fwht8 x) 4 = 8 * x 4
     have h4 : fwht8 (fwht8 x) 4 =
         (fwht8 x 0 + fwht8 x 1 + fwht8 x 2 + fwht8 x 3) -
         (fwht8 x 4 + fwht8 x 5 + fwht8 x 6 + fwht8 x 7) := rfl
-    rw [h4, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h4, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨5, _⟩ =>
     change fwht8 (fwht8 x) 5 = 8 * x 5
     have h5 : fwht8 (fwht8 x) 5 =
         (fwht8 x 0 - fwht8 x 1 + fwht8 x 2 - fwht8 x 3) -
         (fwht8 x 4 - fwht8 x 5 + fwht8 x 6 - fwht8 x 7) := rfl
-    rw [h5, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h5, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨6, _⟩ =>
     change fwht8 (fwht8 x) 6 = 8 * x 6
     have h6 : fwht8 (fwht8 x) 6 =
         (fwht8 x 0 + fwht8 x 1 - fwht8 x 2 - fwht8 x 3) -
         (fwht8 x 4 + fwht8 x 5 - fwht8 x 6 - fwht8 x 7) := rfl
-    rw [h6, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h6, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
   | ⟨7, _⟩ =>
     change fwht8 (fwht8 x) 7 = 8 * x 7
     have h7 : fwht8 (fwht8 x) 7 =
         (fwht8 x 0 - fwht8 x 1 - fwht8 x 2 + fwht8 x 3) -
         (fwht8 x 4 - fwht8 x 5 - fwht8 x 6 + fwht8 x 7) := rfl
-    rw [h7, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4, l0, l1, l2, l3, r0, r1, r2, r3]; omega
+    rw [h7, e0, e1, e2, e3, e4, e5, e6, e7]; simp only [fwht4_0, fwht4_1, fwht4_2, fwht4_3, l0, l1, l2, l3, r0, r1, r2, r3]; omega
 
 /-- Parseval / orthogonal energy conservation for `H_4` (`‖H_4 x‖² = 4 ‖x‖²`). -/
 theorem fwht4_parseval (x : Fin 4 → Int) :
     sumSq4 (fwht4 x) = 4 * sumSq4 x := by
-  simp only [sumSq4, fwht4]
+  simp only [sumSq4, fwht4_0, fwht4_1, fwht4_2, fwht4_3]
   have h02 := sq_add_sub (x 0 + x 1) (x 2 + x 3)
   have h13 := sq_add_sub (x 0 - x 1) (x 2 - x 3)
   have h01 := sq_add_sub (x 0) (x 1)
