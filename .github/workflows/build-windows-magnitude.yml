@@ -136,9 +136,10 @@ jobs:
           $inst = @{
             schemaVersion = 1
             nativeBuild   = $ver.native_build
-            openquantumPatch = $patchDesc
           }
-          $inst | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $bundleRoot "installation.json")
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText((Join-Path $bundleRoot "installation.json"), ($inst | ConvertTo-Json) + "`n", $utf8NoBom)
+          $patchDesc | Set-Content -Encoding UTF8 (Join-Path $bundleRoot "OPENQUANTUM_PATCH.txt")
 
           Copy-Item "openquantum\scripts\windows_openquantum_magnitude.ps1" "dist\windows_openquantum_magnitude.ps1" -Force
           Copy-Item "openquantum\patches\magnitude_laptop8_optimizer.patch" "dist\magnitude_laptop8_optimizer.patch" -Force

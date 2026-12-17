@@ -33,11 +33,19 @@ _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*\n?(.*?)```", re.DOTALL | re.IGNORE
 
 def _sync_installation(mag_bin: Path, inst_path: Path) -> str:
     ver = json.loads(subprocess.check_output([str(mag_bin), "version", "--json"], text=True))
+    native_build = str(ver.get("native_build") or ver.get("version") or "unknown")
+    try:
+        if inst_path.exists():
+            cur = json.loads(inst_path.read_text(encoding="utf-8-sig"))
+            if cur.get("schemaVersion") == 1 and cur.get("nativeBuild") == ver["native_build"] and set(cur.keys()) == {"schemaVersion", "nativeBuild"}:
+                return native_build
+    except Exception:
+        pass
     inst_path.write_text(
         json.dumps({"schemaVersion": 1, "nativeBuild": ver["native_build"]}, indent=2) + "\n",
         encoding="utf-8",
     )
-    return str(ver.get("native_build") or ver.get("version") or "unknown")
+    return native_build
 
 
 def _extract_json_obj(text: str) -> dict[str, Any]:
