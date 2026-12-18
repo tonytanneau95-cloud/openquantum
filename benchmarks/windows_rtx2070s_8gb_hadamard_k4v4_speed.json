@@ -1,0 +1,525 @@
+{
+  "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+  "host_hw": {
+    "os": "Windows-10-10.0.26100-SP0",
+    "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+    "vcpu": 6,
+    "cgroup_memory_max": "windows-native",
+    "cpu_model": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel",
+    "work_dir": "C:\\Users\\tonyt\\openquantum\\work_win64\\models"
+  },
+  "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+  "engine": "magnitudedev/magnitude 0.1.0 + OpenQuantum Hadamard K4/V4 Vulkan + Rust staging (Win64 RTX 2070 SUPER 8GB)",
+  "results": [
+    {
+      "name": "laptop8_plain_cold_ssd",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "cold_flush": true,
+      "warm_second_pass": false,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 606.42,
+      "peak_vram_mib": 6866,
+      "peak_vram_gb": 7.2,
+      "laptop8_vram_ok": true,
+      "real8gb_fits_gpu": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+            "modelBytes": 4644250072,
+            "contextBytes": 219086560,
+            "computeBytes": 669118280,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 2093803620,
+            "contextBytes": 0,
+            "computeBytes": 225583356,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 36,
+          "floorSlots": 6,
+          "ceilingSlots": 41,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+              "bytes": 2502597656
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 1684602880
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 23,
+            "ceilingSlots": 256,
+            "bytes": 1609924608
+          },
+          "diskBytes": 17146707968,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 3.315,
+      "steady_decode_tok_s": 3.346,
+      "total_completion_tokens": 316,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 28,
+          "wall_s": 28.333,
+          "predicted_per_second": 2.922,
+          "prompt_per_second": 2.486,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 18501.8921,
+            "time_to_first_token_ms": 18843.8738,
+            "prompt_per_token_ms": 402.21504565217396,
+            "prompt_per_second": 2.4862322054077914,
+            "predicted_n": 28,
+            "predicted_ms": 9239.4674,
+            "predicted_per_token_ms": 342.20249629629626,
+            "predicted_per_second": 2.9222463623823165,
+            "sampler_ms": 0.0,
+            "parser_ms": 0.9430999999999999
+          },
+          "text_preview": "17 \u00d7 23 = 391, then 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 43.5336,
+          "predicted_per_second": 3.174,
+          "prompt_per_second": 3.534,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 13301.1308,
+            "time_to_first_token_ms": 13325.1356,
+            "prompt_per_token_ms": 283.0027829787234,
+            "prompt_per_second": 3.5335341563590967,
+            "predicted_n": 96,
+            "predicted_ms": 29934.858,
+            "predicted_per_token_ms": 315.1037684210526,
+            "predicted_per_second": 3.173557729921418,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.1666
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with strict byte budget.\n\n    Eviction: lowest "
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 45.4077,
+          "predicted_per_second": 3.629,
+          "prompt_per_second": 2.731,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 19037.5044,
+            "time_to_first_token_ms": 19043.009000000002,
+            "prompt_per_token_ms": 366.1058538461539,
+            "prompt_per_second": 2.731450452087617,
+            "predicted_n": 96,
+            "predicted_ms": 26177.3784,
+            "predicted_per_token_ms": 275.5513515789474,
+            "predicted_per_second": 3.62908762475619,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.0963000000000003
+          },
+          "text_preview": "\u2022 **Overlapping I/O with Computation:** MoE prefetching predicts which expert weights will be needed for the next token and begins streaming them from NVMe to VRAM while the GPU is"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 43.777,
+          "predicted_per_second": 3.17,
+          "prompt_per_second": 3.536,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 13290.8394,
+            "time_to_first_token_ms": 13297.831900000001,
+            "prompt_per_token_ms": 282.7838170212766,
+            "prompt_per_second": 3.536270252426645,
+            "predicted_n": 96,
+            "predicted_ms": 29971.4264,
+            "predicted_per_token_ms": 315.48869894736845,
+            "predicted_per_second": 3.169685644324222,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.0899
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Prevent It\n\n## The Core Problem: Two Parsing Contexts Collide\n\nWhen you build a SQL query via string concatenation, you're mixing **two lan"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 19912,
+        "hinted_landings": 27940,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 10
+      }
+    },
+    {
+      "name": "laptop8_plain_warm_ram",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 66.62,
+      "peak_vram_mib": 6605,
+      "peak_vram_gb": 6.926,
+      "laptop8_vram_ok": true,
+      "real8gb_fits_gpu": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+            "modelBytes": 4644250072,
+            "contextBytes": 219086560,
+            "computeBytes": 669118280,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1440802100,
+            "contextBytes": 0,
+            "computeBytes": 225583356,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 36,
+          "floorSlots": 6,
+          "ceilingSlots": 41,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+              "bytes": 2502596824
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 1014235136
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 14,
+            "ceilingSlots": 256,
+            "bytes": 998604800
+          },
+          "diskBytes": 17191010304,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 5.048,
+      "steady_decode_tok_s": 5.231,
+      "total_completion_tokens": 316,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 28,
+          "wall_s": 20.0899,
+          "predicted_per_second": 3.579,
+          "prompt_per_second": 3.749,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 12269.4463,
+            "time_to_first_token_ms": 12272.169699999999,
+            "prompt_per_token_ms": 266.7270934782609,
+            "prompt_per_second": 3.7491504404726075,
+            "predicted_n": 28,
+            "predicted_ms": 7544.1999,
+            "predicted_per_token_ms": 279.4148111111111,
+            "predicted_per_second": 3.578908347855417,
+            "sampler_ms": 0.0,
+            "parser_ms": 1.0549
+          },
+          "text_preview": "17 \u00d7 23 = 391, then 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 35.0457,
+          "predicted_per_second": 4.293,
+          "prompt_per_second": 3.735,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 12584.1412,
+            "time_to_first_token_ms": 12586.7384,
+            "prompt_per_token_ms": 267.74768510638296,
+            "prompt_per_second": 3.734859554818091,
+            "predicted_n": 96,
+            "predicted_ms": 22127.6975,
+            "predicted_per_token_ms": 232.92313157894736,
+            "predicted_per_second": 4.29326187236607,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.3764
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with strict byte budget.\n\n    Eviction: lowest "
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 32.1743,
+          "predicted_per_second": 5.416,
+          "prompt_per_second": 3.605,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 14426.2507,
+            "time_to_first_token_ms": 14428.8428,
+            "prompt_per_token_ms": 277.4278980769231,
+            "prompt_per_second": 3.604540159557881,
+            "predicted_n": 96,
+            "predicted_ms": 17541.7646,
+            "predicted_per_token_ms": 184.65015368421052,
+            "predicted_per_second": 5.415646724617432,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.5564
+          },
+          "text_preview": "\u2022 **Overlapping I/O with Computation:** MoE prefetching predicts which expert weights will be needed for the next token and begins streaming them from NVMe to VRAM while the GPU is"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 29.0246,
+          "predicted_per_second": 6.172,
+          "prompt_per_second": 3.543,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 13267.4091,
+            "time_to_first_token_ms": 13270.0698,
+            "prompt_per_token_ms": 282.2853,
+            "prompt_per_second": 3.542515320493132,
+            "predicted_n": 96,
+            "predicted_ms": 15391.1138,
+            "predicted_per_token_ms": 162.0117242105263,
+            "predicted_per_second": 6.172392799798544,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.9507000000000003
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Prevent It\n\n## The Core Problem: Two Parsing Contexts Collide\n\nWhen you build a SQL query via string concatenation, you're mixing **two lan"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 39881,
+        "hinted_landings": 64658,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 16
+      }
+    },
+    {
+      "name": "real8gb_native_uncapped_warm",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": null,
+      "host_max_bytes": 10000000000,
+      "load_s": 67.14,
+      "peak_vram_mib": 6935,
+      "peak_vram_gb": 7.272,
+      "laptop8_vram_ok": false,
+      "real8gb_fits_gpu": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+            "modelBytes": 5477867992,
+            "contextBytes": 219700000,
+            "computeBytes": 673747720,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1975707844,
+            "contextBytes": 0,
+            "computeBytes": 251207932,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 48,
+          "floorSlots": 6,
+          "ceilingSlots": 67,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+              "bytes": 3336215672
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 1552613376
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 21,
+            "ceilingSlots": 256,
+            "bytes": 1470988288
+          },
+          "diskBytes": 17138188288,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 6.322,
+      "steady_decode_tok_s": 6.479,
+      "total_completion_tokens": 316,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 28,
+          "wall_s": 19.5875,
+          "predicted_per_second": 4.88,
+          "prompt_per_second": 3.323,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 13841.873,
+            "time_to_first_token_ms": 13845.3869,
+            "prompt_per_token_ms": 300.91028260869564,
+            "prompt_per_second": 3.3232496787103885,
+            "predicted_n": 28,
+            "predicted_ms": 5532.385,
+            "predicted_per_token_ms": 204.90314814814815,
+            "predicted_per_second": 4.88035449449017,
+            "sampler_ms": 0.0,
+            "parser_ms": 0.8811
+          },
+          "text_preview": "17 \u00d7 23 = 391, then 391 + 41 = **432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 31.7275,
+          "predicted_per_second": 4.652,
+          "prompt_per_second": 4.281,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 10978.3256,
+            "time_to_first_token_ms": 10981.6515,
+            "prompt_per_token_ms": 233.58139574468086,
+            "prompt_per_second": 4.281162876058258,
+            "predicted_n": 96,
+            "predicted_ms": 20420.908,
+            "predicted_per_token_ms": 214.95692631578947,
+            "predicted_per_second": 4.652094804011654,
+            "sampler_ms": 0.0,
+            "parser_ms": 5.2407
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with strict byte budget.\n\n    Eviction: lowest "
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 23.4825,
+          "predicted_per_second": 7.043,
+          "prompt_per_second": 5.345,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 9728.9751,
+            "time_to_first_token_ms": 9740.1521,
+            "prompt_per_token_ms": 187.095675,
+            "prompt_per_second": 5.344858987253446,
+            "predicted_n": 96,
+            "predicted_ms": 13489.011,
+            "predicted_per_token_ms": 141.98958947368422,
+            "predicted_per_second": 7.042769851696318,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.8048
+          },
+          "text_preview": "\u2022 **Overlapping I/O with Computation:** MoE prefetching predicts which expert weights will be needed for the next token and begins streaming them from NVMe to VRAM while the GPU is"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 20.3974,
+          "predicted_per_second": 9.012,
+          "prompt_per_second": 4.97,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 9456.8557,
+            "time_to_first_token_ms": 9477.4361,
+            "prompt_per_token_ms": 201.20969574468086,
+            "prompt_per_second": 4.969939427118466,
+            "predicted_n": 96,
+            "predicted_ms": 10542.0743,
+            "predicted_per_token_ms": 110.96920315789474,
+            "predicted_per_second": 9.011509243489206,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.8156000000000003
+          },
+          "text_preview": "# SQL Injection: How It Works and How to Prevent It\n\n## The Core Problem: Two Parsing Contexts Collide\n\nWhen you build a SQL query via string concatenation, you're mixing **two lan"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 42994,
+        "hinted_landings": 74164,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 18
+      }
+    }
+  ]
+}
