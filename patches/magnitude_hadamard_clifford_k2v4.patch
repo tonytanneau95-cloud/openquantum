@@ -1,9 +1,8 @@
 diff --git a/inference/engine/kernels/kernels/attention.seismic b/inference/engine/kernels/kernels/attention.seismic
-index 0b734dc..d18c7ab 100644
+index b9428a4..b725b3b 100644
 --- a/inference/engine/kernels/kernels/attention.seismic
 +++ b/inference/engine/kernels/kernels/attention.seismic
-@@ -35,9 +35,10 @@
- # The codec's geometry, the one statement of it: every k8v4 declaration's
+@@ -35,8 +35,9 @@
  # extents follow from it, each backend's reader reads it (`SEISMIC_CONST_*`,
  # the CPU's `constants`), and the engine's state contract takes its plane
  # extents from it (`magnitude_state::AFFINE_GROUP`).
@@ -16,10 +15,10 @@ index 0b734dc..d18c7ab 100644
  
  fn affine_encode[W, N, C](x: &tensor[W] f32, codes: &mut tensor[N] u32,
 diff --git a/inference/engine/kernels/kernels/cpu/lib/attention/history.rs b/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
-index 4b9d1c2..8b620d3 100644
+index 1018ebd..ac828b5 100644
 --- a/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
 +++ b/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
-@@ -164,7 +164,7 @@ fn affine_decode(codes: &[u32], coefficients: &[u16], bits: u32, out: &mut [f32]
+@@ -179,7 +179,7 @@ fn affine_decode(codes: &[u32], coefficients: &[u16], bits: u32, out: &mut [f32]
      let group_width = 2 * out.len() / coefficients.len();
      assert_eq!(group_width % per, 0, "a group of {group_width} values is not whole {bits}-bit words");
      #[cfg(target_arch = "x86_64")]
@@ -28,7 +27,8 @@ index 4b9d1c2..8b620d3 100644
          let groups = out.len() / GROUP;
          let words_needed = groups * (GROUP * bits as usize) / 32;
          if codes.len() >= words_needed && coefficients.len() >= 2 * groups {
-@@ -228,6 +228,6 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
+@@ -241,7 +241,7 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
+ 
      #[inline(always)]
      unsafe fn next(&self, walk: &mut SlabWalk, w: usize, coefficients: &mut [f32]) -> *const u8 {
 -        const { assert!(BITS == 8 || BITS == 4) };
@@ -36,9 +36,7 @@ index 4b9d1c2..8b620d3 100644
          let index = [walk.index(), self.head, 0];
          let (codes, pairs) = (self.codes.row_at(walk, index), self.coefficients.row_at(walk, index));
          assert!(codes.len() * 32 >= w * BITS as usize && pairs.len() >= coefficients.len());
-@@ -258,11 +258,20 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
-     #[inline(always)]
-     unsafe fn chunk(row: *const u8, (scale, zero): (F8, F8), c: usize) -> F8 {
+@@ -274,8 +274,17 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
          unsafe {
              let codes = if BITS == 8 {
                  F8::bytes(row.add(8 * c))
@@ -57,9 +55,8 @@ index 4b9d1c2..8b620d3 100644
              };
              zero.fma(codes, scale)
          }
-     }
 diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
-index d913b01..b6e35c4 100644
+index d913b01..7775c54 100644
 --- a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
 +++ b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
 @@ -14,6 +14,7 @@
@@ -111,10 +108,10 @@ index d913b01..b6e35c4 100644
  
  #endif
 diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
-index 02236a7..a67b875 100644
+index 3a0921c..99dccfe 100644
 --- a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
 +++ b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
-@@ -397,7 +397,7 @@ struct AffineHistory {
+@@ -414,7 +414,7 @@ struct AffineHistory {
  // `pair`, rounding once (the F32 fma rounded to F16 gives the same operands on
  // the goldens), two dimensions per instruction. Every affine operand, history
  // or fresh, is decoded here.
@@ -123,7 +120,7 @@ index 02236a7..a67b875 100644
  
  __device__ __forceinline__ u32 half_decode(u32 biased, u32 pair) {
      const u32 scales = __byte_perm(pair, 0, 0x1010);
-@@ -430,6 +430,19 @@ __device__ __forceinline__ uint4 value_chunk(u32 word, u32 pair) {
+@@ -450,6 +450,19 @@ __device__ __forceinline__ uint4 value_chunk(u32 word, u32 pair) {
                        half_decode(biased[2], pair), half_decode(biased[3], pair));
  }
  
@@ -143,7 +140,7 @@ index 02236a7..a67b875 100644
  // A lane's share of an encoded vector decoded into its DPL operands, as F32
  // (exact): dimension pairs decode as a history tile's (`half_decode`).
  template <int B>
-@@ -469,13 +480,41 @@ template <class Tile> struct AffineTiles {
+@@ -486,13 +499,41 @@ template <class Tile> struct AffineTiles {
      static_assert(GROUP % KEY_PIECE_CODES == 0 && GROUP % VALUE_PIECE_CODES == 0,
                    "a code piece lies in one group");
  
@@ -191,3 +188,252 @@ index 02236a7..a67b875 100644
      }
  
      // Value piece p of tile row r (32 codes, `bits`) decoded with its group's
+diff --git a/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl b/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl
+index 636e793..949c6e0 100644
+--- a/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl
++++ b/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl
+@@ -24,6 +24,9 @@
+ #include "../core/rotary.glsl"
+ #include "../core/staging.glsl"
+ #include "../core/rounding.glsl"
++#ifdef ATTENTION_AFFINE_HISTORY
++#include "../core/rht.glsl"
++#endif
+ 
+ // The rotated pairs: P of them over the leading columns, or the trailing ones
+ // (RT = 1, from S); half-split, or adjacent (RA = 1).
+@@ -174,6 +177,20 @@ void attention_prepare(uint64_t raw, const bool normed, uint64_t norm, uint64_t
+     rotary_lane_rotate(x, turns, ATTENTION_ROTARY, lane);
+     rounding_hold_lanes(x, trained);
+     rounding_lanes(x, trained);
++#ifdef ATTENTION_AFFINE_HISTORY
++#if SEISMIC_CONST_AFFINE_KEY_BITS == 2 || SEISMIC_CONST_AFFINE_KEY_BITS == 4
++    // OpenQuantum: Double-Hadamard Clifford warp transform (D_2 * H_256 * D_1 * H_256) on K and Q (matches CUDA).
++    if (ATTENTION_W == 256u) {
++        float v[8];
++        [[unroll]] for (uint i = 0u; i < 8u; ++i)
++            v[i] = element_round(ACTIVATION_A, x[i < ATTENTION_E ? i : 0u]);
++        rht_fwht_256_warp(v, 42ul, 0u, 0u, 0u, lane);
++        rht_fwht_256_warp(v, 1337ul, 1u, 0u, 0u, lane);
++        [[unroll]] for (uint i = 0u; i < ATTENTION_E; ++i)
++            x[i] = v[i < 8u ? i : 0u];
++    }
++#endif
++#endif
+ }
+ 
+ // Appends lane `lane`'s columns of one kv head row at history row
+diff --git a/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl b/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl
+index 322af67..afd3274 100644
+--- a/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl
++++ b/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl
+@@ -42,9 +42,11 @@
+ // The 16-byte pieces of a key's code row.
+ #define HISTORY_KEY_PIECES (ATTENTION_W * HISTORY_KEY_BITS / 128u)
+ // The keywise path (`history_keywise_*`) reads a group's key codes as two
+-// 16-byte pieces of four codes a word, against four query columns at a time.
+-#if SEISMIC_CONST_AFFINE_KEY_BITS != 8 || SEISMIC_CONST_AFFINE_GROUP != 32
+-#error "the keywise path reads a group of 32 8-bit key codes"
++// 16-byte pieces (K8/G32) or one 16-byte piece (K4/G32 or K2/G64).
++#if !((SEISMIC_CONST_AFFINE_KEY_BITS == 8 && SEISMIC_CONST_AFFINE_GROUP == 32) || \
++      (SEISMIC_CONST_AFFINE_KEY_BITS == 4 && SEISMIC_CONST_AFFINE_GROUP == 32) || \
++      (SEISMIC_CONST_AFFINE_KEY_BITS == 2 && SEISMIC_CONST_AFFINE_GROUP == 64))
++#error "the keywise path reads a group of (K8/G32), (K4/G32), or (K2/G64) key codes"
+ #endif
+ 
+ 
+@@ -381,10 +383,22 @@ vec4 history_unpack_u8(uint word) {
+     return uintBitsToFloat(((uvec4(word) >> uvec4(0u, 8u, 16u, 24u)) & 0xffu) | 0x4b000000u) - 8388608.0;
+ }
+ 
++vec4 history_unpack_u4_lo(uint word) {
++    return uintBitsToFloat(((uvec4(word) >> uvec4(0u, 4u, 8u, 12u)) & 0x0fu) | 0x4b000000u) - 8388608.0;
++}
++
++vec4 history_unpack_u4_hi(uint word) {
++    return uintBitsToFloat(((uvec4(word) >> uvec4(16u, 20u, 24u, 28u)) & 0x0fu) | 0x4b000000u) - 8388608.0;
++}
++
++vec4 history_unpack_u2_quad(uint word, uint bit_shift) {
++    return uintBitsToFloat(((uvec4(word) >> (uvec4(bit_shift) + uvec4(0u, 2u, 4u, 6u))) & 3u) | 0x4b000000u) - 8388608.0;
++}
++
+ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uint c) {
+     const vec2 sz = stored_at2(pair_row, 2ul * uint64_t(c / HISTORY_GROUP));
+     const uint64_t word = code_row + uint64_t((c * b) / 32u) * 4ul;
+-    if (b == HISTORY_KEY_BITS) {
++    if (b == 8u) {
+         const uvec2 pair = element_uvec2_at(word);
+         const vec4 lo = history_unpack_u8(pair.x);
+         const vec4 hi = history_unpack_u8(pair.y);
+@@ -395,7 +409,7 @@ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uin
+             odd[i] = seismic_fma_rn(odd[i], sz.x, sz.y);
+         }
+         return element_pack8(ELEMENT_F16, even, odd);
+-    } else {
++    } else if (b == 4u) {
+         const uint w0 = element_u32_at(word);
+         vec4 even = history_unpack_u8(w0 & 0x0f0f0f0fu);
+         vec4 odd = history_unpack_u8((w0 >> 4u) & 0x0f0f0f0fu);
+@@ -404,6 +418,15 @@ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uin
+             odd[i] = seismic_fma_rn(odd[i], sz.x, sz.y);
+         }
+         return element_pack8(ELEMENT_F16, even, odd);
++    } else {
++        const uint h16 = (element_u32_at(word) >> ((c * 2u) & 31u)) & 0xffffu;
++        vec4 even = uintBitsToFloat(((uvec4(h16) >> uvec4(0u, 4u, 8u, 12u)) & 3u) | 0x4b000000u) - 8388608.0;
++        vec4 odd = uintBitsToFloat(((uvec4(h16) >> uvec4(2u, 6u, 10u, 14u)) & 3u) | 0x4b000000u) - 8388608.0;
++        [[unroll]] for (uint i = 0u; i < 4u; ++i) {
++            even[i] = seismic_fma_rn(even[i], sz.x, sz.y);
++            odd[i] = seismic_fma_rn(odd[i], sz.x, sz.y);
++        }
++        return element_pack8(ELEMENT_F16, even, odd);
+     }
+ }
+ #endif
+@@ -520,16 +543,18 @@ uint64_t history_keywise_row(const bool contiguous, uint64_t rows, uint64_t row_
+ // holds HISTORY_STAGE_CHUNK key code bytes, or a value's codes
+ // (HISTORY_VALUE_PIECES uvec4) then its coefficient pairs, then a pad keeping
+ // a quarter subgroup's row reads on distinct banks.
+-#define HISTORY_STAGE_CHUNK (ATTENTION_W < 128u ? ATTENTION_W : 128u)
++#define HISTORY_KEY_ROW_BYTES (ATTENTION_W * HISTORY_KEY_BITS / 8u)
++#define HISTORY_KEY_BYTES_PER_GROUP (HISTORY_GROUP * HISTORY_KEY_BITS / 8u)
++#define HISTORY_STAGE_BYTES (HISTORY_KEY_ROW_BYTES < 128u ? HISTORY_KEY_ROW_BYTES : 128u)
+ #define HISTORY_VALUE_PIECES (ATTENTION_W * HISTORY_VALUE_BITS / 128u)
+-#define HISTORY_STAGE_PITCH (max(HISTORY_STAGE_CHUNK / 16u, HISTORY_VALUE_PIECES + (HISTORY_PAIRS + 3u) / 4u) + 1u)
++#define HISTORY_STAGE_PITCH (max(HISTORY_STAGE_BYTES / 16u, HISTORY_VALUE_PIECES + (HISTORY_PAIRS + 3u) / 4u) + 1u)
+ // The words a lane's value codes of one vector span, when whole.
+ #define HISTORY_VALUE_WORDS (ATTENTION_E * HISTORY_VALUE_BITS > 32u ? ATTENTION_E * HISTORY_VALUE_BITS / 32u : 1u)
+ 
+-// One group's share of a keywise score: its 32 codes (`low`, then `high`,
+-// four a word) against the heads head0.. of the keywise queries, corrected
+-// with the group's pair `sz` and the query group sums at shared float `sums`
+-// ([G][HISTORY_PAIRS]).
++// One group's share of a keywise score against the heads head0.. of the
++// keywise queries, corrected with the group's pair `sz` and the query group
++// sums at shared float `sums` ([G][HISTORY_PAIRS]).
++#if SEISMIC_CONST_AFFINE_KEY_BITS == 8
+ void history_keywise_group(uint group, uvec4 low, uvec4 high, vec2 sz, uint queries, uint sums, uint head0,
+     inout float score[ATTENTION_HEADS]) {
+     float dot[ATTENTION_HEADS];
+@@ -553,28 +578,77 @@ void history_keywise_group(uint group, uvec4 low, uvec4 high, vec2 sz, uint quer
+         score[g] = seismic_fma_rn(sz.x, dot[g],
+             seismic_fma_rn(sz.y, seismic_shared_f32[sums + (head0 + g) * HISTORY_PAIRS + group], score[g]));
+ }
++#elif SEISMIC_CONST_AFFINE_KEY_BITS == 4
++void history_keywise_group(uint group, uvec4 words, vec2 sz, uint queries, uint sums, uint head0,
++    inout float score[ATTENTION_HEADS]) {
++    float dot[ATTENTION_HEADS];
++    [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
++        dot[g] = 0.0;
++    [[unroll]] for (uint j = 0u; j < 4u; ++j) {
++        const uint column = group * HISTORY_GROUP + j * 8u;
++        const vec4 k_lo = history_unpack_u4_lo(words[j]);
++        const vec4 k_hi = history_unpack_u4_hi(words[j]);
++        [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g) {
++            const vec4 q_lo = attention_keywise_query(queries, head0 + g, column);
++            const vec4 q_hi = attention_keywise_query(queries, head0 + g, column + 4u);
++            float d = dot[g];
++            [[unroll]] for (uint i = 0u; i < 4u; ++i)
++                d = seismic_fma_rn(q_lo[i], k_lo[i], d);
++            [[unroll]] for (uint i = 0u; i < 4u; ++i)
++                d = seismic_fma_rn(q_hi[i], k_hi[i], d);
++            dot[g] = d;
++        }
++    }
++    [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
++        score[g] = seismic_fma_rn(sz.x, dot[g],
++            seismic_fma_rn(sz.y, seismic_shared_f32[sums + (head0 + g) * HISTORY_PAIRS + group], score[g]));
++}
++#else
++void history_keywise_group(uint group, uvec4 words, vec2 sz, uint queries, uint sums, uint head0,
++    inout float score[ATTENTION_HEADS]) {
++    float dot[ATTENTION_HEADS];
++    [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
++        dot[g] = 0.0;
++    [[unroll]] for (uint j = 0u; j < 4u; ++j) {
++        [[unroll]] for (uint s = 0u; s < 4u; ++s) {
++            const uint column = group * HISTORY_GROUP + j * 16u + s * 4u;
++            const vec4 k = history_unpack_u2_quad(words[j], s * 8u);
++            [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g) {
++                const vec4 q = attention_keywise_query(queries, head0 + g, column);
++                float d = dot[g];
++                [[unroll]] for (uint i = 0u; i < 4u; ++i)
++                    d = seismic_fma_rn(q[i], k[i], d);
++                dot[g] = d;
++            }
++        }
++    }
++    [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
++        score[g] = seismic_fma_rn(sz.x, dot[g],
++            seismic_fma_rn(sz.y, seismic_shared_f32[sums + (head0 + g) * HISTORY_PAIRS + group], score[g]));
++}
++#endif
+ 
+ // Lane t's scores of key t of a batch whose last key is `last` (when
+ // `contiguous`, key k's code row at `rows` + k * `row_stride` bytes and lane
+ // t's pairs at `pairs`; else from lane k's `s`), the rows passing through the
+-// tile at shared uvec4 `tile` HISTORY_STAGE_CHUNK columns at a time. Rows past
++// tile at shared uvec4 `tile` HISTORY_STAGE_BYTES bytes at a time. Rows past
+ // the batch repeat its last key.
+ void history_keywise_score(const uint last, const bool contiguous, history_source s, uint64_t rows,
+     uint64_t row_stride, Stored pairs, uint tile, uint queries, uint sums, uint head0,
+     out float score[ATTENTION_HEADS]) {
+     const uint lane = SEISMIC_LANE;
+-    const uint pieces = HISTORY_STAGE_CHUNK / 16u;
++    const uint pieces = HISTORY_STAGE_BYTES / 16u;
+     const uint pitch = HISTORY_STAGE_PITCH;
+     const Stored pair_row = contiguous ? pairs : s.key_pairs;
+     [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
+         score[g] = 0.0;
+-    [[unroll]] for (uint first = 0u; first < ATTENTION_W; first += HISTORY_STAGE_CHUNK) {
+-        uvec4 staged[HISTORY_STAGE_CHUNK / 16u];
++    [[unroll]] for (uint first_byte = 0u; first_byte < HISTORY_KEY_ROW_BYTES; first_byte += HISTORY_STAGE_BYTES) {
++        uvec4 staged[HISTORY_STAGE_BYTES / 16u];
+         [[unroll]] for (uint i = 0u; i < pieces; ++i) {
+             const uint item = i * 32u + lane;
+             const uint k = min(item / pieces, last);
+             const uint64_t row = history_keywise_row(contiguous, rows, row_stride, s.key_row, k);
+-            staged[i] = element_uvec4_at(row + uint64_t(first + (item % pieces) * 16u));
++            staged[i] = element_uvec4_at(row + uint64_t(first_byte + (item % pieces) * 16u));
+         }
+         // The tile's previous rows are read.
+         subgroupBarrier();
+@@ -584,12 +658,17 @@ void history_keywise_score(const uint last, const bool contiguous, history_sourc
+         }
+         subgroupMemoryBarrierShared();
+         subgroupBarrier();
+-        [[unroll]] for (uint group = first / HISTORY_GROUP; group < (first + HISTORY_STAGE_CHUNK) / HISTORY_GROUP;
+-            ++group) {
+-            const uint piece = (group * HISTORY_GROUP - first) / 16u;
++        [[unroll]] for (uint group = first_byte / HISTORY_KEY_BYTES_PER_GROUP;
++            group < (first_byte + HISTORY_STAGE_BYTES) / HISTORY_KEY_BYTES_PER_GROUP; ++group) {
++            const uint piece = (group * HISTORY_KEY_BYTES_PER_GROUP - first_byte) / 16u;
++#if SEISMIC_CONST_AFFINE_KEY_BITS == 8
+             history_keywise_group(group, seismic_shared_uvec4[tile + lane * pitch + piece],
+                 seismic_shared_uvec4[tile + lane * pitch + piece + 1u],
+                 stored_at2(pair_row, 2ul * uint64_t(group)), queries, sums, head0, score);
++#else
++            history_keywise_group(group, seismic_shared_uvec4[tile + lane * pitch + piece],
++                stored_at2(pair_row, 2ul * uint64_t(group)), queries, sums, head0, score);
++#endif
+         }
+     }
+ }
+@@ -774,10 +853,16 @@ void history_keywise_fresh_score(uint key, uint tile, uint queries, uint sums, u
+     [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
+         score[g] = 0.0;
+     [[unroll]] for (uint group = 0u; group < HISTORY_PAIRS; ++group)
++#if SEISMIC_CONST_AFFINE_KEY_BITS == 8
+         history_keywise_group(group, seismic_shared_uvec4[row + 2u * group],
+             seismic_shared_uvec4[row + 2u * group + 1u],
+             element_unpack2(ELEMENT_F16, seismic_shared_u32[(row + HISTORY_KEY_PIECES) * 4u + group]), queries, sums,
+             head0, score);
++#else
++        history_keywise_group(group, seismic_shared_uvec4[row + group],
++            element_unpack2(ELEMENT_F16, seismic_shared_u32[(row + HISTORY_KEY_PIECES) * 4u + group]), queries, sums,
++            head0, score);
++#endif
+ }
+ 
+ // ---------------------------------------------------------------------------

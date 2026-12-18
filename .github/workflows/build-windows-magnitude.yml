@@ -9,12 +9,12 @@ on:
         default: "main"
         type: string
       enable_hadamard_k4v4:
-        description: Also apply OpenQuantum Hadamard Rotated K4/V4 CUDA KV-cache patch (-33.3% KV bandwidth)
+        description: Also apply OpenQuantum Hadamard Rotated K4/V4 CUDA sm_80+ & Vulkan (sm_75/AMD/Intel) KV-cache patch (-33.3% KV bandwidth)
         required: false
         default: false
         type: boolean
       enable_clifford_k2v4:
-        description: Also apply OpenQuantum Double-Hadamard Clifford K2/V4 G64 CUDA KV-cache patch (-53.3% KV bandwidth)
+        description: Also apply OpenQuantum Double-Hadamard Clifford K2/V4 G64 CUDA sm_80+ & Vulkan (sm_75/AMD/Intel) KV-cache patch (-53.3% KV bandwidth)
         required: false
         default: false
         type: boolean
@@ -78,12 +78,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'OpenQuantum patch failed --check' }
           git apply ..\openquantum\patches\magnitude_laptop8_optimizer.patch
           if ("${{ inputs.enable_clifford_k2v4 }}" -eq "true") {
-            Write-Host "[OpenQuantum] Applying Double-Hadamard Clifford K2/V4 G64 CUDA patch..."
+            Write-Host "[OpenQuantum] Applying Double-Hadamard Clifford K2/V4 G64 (CUDA sm_80+ & Vulkan) patch..."
             git apply --check ..\openquantum\patches\magnitude_hadamard_clifford_k2v4.patch
             if ($LASTEXITCODE -ne 0) { throw 'Clifford K2V4 patch failed --check' }
             git apply ..\openquantum\patches\magnitude_hadamard_clifford_k2v4.patch
           } elseif ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true") {
-            Write-Host "[OpenQuantum] Applying Hadamard Rotated K4/V4 CUDA patch..."
+            Write-Host "[OpenQuantum] Applying Hadamard Rotated K4/V4 (CUDA sm_80+ & Vulkan) patch..."
             git apply --check ..\openquantum\patches\magnitude_hadamard_rotated_k4v4.patch
             if ($LASTEXITCODE -ne 0) { throw 'Hadamard K4V4 patch failed --check' }
             git apply ..\openquantum\patches\magnitude_hadamard_rotated_k4v4.patch
@@ -98,6 +98,21 @@ jobs:
           cargo test --release --manifest-path inference\Cargo.toml -p magnitude-executor --lib experts::watcher::link
           if ($LASTEXITCODE -ne 0) { throw 'Rust link unit tests failed' }
           Pop-Location
+
+      - name: Verify Vulkan SPIR-V formation (glslang + uniformity) for affine KV kernels
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testDst = "magnitude\inference\engine\kernels\tests\openquantum_vulkan_kv_formation.rs"
+          Copy-Item "openquantum\scripts\openquantum_vulkan_kv_formation.rs" $testDst -Force
+          Push-Location magnitude
+          try {
+            cargo test --release --manifest-path inference\Cargo.toml -p magnitude-kernels --test openquantum_vulkan_kv_formation -- --nocapture
+            if ($LASTEXITCODE -ne 0) { throw 'Vulkan SPIR-V formation check failed' }
+          } finally {
+            Pop-Location
+            Remove-Item $testDst -ErrorAction SilentlyContinue
+          }
 
       - name: Build patched magnitude-inference.exe (release)
         shell: pwsh
@@ -127,11 +142,11 @@ jobs:
           $ver = & $exeDst version --json | ConvertFrom-Json
           $k4v4Enabled = ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true")
           $k2v4Enabled = ("${{ inputs.enable_clifford_k2v4 }}" -eq "true")
-          $patchDesc = "magnitude_laptop8_optimizer.patch (+21.2% 2-layer Host->VRAM staging)"
+          $patchDesc = "magnitude_laptop8_optimizer.patch (2-layer Host->VRAM staging)"
           if ($k2v4Enabled) {
-            $patchDesc += " + magnitude_hadamard_clifford_k2v4.patch (-53.3% KV)"
+            $patchDesc += " + magnitude_hadamard_clifford_k2v4.patch (CUDA sm_80+ & Vulkan sm_75/AMD/Intel, -53.3% KV)"
           } elseif ($k4v4Enabled) {
-            $patchDesc += " + magnitude_hadamard_rotated_k4v4.patch (-33.3% KV)"
+            $patchDesc += " + magnitude_hadamard_rotated_k4v4.patch (CUDA sm_80+ & Vulkan sm_75/AMD/Intel, -33.3% KV)"
           }
           $inst = @{
             schemaVersion = 1
