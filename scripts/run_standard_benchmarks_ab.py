@@ -1107,7 +1107,7 @@ def _run_arm_suites(
             if all(_ckpt_key(arm_slug, f"ruler_{ctx}", tid) in ckpt_entries for tid in expected_rids):
                 suites[f"ruler_{ctx}"] = _evaluate_ruler_tier(
                     client=None, context_tier=ctx, trials=args.ruler_trials, arm_slug=arm_slug,
-                    ckpt_entries=ckpt_entries, ckpt_path=ckpt_path, dry_filler_lines=0,
+                    ckpt_entries=ckpt_entries, ckpt_path=ckpt_path, dry_filler_lines=20,
                 )
                 continue
             proc, log_f, base_url, model_id, chat_props, _load_s, vmon = _start_server_and_load(
