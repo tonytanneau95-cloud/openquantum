@@ -425,7 +425,9 @@ def run_humaneval_plus_tests(
     # Build candidate module source (handle either full function or indented body)
     cand_stripped = candidate_code.strip()
     if f"def {entry_point}" in cand_stripped:
-        cand_src = prompt + "\n\n" + cand_stripped + "\n"
+        idx_def = prompt.find(f"def {entry_point}")
+        preamble = prompt[:idx_def] if idx_def >= 0 else ""
+        cand_src = preamble + "\n" + cand_stripped + "\n"
     else:
         cand_src = prompt + "\n" + candidate_code + "\n"
     ref_src = prompt + "\n" + canonical_solution + "\n"
@@ -570,16 +572,22 @@ def evaluate_aime24(
             f"Problem:\n{t['problem']}\n"
         )
         t0 = time.monotonic()
-        resp = client.complete(prompt, max_tokens=max_tokens)
+        resp, stats = client.generate_with_stats(
+            "You are a precise Olympiad mathematics solver. End with \\boxed{integer}.",
+            prompt,
+            max_tokens=max_tokens,
+        )
         wall = time.monotonic() - t0
-        ok, extracted = grade_aime_answer(resp.text, t["gold"])
+        ok, extracted = grade_aime_answer(resp.content, t["gold"])
+        dec = stats.get("predicted_per_second") or None
+        ctok = stats.get("completion_tokens") or resp.completion_tokens
         rec = {
             "task_id": t["task_id"],
             "gold": t["gold"],
             "extracted": extracted,
             "passed": ok,
-            "completion_tokens": resp.completion_tokens,
-            "decode_tok_s": round(resp.decode_tok_s, 3) if resp.decode_tok_s else None,
+            "completion_tokens": ctok,
+            "decode_tok_s": round(float(dec), 3) if dec else None,
             "wall_s": round(wall, 2),
         }
         records.append(rec)
@@ -589,7 +597,7 @@ def evaluate_aime24(
         print(
             f"  [aime24] {idx}/{len(tasks)} {t['task_id']} pass={ok} "
             f"(pred={extracted} gold={t['gold']}) tot={p_so_far}/{idx} "
-            f"tok={resp.completion_tokens} dec={rec['decode_tok_s']}",
+            f"tok={ctok} dec={rec['decode_tok_s']}",
             flush=True,
         )
     return _summarize_binary_suite(records)
@@ -616,9 +624,15 @@ def evaluate_math500(
             f"Problem:\n{t['problem']}\n"
         )
         t0 = time.monotonic()
-        resp = client.complete(prompt, max_tokens=max_tokens)
+        resp, stats = client.generate_with_stats(
+            "You are a precise competition mathematics solver. End with \\boxed{answer}.",
+            prompt,
+            max_tokens=max_tokens,
+        )
         wall = time.monotonic() - t0
-        ok, extracted = grade_math_answer(resp.text, t["gold"])
+        ok, extracted = grade_math_answer(resp.content, t["gold"])
+        dec = stats.get("predicted_per_second") or None
+        ctok = stats.get("completion_tokens") or resp.completion_tokens
         rec = {
             "task_id": t["task_id"],
             "subject": t["subject"],
@@ -626,8 +640,8 @@ def evaluate_math500(
             "gold": t["gold"],
             "extracted": extracted,
             "passed": ok,
-            "completion_tokens": resp.completion_tokens,
-            "decode_tok_s": round(resp.decode_tok_s, 3) if resp.decode_tok_s else None,
+            "completion_tokens": ctok,
+            "decode_tok_s": round(float(dec), 3) if dec else None,
             "wall_s": round(wall, 2),
         }
         records.append(rec)
@@ -662,17 +676,23 @@ def evaluate_mmlu_pro(
             f"Question:\n{t['question']}\n\nOptions:\n{opts_txt}\n"
         )
         t0 = time.monotonic()
-        resp = client.complete(prompt, max_tokens=max_tokens)
+        resp, stats = client.generate_with_stats(
+            "You are an expert across science, math, engineering, and law. Conclude with \\boxed{X}.",
+            prompt,
+            max_tokens=max_tokens,
+        )
         wall = time.monotonic() - t0
-        ok, extracted = grade_mmlu_pro_answer(resp.text, t["gold"], len(t["options"]))
+        ok, extracted = grade_mmlu_pro_answer(resp.content, t["gold"], len(t["options"]))
+        dec = stats.get("predicted_per_second") or None
+        ctok = stats.get("completion_tokens") or resp.completion_tokens
         rec = {
             "task_id": t["task_id"],
             "category": t["category"],
             "gold": t["gold"],
             "extracted": extracted,
             "passed": ok,
-            "completion_tokens": resp.completion_tokens,
-            "decode_tok_s": round(resp.decode_tok_s, 3) if resp.decode_tok_s else None,
+            "completion_tokens": ctok,
+            "decode_tok_s": round(float(dec), 3) if dec else None,
             "wall_s": round(wall, 2),
         }
         records.append(rec)
@@ -705,17 +725,23 @@ def evaluate_humaneval_plus(
             f"```python\n{t['prompt']}\n```\n"
         )
         t0 = time.monotonic()
-        resp = client.complete(prompt, max_tokens=max_tokens)
+        resp, stats = client.generate_with_stats(
+            "You are an expert Python engineer. Return ONLY valid Python code inside ```python```.",
+            prompt,
+            max_tokens=max_tokens,
+        )
         wall = time.monotonic() - t0
-        code = extract_python_code(resp.text) or resp.text
+        code = extract_python_code(resp.content) or resp.content
         base_ok, plus_ok, err = run_humaneval_plus_tests(t, code)
+        dec = stats.get("predicted_per_second") or None
+        ctok = stats.get("completion_tokens") or resp.completion_tokens
         rec = {
             "task_id": t["task_id"],
             "base_passed": base_ok,
             "passed": plus_ok,
             "error": err[:200] if err else None,
-            "completion_tokens": resp.completion_tokens,
-            "decode_tok_s": round(resp.decode_tok_s, 3) if resp.decode_tok_s else None,
+            "completion_tokens": ctok,
+            "decode_tok_s": round(float(dec), 3) if dec else None,
             "wall_s": round(wall, 2),
         }
         records.append(rec)

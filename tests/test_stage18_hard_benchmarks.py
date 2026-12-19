@@ -62,6 +62,41 @@ class TestStage18HardBenchmarks(unittest.TestCase):
                 self.assertIn("humaneval_plus", comp["suites"])
                 self.assertEqual(comp["suites"]["aime24"]["mcnemar_exact_p"], 1.0)
 
+    def test_evaluators_call_generate_with_stats(self) -> None:
+        from openquantum.llm import LLMResponse
+
+        class _FakeClient:
+            def __init__(self, reply: str) -> None:
+                self._reply = reply
+
+            def generate_with_stats(self, system_prompt: str, user_prompt: str, max_tokens: int | None = None):
+                return (
+                    LLMResponse(content=self._reply, prompt_tokens=10, completion_tokens=20, model="mock"),
+                    {"wall_s": 0.5, "completion_tokens": 20, "predicted_per_second": 11.5},
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt_path = Path(tmp) / "c.json"
+            ckpt: dict = {}
+            r1 = hb.evaluate_aime24(_FakeClient(r"\boxed{42}"), [{"task_id": "a0", "problem": "p", "gold": "42"}], "arm", 64, ckpt, ckpt_path)
+            self.assertEqual(r1["passed"], 1)
+            r2 = hb.evaluate_math500(_FakeClient(r"\boxed{3/4}"), [{"task_id": "m0", "subject": "Alg", "level": 5, "problem": "p", "gold": r"\frac{3}{4}"}], "arm", 64, ckpt, ckpt_path)
+            self.assertEqual(r2["passed"], 1)
+            r3 = hb.evaluate_mmlu_pro(_FakeClient(r"\boxed{C}"), [{"task_id": "q0", "category": "math", "question": "q", "options": ["a", "b", "c"], "gold": "C"}], "arm", 64, ckpt, ckpt_path)
+            self.assertEqual(r3["passed"], 1)
+            he_task = {
+                "task_id": "HumanEval/0",
+                "prompt": "def f(x):\n",
+                "entry_point": "f",
+                "canonical_solution": "    return x + 1\n",
+                "test": "def check(c): assert c(1) == 2",
+                "base_input": [[1]],
+                "plus_input": [[5]],
+                "atol": 0,
+            }
+            r4 = hb.evaluate_humaneval_plus(_FakeClient("```python\ndef f(x):\n    return x + 1\n```"), [he_task], "arm", 64, ckpt, ckpt_path)
+            self.assertEqual(r4["passed"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
