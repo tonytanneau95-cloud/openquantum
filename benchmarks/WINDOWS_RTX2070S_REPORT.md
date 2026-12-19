@@ -1,7 +1,7 @@
 # OpenQuantum — Rapport Réel Windows 8 Go VRAM (`RTX 2070 SUPER` + `16 Go RAM` + `SSD SATA`)
 
-> **Statut : Jalon 1 publié (Stock Windows + Rust 2-layer staging + Ablation TurboQuant/QJL + Diagnostic WDDM/Vulkan).**  
-> Les builds GitHub Actions Win64 **Hadamard K4/V4 (`50031671189`)** et **Double-Hadamard Clifford K2/V4 (`50031712359`)** compilent actuellement (timeout étendu à `240 min`) ; ce rapport sera enrichi au Jalon 2 (duels K4/V4 & K2/V4) puis au Jalon 3 (`GSM8K` / `HumanEval` A/B).
+> **Statut : Jalons 1, 2 et 3a publiés et poussés sur `main` (Stock vs Rust 2-layer staging vs Hadamard K4/V4 Vulkan vs Clifford K2/V4 G64 Vulkan — vitesse `8k`, Needle `4k → 256k` débloqué 6/6, et qualité appariée `GSM8K 50` + `HumanEval 50` + `RULER-32k` avec test exact de McNemar).**  
+> **Jalon 4 en cours** : suite dure non saturée ([run_hard_benchmarks_ab.py](../scripts/run_hard_benchmarks_ab.py) : `AIME 2024 [15]`, `MATH-500 L5 [25]`, `MMLU-Pro [40]`, `HumanEval+ [30]`, `RULER-128k [4]` × 3 bras = 342 évaluations appariées).
 
 ---
 
@@ -71,6 +71,50 @@ Mesuré sur **ce même PC Windows** (`RTX 2070 SUPER 8 Go / i5-9600K / 16 Go RAM
 
 ---
 
+## 3 bis. Jalon 2 — Percée **Vulkan Portable (`sm_75`) : Hadamard K4/V4 & Clifford K2/V4 débloquent 256k (`185 147` tok) sur 8 Go VRAM Windows !**
+
+Après avoir porté la rotation FWHT-256 (`rht_fwht_256_warp`) et les noyaux `K4/G32` + `K2/G64` sur **Vulkan GLSL** (commit `25a62a7`, validés offline par `glslang` + uniformity sur tous les targets Wave32/Wave64), les deux builds Win64 (`50276201814` K4/V4 et `50276268815` Clifford K2/V4) ont tourné **sans aucune erreur** sur cette même `RTX 2070 SUPER 8 Go` :
+
+- Hadamard K4/V4 Vulkan : [windows_rtx2070s_8gb_hadamard_k4v4_speed.json](windows_rtx2070s_8gb_hadamard_k4v4_speed.json) · [windows_rtx2070s_8gb_hadamard_k4v4_needle.json](windows_rtx2070s_8gb_hadamard_k4v4_needle.json)
+- Clifford K2/V4 G64 Vulkan : [windows_rtx2070s_8gb_clifford_k2v4_speed.json](windows_rtx2070s_8gb_clifford_k2v4_speed.json) · [windows_rtx2070s_8gb_clifford_k2v4_needle.json](windows_rtx2070s_8gb_clifford_k2v4_needle.json)
+
+### A. Tableau comparatif Needle `8k → 256k` (même PC Windows 8 Go VRAM / SATA)
+
+| Palier (`vram_max=6,6 Go`) | Stock K8/V4 | Rust Staging (K8/V4) | **Hadamard K4/V4 Vulkan** | **Clifford K2/V4 G64 Vulkan** |
+| --- | ---: | ---: | ---: | ---: |
+| `needle_4k_in_8k` (`3 876` tok) | `1,63` tok/s · `6 653 MiB` · PASS | **`2,62`** tok/s · `6 748 MiB` · PASS | `2,05` tok/s · `6 621 MiB` · PASS | `1,84` tok/s · `6 801 MiB` · PASS |
+| `needle_12k_in_16k` (`11 574` tok) | **`4,22`** tok/s · `6 712 MiB` · PASS | `4,02` tok/s · `6 821 MiB` · PASS | `1,35` tok/s · `6 798 MiB` · PASS | `1,22` tok/s · `6 971 MiB` · PASS |
+| `needle_24k_in_32k` (`23 158` tok) | `1,23` tok/s · `6 721 MiB` · PASS | **`2,52`** tok/s · `6 804 MiB` · PASS | `2,19` tok/s · `6 780 MiB` · PASS | `1,13` tok/s · `6 954 MiB` · PASS |
+| `needle_48k_in_64k` (`46 293` tok) | `2,08` tok/s · `6 872 MiB` · PASS | **`3,25`** tok/s · `6 754 MiB` · PASS | `2,02` tok/s · `6 797 MiB` · PASS | `1,95` tok/s · `6 872 MiB` · PASS |
+| `needle_96k_in_128k` (`92 592` tok) | `1,70` tok/s · `281,0 Mo` ctx · PASS | `2,53` tok/s · `6 696 MiB` · PASS | `1,90` tok/s · `257,4 Mo` ctx (`6 592 MiB`) · PASS | **`2,78` tok/s (`+62,9%`) · `239,8 Mo` ctx · PASS** |
+| **`needle_192k_in_256k` (`185 147` tok !)** | **FAIL Timeout `1 200 s`** (`6` slots) | *(non testé K8)* | **`2,13` tok/s · `180,6` pref · `316,3 Mo` ctx · `34` slots · PASS** | **`2,24` tok/s · `181,8` pref · `280,9 Mo` ctx · `35` slots · PASS** |
+
+> **Résultat clé 256k** : **Clifford K2/V4 G64 Vulkan** loge **`256 000` tokens** dans **`280,94 Mo`** de `gpu_context_bytes` — **identique au centime près aux `280,95 Mo` utilisés par Stock K8/V4 pour `128 000` tokens** (**`2,00×` capacité contexte à empreinte VRAM identique**) — et récupère **`35` slots d'experts VRAM** contre **`6`** en Stock (`5,8×` plus de slots sous WDDM) !
+
+---
+
+## 3 ter. Jalon 3a — Benchmarks Qualité Appariés 3 Bras (`GSM8K 50` + `HumanEval 50` + `RULER-32k`, test exact de McNemar)
+
+Source brute : [windows_rtx2070s_8gb_standard_benchmarks_ab.json](windows_rtx2070s_8gb_standard_benchmarks_ab.json) (`temperature=0.0`, 104 tâches × 3 moteurs = **312 évaluations réelles sur ce même PC**).
+
+| Suite (`Qwen4-35B-A3B UD-IQ4_XS`) | Stock K8/V4 (`0.3.34`) | **Hadamard K4/V4 Vulkan** (vs Stock) | **Clifford K2/V4 G64 Vulkan** (vs Stock) |
+| --- | ---: | ---: | ---: |
+| **GSM8K (50 officielles)** | **`50/50` (`100,0%`)** · `12,11 tok/s` | **`50/50` (`100,0%`, `0,0 pt`, `p=1,00`)** · `7,70 tok/s` | `47/50` (**`94,0%`, `-6,0 pts`**, `stock_only=3`, `p=0,25`) · `7,21 tok/s` |
+| **HumanEval `pass@1` (50)** | **`49/50` (`98,0%`)** · `9,38 tok/s` | `48/50` (**`96,0%`, `-2,0 pts`**, `p=1,00`) · `6,30 tok/s` | **`49/50` (`98,0%`, `0,0 pt`, `p=1,00`)** · `6,03 tok/s` |
+| **HumanEval Repair (`Harness2` retry, 50)** | **`50/50` (`100,0%`)** | **`50/50` (`100,0%`, `0,0 pt`, `p=1,00`)** | **`50/50` (`100,0%`, `0,0 pt`, `p=1,00`)** |
+| **RULER-32k (4, `~24,4k` tok)** | **`4/4` (`100,0%`)** · `246,8` / `3,34 tok/s` | **`3/4` (`75,0%`, `p=1,00`)** · `235,5` / `3,14 tok/s` *(sur-liste 3 leurres sur `vt_4hop`)* | `2/4` (**`50,0%`**, `p=0,50`) · `218,7` / `2,64 tok/s` *(échec `vt_4hop` + `qa_multihop`)* |
+| **Pic VRAM (`8k` / `32k`)** | `6 799` / `6 774 MiB` | `6 772` / `6 963 MiB` | `6 769` / `6 970 MiB` |
+
+### Deux enseignements honnêtes majeurs tirés de cet A/B 3 bras
+1. **Compromis qualité réel entre K4/V4 et K2/V4** :
+   - **Hadamard K4/V4 Vulkan** préserve **`100%` GSM8K (`50/50`)** et **`100%` HumanEval après 1 retry (`50/50`, `pass@1 48/50`)** tout en débloquant le **256k sur 8 Go Windows** — c'est aujourd'hui le meilleur point d'équilibre production.
+   - **Clifford K2/V4 G64 Vulkan** garde **`49/50 → 50/50` HumanEval** et double la capacité contexte (`256k` dans `280,9 Mo`), **mais montre un vrai début de dégradation en raisonnement multi-étapes** (`-6,0 pts` sur GSM8K `47/50`, et `2/4` sur RULER-32k où les 2 tâches multi-hop échouent tandis que les 2 NIAH passent) — confirmant l'intérêt de passer au **TurboQuant Lloyd-Max 3-bit + FP16 Sinks** (§5) plutôt qu'au 2-bit affine uniforme.
+2. **Pourquoi les `tok/s` en court contexte `8k` (GSM8K/HumanEval) étaient plus bas sur K4/V4 (`7,70`) et K2/V4 (`7,21`) que sur Stock (`12,11`)** :
+   - Ce n'est **pas** dû à la rotation FWHT-256 (qui ne prend que quelques microsecondes par tête) : l'analyse des logs (`openquantum_hadamard_k4_v4_21_2_staging_short_ctx8192.log`) montre que les builds K4/V4 et K2/V4 ont été compilés sur `magnitudedev/magnitude` `main` (18/12/2026) où upstream a monté `wddm_reserve` de **`512 MiB → 1 024 MiB`** (`1 073 741 824 B`) **et** laissé `other_cache` (prefix-cache) croître jusqu'à **`903 Mo`** au fil des 50 prompts, écrasant les slots d'experts VRAM de **`43 → 36 → 22` slots** !
+   - **Correctif d'ingénierie immédiat identifié** : borner `other_cache` / restaurer la réserve WDDM sur 8 Go pour cumuler les **`12+ tok/s` en 8k** **et** le **256k PASS**.
+
+---
+
 ## 4. Raisonnement critique : ce qui marche vraiment vs ce qui bloque
 
 ### Ce qui marche très bien
@@ -86,13 +130,11 @@ Mesuré sur **ce même PC Windows** (`RTX 2070 SUPER 8 Go / i5-9600K / 16 Go RAM
 
 Sous Windows WDDM, la réserve WDDM (`512 MiB`) + le bureau (~870 MiB) + le KV-cache Stock `K8/V4` écrasent la banque d'experts VRAM de `42` slots jusqu'au plancher de `6` slots ! **Conclusion** : à `256k` sous Windows 8 Go, réduire la taille du KV-cache (`K4/V4 -33%`, `K2/V4 -53%`, ou `TurboQuant 3-bit -64%`) n'est pas un luxe de bande passante — c'est **la seule façon de garder assez de slots d'experts VRAM pour que `256k` reste utilisable**.
 
-#### 4.2. Découverte critique matérielle : `RTX 2070 SUPER (sm_75)` → fallback **Vulkan**
-Les logs réels de `magnitude-inference.exe` révèlent :
+#### 4.2. Découverte matérielle résolue : `RTX 2070 SUPER (sm_75)` → fallback **Vulkan** (corrigé dans `25a62a7`)
+Les logs réels de `magnitude-inference.exe` ont révélé :
 > `CUDA device rejected during admission name=NVIDIA GeForce RTX 2070 SUPER compute_capability=7.5 ... is below the sm_80 emission floor` → `falling back selected_backend="vulkan"`.
 
-**Conséquence directe pour nos patchs KV-cache :**
-- `patches/magnitude_hadamard_rotated_k4v4.patch` et `patches/magnitude_hadamard_clifford_k2v4.patch` modifient **`attention.seismic`** (`AFFINE_KEY_BITS = 4` ou `2`, partagé par CUDA **et** Vulkan), **mais la rotation de Walsh-Hadamard (`oq_maybe_rht256` / `oq_maybe_clifford256`) n'est actuellement implémentée que dans `cuda/lib/attention/attention.cuh` (CUDA `sm_80+`) !**
-- **Action prioritaire identifiée** : porter la rotation Walsh-Hadamard **directement dans `attention.seismic` (couche portable Seismic → SPIR-V Vulkan + CUDA + Metal)** pour que **tous** les "petits PCs" (`RTX 20xx Turing`, `GTX 16xx`, `AMD RX`, `Intel Arc`, `Mac`) bénéficient de la rotation Hadamard sans perdre en qualité !
+**Résolution livrée (`25a62a7`)** : les deux patchs (`patches/magnitude_hadamard_rotated_k4v4.patch` et `patches/magnitude_hadamard_clifford_k2v4.patch`) implémentent désormais **à la fois CUDA `sm_80+` et Vulkan GLSL portable (`rht_fwht_256_warp` + décodage `K4/G32` et `K2/G64`)**, vérifiés offline en CI (`scripts/openquantum_vulkan_kv_formation.rs`) et prouvés en live jusqu'à **256k** sur `RTX 2070 SUPER` (§3 bis). Cela rend OpenQuantum compatible avec **Turing (RTX 20xx), GTX, AMD Radeon et Intel Arc** en plus de RTX 30/40/50.
 
 #### 4.3. Le goulot n°1 en decode reste le **streaming des poids d'experts MoE** (`17,2 Go` sur SSD)
 Avec `16 Go` de RAM Windows (`~7 Go` libres), Magnitude ne place que `43` slots en VRAM + `20–33` slots en RAM (`~28%` des `256` experts), donc **`17,2 Go` d'experts streamés depuis le SSD SATA** dominent le decode. Avec un SSD **NVMe Gen4/Gen5** (7–14× plus rapide que ce SATA), les débits bruts grimperont fortement — **mais** le levier logiciel qui multiplie encore la vitesse sur **SATA ET NVMe** est de réduire la taille des poids d'experts + amortir chaque lecture d'expert sur plusieurs tokens.
@@ -147,8 +189,9 @@ Pour franchir un vrai palier par rapport à `magnitude` et `LookAtMyQuant` d'ori
 
 ---
 
-## 7. Jalons suivants (en cours)
+## 7. Jalons réalisés et en cours
 
 - [x] **Jalon 1** : Matériel réel + Windows Stock (`8k → 128k` + diag `256k`) + Duel A/B **Rust 2-layer staging** (`+48,6%` à `+105,2%` decode `32k–128k`) + Ablation **TurboQuant Lloyd-Max / QJL / Sinks** + Rapport critique & feuille de route.
-- [ ] **Jalon 2** : Fin des builds GitHub Actions Win64 **`50031671189` (Hadamard K4/V4)** et **`50031712359` (Clifford K2/V4)** → téléchargement et duels `8k → 256k` sur ce PC.
-- [ ] **Jalon 3** : Benchmarks qualité gratuits **`GSM8K` + `HumanEval`** (`pass@1` + réparation `harness2`) en A/B apparié (test de McNemar) + mise à jour finale de ce rapport + GitHub Issue récapitulative.
+- [x] **Jalon 2** : Patchs **CUDA + Vulkan portable** (`25a62a7`), builds Win64 **`50276201814` (Hadamard K4/V4)** et **`50276268815` (Clifford K2/V4)** → **6/6 Needle PASS jusqu'à `256k` (`185 147` tokens réels)** sur 8 Go VRAM Windows (`34` et `35` slots VRAM vs `6` Stock).
+- [x] **Jalon 3a** : Benchmarks qualité gratuits **`GSM8K (50)` + `HumanEval (50)` (`pass@1` + repair) + `RULER-32k (4)`** en A/B apparié 3 bras avec p-values exactes de McNemar ([windows_rtx2070s_8gb_standard_benchmarks_ab.json](windows_rtx2070s_8gb_standard_benchmarks_ab.json)).
+- [ ] **Jalon 4 (en cours sur ce PC)** : Suite dure non saturée **`AIME 2024 [15]` + `MATH-500 L5 [25]` + `MMLU-Pro [40]` + `HumanEval+ [30]` + `RULER-128k [4]`** en A/B apparié 3 bras + GitHub Issue récapitulative finale.
