@@ -38,6 +38,7 @@ class TestStage16RealLeanAndHarness2(unittest.TestCase):
                 "HadamardQuantSpec.lean",
                 "KV252kBudgetSpec.lean",
                 "KVCacheHadamardSpec.lean",
+                "TurboQuantLloyd3Spec.lean",
             ],
         )
         kv_txt = (REPO_ROOT / "formal_kernels" / "KVCacheHadamardSpec.lean").read_text(encoding="utf-8")
