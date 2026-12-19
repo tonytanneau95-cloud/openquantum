@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--vram-max-bytes", type=int, default=6_600_000_000)
     p.add_argument("--host-max-bytes", type=int, default=8_000_000_000)
-    p.add_argument("--context-tokens", type=int, default=8192)
+    p.add_argument("--context-tokens", type=int, default=16384)
     p.add_argument("--k", type=int, default=1)
     p.add_argument("--mode", choices=("parallel", "sequential", "both"), default="both")
     p.add_argument("--max-tokens", type=int, default=1024)

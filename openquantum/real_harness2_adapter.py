@@ -21,11 +21,14 @@ import json
 import re
 import subprocess
 import sys
+import threading
 import urllib.request
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+
+_OPENAI_CLIENT_LOCK = threading.Lock()
 
 _FILE_BLOCK_RE = re.compile(
     r'<file\s+path=["\']([^"\']+)["\']\s*>\s*\n?(.*?)\n?</file>',
@@ -128,8 +131,28 @@ class OpenAIChatTarget:
             headers=headers,
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
+        # Serialize concurrent Harness² proposer/selector threads against a single local GPU server
+        # so requests do not contend for KV slots or trigger 4x concurrent memory pressure.
+        # Retry transient HTTP 500/503 (e.g. Windows os error 1450 host-pool pressure spikes).
+        import time as _time
+        import urllib.error as _urlerr
+
+        with _OPENAI_CLIENT_LOCK:
+            last_exc: Exception | None = None
+            for attempt in range(3):
+                try:
+                    with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                        raw = json.loads(resp.read().decode("utf-8"))
+                    break
+                except _urlerr.HTTPError as exc:
+                    last_exc = exc
+                    if exc.code in (500, 502, 503, 504) and attempt < 2:
+                        _time.sleep(3.0 * (attempt + 1))
+                        continue
+                    raise
+            else:
+                assert last_exc is not None
+                raise last_exc
         msg = raw["choices"][0]["message"]
         return str(msg.get("content") or msg.get("reasoning_content") or "")
 
