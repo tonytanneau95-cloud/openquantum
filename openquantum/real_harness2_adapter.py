@@ -111,6 +111,7 @@ class OpenAIChatTarget:
     temperature: float = 0.0
     max_tokens: int = 1024
     timeout_s: float = 300.0
+    extra_body: tuple[tuple[str, Any], ...] = ()
 
     def complete(self, system_prompt: str, user_prompt: str) -> str:
         body: dict[str, Any] = {
@@ -122,6 +123,8 @@ class OpenAIChatTarget:
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
         }
+        for k, v in self.extra_body:
+            body[k] = v
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"

@@ -70,6 +70,11 @@ def run_arm(
             host_max_bytes=host_max_bytes,
         )
         print(f"  Loaded model_id={model_id} in {load_s:.1f}s at {base_url}", flush=True)
+        extra: list[tuple[str, Any]] = []
+        if "reasoning_effort" in _chat_props:
+            extra.append(("reasoning_effort", "none"))
+        elif "reasoning" in _chat_props:
+            extra.append(("reasoning", {"effort": "none"}))
         t_run = time.time()
         target = OpenAIChatTarget(
             base_url=base_url,
@@ -77,6 +82,7 @@ def run_arm(
             temperature=0.0,
             max_tokens=max_tokens,
             timeout_s=600.0,
+            extra_body=tuple(extra),
         )
         res = run_local_harness2_workspace(
             output_dir=arm_out,
@@ -118,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--work-dir", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--vram-max-bytes", type=int, default=6_600_000_000)
-    p.add_argument("--host-max-bytes", type=int, default=8_000_000_000)
+    p.add_argument("--host-max-bytes", type=int, default=6_500_000_000)
     p.add_argument("--context-tokens", type=int, default=16384)
     p.add_argument("--k", type=int, default=1)
     p.add_argument("--mode", choices=("parallel", "sequential", "both"), default="both")
