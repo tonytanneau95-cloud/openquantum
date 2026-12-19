@@ -43,7 +43,9 @@ class TestStage19V2Biomimetic(unittest.TestCase):
             "history_keywise_group_lm3",
             "chunk_lm3_24",
             "rht_fwht_256_warp",
-            "oq_maybe_clifford256",
+            "rht_fwht_128_warp",
+            "fwht_128_warp",
+            "oq_maybe_clifford",
         ):
             self.assertIn(needle, p1, f"Missing {needle} in TurboQuant LM3 patch")
 
@@ -55,21 +57,40 @@ class TestStage19V2Biomimetic(unittest.TestCase):
         self.assertIn("openquantum-magnitude-win64-patched-turboquant-lm3", wf)
         self.assertIn("model-planner-inputs.bundle", wf)
 
-    def test_3bit_block_packing_bit_exact_w256_and_w128(self) -> None:
+    def test_3bit_block_packing_bit_exact_w128_w256_w512(self) -> None:
         rng = random.Random(2026)
-        for W in (256, 128):
+        for W in (128, 256, 512):
             E = W // 32
             codes_ref = [rng.randrange(8) for _ in range(W)]
             lane_w0 = []
+            lane_w1 = []
             for lane in range(32):
-                p = 0
+                w0, w1 = 0, 0
                 for i in range(E):
-                    p |= codes_ref[lane * E + i] << (3 * i)
-                lane_w0.append(p)
+                    bit = 3 * i
+                    wi, sh = bit // 32, bit % 32
+                    c = codes_ref[lane * E + i]
+                    if wi == 0:
+                        w0 |= (c << sh) & 0xFFFFFFFF
+                        if sh > 29:
+                            w1 |= c >> (32 - sh)
+                    else:
+                        w1 |= (c << sh) & 0xFFFFFFFF
+                lane_w0.append(w0)
+                lane_w1.append(w1)
             row = [0] * (W * 3 // 32)
             for lane in range(32):
                 first = lane * E * 3 // 32
-                if E == 8:
+                if E == 16:
+                    base, sub = lane & ~1, lane & 1
+                    a0, a1 = lane_w0[base], lane_w1[base] & 0xFFFF
+                    b0, b1 = lane_w0[base + 1], lane_w1[base + 1] & 0xFFFF
+                    if sub == 0:
+                        row[first] = a0
+                    else:
+                        row[first] = (a1 | (b0 << 16)) & 0xFFFFFFFF
+                        row[first + 1] = ((b0 >> 16) | (b1 << 16)) & 0xFFFFFFFF
+                elif E == 8:
                     base, sub = lane & ~3, lane & 3
                     v0, v1, v2, v3 = lane_w0[base : base + 4]
                     if sub == 0:
@@ -103,6 +124,35 @@ class TestStage19V2Biomimetic(unittest.TestCase):
                     for bi, bx in enumerate(blks):
                         for i in range(8):
                             self.assertEqual((bx >> (3 * i)) & 7, codes_ref[64 * g + 32 * half + 8 * bi + i])
+
+    def test_fwht_128_double_clifford_is_orthogonal(self) -> None:
+        import math
+
+        def fwht_128(vec: list[float], signs: list[float]) -> list[float]:
+            v = [x * s for x, s in zip(vec, signs)]
+            h = 1
+            while h < 128:
+                for i in range(0, 128, h * 2):
+                    for j in range(i, i + h):
+                        a, b = v[j], v[j + h]
+                        v[j] = a + b
+                        v[j + h] = a - b
+                h *= 2
+            scale = 1.0 / math.sqrt(128.0)
+            return [x * scale for x in v]
+
+        rng = random.Random(128)
+        q = [rng.gauss(0.0, 1.0) for _ in range(128)]
+        k = [rng.gauss(0.0, 1.0) for _ in range(128)]
+        k[7] += 18.0  # outlier channel
+        d1 = [1.0 if rng.random() < 0.5 else -1.0 for _ in range(128)]
+        d2 = [1.0 if rng.random() < 0.5 else -1.0 for _ in range(128)]
+        q_rot = fwht_128(fwht_128(q, d1), d2)
+        k_rot = fwht_128(fwht_128(k, d1), d2)
+        dot_orig = sum(a * b for a, b in zip(q, k))
+        dot_rot = sum(a * b for a, b in zip(q_rot, k_rot))
+        self.assertAlmostEqual(dot_orig, dot_rot, places=5)
+        self.assertLess(max(abs(x) for x in k_rot), max(abs(x) for x in k) / 3.0)
 
     def test_phase2a_entropy_profiler_and_real_audit_json(self) -> None:
         zeros = bytes(4096)
