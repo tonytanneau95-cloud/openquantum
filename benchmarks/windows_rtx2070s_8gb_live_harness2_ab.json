@@ -1,0 +1,194 @@
+{
+  "benchmark_type": "live_google_harness2_windows_ab",
+  "model_dir": "C:\\Users\\tonyt\\openquantum\\work_win64\\models\\qwen4-heretic-v3-iq4xs",
+  "vram_max_bytes": 6600000000,
+  "host_max_bytes": 6500000000,
+  "context_tokens": 16384,
+  "k": 1,
+  "mode": "both",
+  "arms": [
+    {
+      "label": "Stock K8/V4",
+      "native_build": "0.1.0+src.e9fffb4d17efeb0094762836",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "load_s": 71.18,
+      "run_s": 2459.88,
+      "peak_vram_mib": 6947,
+      "k": 1,
+      "mode": "both",
+      "harness2_result": {
+        "domain": "workspace_accounting",
+        "n_tasks": 2,
+        "seed": null,
+        "done": 2,
+        "failed": 0,
+        "tasks": [
+          {
+            "task": "ws-ledger-1",
+            "status": "ok",
+            "library_entries_before": {
+              "agg": 0,
+              "seq": 0
+            }
+          },
+          {
+            "task": "ws-ledger-2",
+            "status": "ok",
+            "library_entries_before": {
+              "agg": 1,
+              "seq": 1
+            }
+          }
+        ],
+        "execution_count": 14,
+        "editor_calls": 16,
+        "dry_run": false,
+        "google_harness2_official": true,
+        "verified_deliverables": [
+          {
+            "task_id": "ws-ledger-1",
+            "mode": "agg",
+            "chosen_label": "agg1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 105.25",
+            "expected": "Total: 85.15",
+            "correct": false,
+            "experience_captured": true
+          },
+          {
+            "task_id": "ws-ledger-1",
+            "mode": "seq",
+            "chosen_label": "c1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 105.25",
+            "expected": "Total: 85.15",
+            "correct": false,
+            "experience_captured": true
+          },
+          {
+            "task_id": "ws-ledger-2",
+            "mode": "agg",
+            "chosen_label": "agg1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 45.50",
+            "expected": "Total: 25.25",
+            "correct": false,
+            "experience_captured": false
+          },
+          {
+            "task_id": "ws-ledger-2",
+            "mode": "seq",
+            "chosen_label": "c1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 45.50",
+            "expected": "Total: 25.25",
+            "correct": false,
+            "experience_captured": false
+          }
+        ],
+        "correct_deliverables": 0,
+        "total_deliverables": 4,
+        "experience_files": [
+          "k1/agg/workspace_accounting/harnesses/ws-ledger-1/EXPERIENCE.md",
+          "k1/seq/workspace_accounting/harnesses/ws-ledger-1/EXPERIENCE.md"
+        ]
+      }
+    },
+    {
+      "label": "OpenQuantum Hadamard K4/V4 Vulkan",
+      "native_build": "0.1.0+src.b61c014cf2c790171c439e62",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "load_s": 99.46,
+      "run_s": 2439.19,
+      "peak_vram_mib": 6886,
+      "k": 1,
+      "mode": "both",
+      "harness2_result": {
+        "domain": "workspace_accounting",
+        "n_tasks": 2,
+        "seed": null,
+        "done": 2,
+        "failed": 0,
+        "tasks": [
+          {
+            "task": "ws-ledger-1",
+            "status": "ok",
+            "library_entries_before": {
+              "agg": 0,
+              "seq": 0
+            }
+          },
+          {
+            "task": "ws-ledger-2",
+            "status": "ok",
+            "library_entries_before": {
+              "agg": 1,
+              "seq": 1
+            }
+          }
+        ],
+        "execution_count": 14,
+        "editor_calls": 16,
+        "dry_run": false,
+        "google_harness2_official": true,
+        "verified_deliverables": [
+          {
+            "task_id": "ws-ledger-1",
+            "mode": "agg",
+            "chosen_label": "agg1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 105.25",
+            "expected": "Total: 85.15",
+            "correct": false,
+            "experience_captured": true
+          },
+          {
+            "task_id": "ws-ledger-1",
+            "mode": "seq",
+            "chosen_label": "c1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 105.25",
+            "expected": "Total: 85.15",
+            "correct": false,
+            "experience_captured": true
+          },
+          {
+            "task_id": "ws-ledger-2",
+            "mode": "agg",
+            "chosen_label": "agg1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 45.50",
+            "expected": "Total: 25.25",
+            "correct": false,
+            "experience_captured": false
+          },
+          {
+            "task_id": "ws-ledger-2",
+            "mode": "seq",
+            "chosen_label": "c1",
+            "chosen_tree_is_base": true,
+            "fell_back": [],
+            "deliverable": "Total: 45.50",
+            "expected": "Total: 25.25",
+            "correct": false,
+            "experience_captured": true
+          }
+        ],
+        "correct_deliverables": 0,
+        "total_deliverables": 4,
+        "experience_files": [
+          "k1/agg/workspace_accounting/harnesses/ws-ledger-1/EXPERIENCE.md",
+          "k1/seq/workspace_accounting/harnesses/ws-ledger-1/EXPERIENCE.md",
+          "k1/seq/workspace_accounting/harnesses/ws-ledger-2/EXPERIENCE.md"
+        ]
+      }
+    }
+  ]
+}
