@@ -1,0 +1,211 @@
+{
+  "ablation_type": "openquantum_v2_hippocampus_and_turboquant_lm3",
+  "codec_fidelity_w256_qwen4": {
+    "stock_k8_g32": {
+      "logit_rmse": 0.00657,
+      "mean_attn_kl": 2e-05,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 100.0
+    },
+    "hadamard_k4_g32": {
+      "logit_rmse": 0.08725,
+      "mean_attn_kl": 0.003385,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 100.0
+    },
+    "clifford_k2_g64": {
+      "logit_rmse": 0.53371,
+      "mean_attn_kl": 0.101617,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 96.88
+    },
+    "turboquant_lm3_g64": {
+      "logit_rmse": 0.22257,
+      "mean_attn_kl": 0.02674,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 96.88
+    },
+    "turboquant_lm3_sinks16": {
+      "logit_rmse": 0.21528,
+      "mean_attn_kl": 0.024242,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 96.88
+    }
+  },
+  "codec_fidelity_w128_muse_glimmer": {
+    "stock_k8_g32": {
+      "logit_rmse": 0.00886,
+      "mean_attn_kl": 8.9e-05,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 100.0
+    },
+    "hadamard_k4_g32": {
+      "logit_rmse": 0.10331,
+      "mean_attn_kl": 0.008544,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 93.75
+    },
+    "clifford_k2_g64": {
+      "logit_rmse": 0.66769,
+      "mean_attn_kl": 0.338337,
+      "needle_recall_pct": 96.88,
+      "top1_match_pct": 62.5
+    },
+    "turboquant_lm3_g64": {
+      "logit_rmse": 0.28871,
+      "mean_attn_kl": 0.064384,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 90.62
+    },
+    "turboquant_lm3_sinks16": {
+      "logit_rmse": 0.27799,
+      "mean_attn_kl": 0.034011,
+      "needle_recall_pct": 100.0,
+      "top1_match_pct": 93.75
+    }
+  },
+  "hippocampus_page_recall": {
+    "ctx_64k_top64_pages": {
+      "context_tokens": 65536,
+      "page_size": 64,
+      "total_pages": 1024,
+      "top_k_pages": 64,
+      "recalled_tokens_per_step": 4096,
+      "kv_bandwidth_reduction_x": 16.0,
+      "fp16_index_needle_recall_pct": 100.0,
+      "q4_index_needle_recall_pct": 100.0
+    },
+    "ctx_256k_top64_pages": {
+      "context_tokens": 262144,
+      "page_size": 64,
+      "total_pages": 4096,
+      "top_k_pages": 64,
+      "recalled_tokens_per_step": 4096,
+      "kv_bandwidth_reduction_x": 64.0,
+      "fp16_index_needle_recall_pct": 100.0,
+      "q4_index_needle_recall_pct": 100.0
+    }
+  },
+  "memory_budget_matrix": {
+    "qwen4_35b_a3b": {
+      "geometry": {
+        "attn_layers": 10,
+        "kv_heads": 2,
+        "width": 256
+      },
+      "bytes_per_token": {
+        "k8v4": 8960,
+        "k4v4": 6400,
+        "lm3": 5120,
+        "k2v4": 4480
+      },
+      "contexts": {
+        "32768": {
+          "stock_k8v4_vram_mb": 280.0,
+          "hadamard_k4v4_vram_mb": 200.0,
+          "turboquant_lm3_vram_mb": 160.0,
+          "clifford_k2v4_vram_mb": 140.0,
+          "hippocampus_vram_mb": 42.81,
+          "hippocampus_ram_mb": 160.0,
+          "hippocampus_vram_vs_stock_ratio": 6.54
+        },
+        "131072": {
+          "stock_k8v4_vram_mb": 1120.0,
+          "hadamard_k4v4_vram_mb": 800.0,
+          "turboquant_lm3_vram_mb": 640.0,
+          "clifford_k2v4_vram_mb": 560.0,
+          "hippocampus_vram_mb": 50.31,
+          "hippocampus_ram_mb": 640.0,
+          "hippocampus_vram_vs_stock_ratio": 22.26
+        },
+        "262144": {
+          "stock_k8v4_vram_mb": 2240.0,
+          "hadamard_k4v4_vram_mb": 1600.0,
+          "turboquant_lm3_vram_mb": 1280.0,
+          "clifford_k2v4_vram_mb": 1120.0,
+          "hippocampus_vram_mb": 60.31,
+          "hippocampus_ram_mb": 1280.0,
+          "hippocampus_vram_vs_stock_ratio": 37.14
+        },
+        "524288": {
+          "stock_k8v4_vram_mb": 4480.0,
+          "hadamard_k4v4_vram_mb": 3200.0,
+          "turboquant_lm3_vram_mb": 2560.0,
+          "clifford_k2v4_vram_mb": 2240.0,
+          "hippocampus_vram_mb": 80.31,
+          "hippocampus_ram_mb": 2560.0,
+          "hippocampus_vram_vs_stock_ratio": 55.78
+        },
+        "1048576": {
+          "stock_k8v4_vram_mb": 8960.0,
+          "hadamard_k4v4_vram_mb": 6400.0,
+          "turboquant_lm3_vram_mb": 5120.0,
+          "clifford_k2v4_vram_mb": 4480.0,
+          "hippocampus_vram_mb": 120.31,
+          "hippocampus_ram_mb": 5120.0,
+          "hippocampus_vram_vs_stock_ratio": 74.47
+        }
+      }
+    },
+    "meta_muse_glimmer_1_5_30b": {
+      "geometry": {
+        "attn_layers": 48,
+        "kv_heads": 2,
+        "width": 128
+      },
+      "bytes_per_token": {
+        "k8v4": 21504,
+        "k4v4": 15360,
+        "lm3": 12288,
+        "k2v4": 10752
+      },
+      "contexts": {
+        "32768": {
+          "stock_k8v4_vram_mb": 672.0,
+          "hadamard_k4v4_vram_mb": 480.0,
+          "turboquant_lm3_vram_mb": 384.0,
+          "clifford_k2v4_vram_mb": 336.0,
+          "hippocampus_vram_mb": 102.75,
+          "hippocampus_ram_mb": 384.0,
+          "hippocampus_vram_vs_stock_ratio": 6.54
+        },
+        "131072": {
+          "stock_k8v4_vram_mb": 2688.0,
+          "hadamard_k4v4_vram_mb": 1920.0,
+          "turboquant_lm3_vram_mb": 1536.0,
+          "clifford_k2v4_vram_mb": 1344.0,
+          "hippocampus_vram_mb": 120.75,
+          "hippocampus_ram_mb": 1536.0,
+          "hippocampus_vram_vs_stock_ratio": 22.26
+        },
+        "262144": {
+          "stock_k8v4_vram_mb": 5376.0,
+          "hadamard_k4v4_vram_mb": 3840.0,
+          "turboquant_lm3_vram_mb": 3072.0,
+          "clifford_k2v4_vram_mb": 2688.0,
+          "hippocampus_vram_mb": 144.75,
+          "hippocampus_ram_mb": 3072.0,
+          "hippocampus_vram_vs_stock_ratio": 37.14
+        },
+        "524288": {
+          "stock_k8v4_vram_mb": 10752.0,
+          "hadamard_k4v4_vram_mb": 7680.0,
+          "turboquant_lm3_vram_mb": 6144.0,
+          "clifford_k2v4_vram_mb": 5376.0,
+          "hippocampus_vram_mb": 192.75,
+          "hippocampus_ram_mb": 6144.0,
+          "hippocampus_vram_vs_stock_ratio": 55.78
+        },
+        "1048576": {
+          "stock_k8v4_vram_mb": 21504.0,
+          "hadamard_k4v4_vram_mb": 15360.0,
+          "turboquant_lm3_vram_mb": 12288.0,
+          "clifford_k2v4_vram_mb": 10752.0,
+          "hippocampus_vram_mb": 288.75,
+          "hippocampus_ram_mb": 12288.0,
+          "hippocampus_vram_vs_stock_ratio": 74.47
+        }
+      }
+    }
+  }
+}

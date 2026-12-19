@@ -1,0 +1,452 @@
+{
+  "profile_type": "phase2b_biomimetic_myelin_moe_ple_profile",
+  "model_dir": "C:\\Users\\tonyt\\openquantum\\work_win64\\models\\qwen4-heretic-v3-iq4xs",
+  "total_tensors": 912,
+  "footprint_gib": {
+    "total_gib": 29.826,
+    "resident_core_gib": 2.331,
+    "resident_core_pct": 7.82,
+    "moe_experts_gib": 16.766,
+    "moe_experts_pct": 56.21,
+    "per_layer_token_embd_gib": 10.729,
+    "per_layer_token_embd_pct": 35.97
+  },
+  "key_discovery": "per_layer_token_embd.weight alone is 10.73 GiB (36.0% of the 32 GB model!), while MoE experts are 16.77 GiB (56.2%) and resident core is only 2.33 GiB. Joint MoE + PLE Myelinization shrinks the full 35B model from 29.83 GiB to 18.6-20.9 GiB (-30% to -38%), eliminating SSD spill on 12 GB/32 GB pods and cutting SATA traffic ~3x on 8 GB/16 GB PCs.",
+  "router_pareto_summary": {
+    "layers_profiled": 9,
+    "mean_router_norm_max_min_ratio": 3.064,
+    "mean_session_top15_pct_expert_hits": 64.67,
+    "mean_session_top20_pct_expert_hits": 74.57
+  },
+  "router_profiles": [
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.9118,
+      "norm_mean": 1.4859,
+      "norm_max": 4.4017,
+      "norm_cv": 0.242,
+      "norm_max_min_ratio": 4.827,
+      "norm_gini": 0.1088,
+      "simulated_session_top15_pct_hits": 65.82,
+      "simulated_session_top20_pct_hits": 75.2,
+      "simulated_session_top25_pct_hits": 82.81,
+      "simulated_session_hits_gini": 0.7374,
+      "simulated_session_inactive_experts": 123,
+      "layer": 0,
+      "name": "blk.0.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.9754,
+      "norm_mean": 1.4186,
+      "norm_max": 3.2878,
+      "norm_cv": 0.1706,
+      "norm_max_min_ratio": 3.371,
+      "norm_gini": 0.0823,
+      "simulated_session_top15_pct_hits": 69.34,
+      "simulated_session_top20_pct_hits": 77.54,
+      "simulated_session_top25_pct_hits": 83.2,
+      "simulated_session_hits_gini": 0.7538,
+      "simulated_session_inactive_experts": 123,
+      "layer": 1,
+      "name": "blk.1.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 1.0013,
+      "norm_mean": 1.262,
+      "norm_max": 1.8021,
+      "norm_cv": 0.0976,
+      "norm_max_min_ratio": 1.8,
+      "norm_gini": 0.0527,
+      "simulated_session_top15_pct_hits": 61.13,
+      "simulated_session_top20_pct_hits": 70.9,
+      "simulated_session_top25_pct_hits": 78.52,
+      "simulated_session_hits_gini": 0.7078,
+      "simulated_session_inactive_experts": 119,
+      "layer": 4,
+      "name": "blk.4.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.8387,
+      "norm_mean": 1.1827,
+      "norm_max": 1.6257,
+      "norm_cv": 0.1216,
+      "norm_max_min_ratio": 1.938,
+      "norm_gini": 0.0667,
+      "simulated_session_top15_pct_hits": 56.84,
+      "simulated_session_top20_pct_hits": 66.99,
+      "simulated_session_top25_pct_hits": 75.0,
+      "simulated_session_hits_gini": 0.6726,
+      "simulated_session_inactive_experts": 109,
+      "layer": 10,
+      "name": "blk.10.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.9637,
+      "norm_mean": 1.2046,
+      "norm_max": 3.549,
+      "norm_cv": 0.2664,
+      "norm_max_min_ratio": 3.683,
+      "norm_gini": 0.098,
+      "simulated_session_top15_pct_hits": 67.77,
+      "simulated_session_top20_pct_hits": 76.56,
+      "simulated_session_top25_pct_hits": 83.01,
+      "simulated_session_hits_gini": 0.7417,
+      "simulated_session_inactive_experts": 123,
+      "layer": 18,
+      "name": "blk.18.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.7891,
+      "norm_mean": 0.9828,
+      "norm_max": 1.7108,
+      "norm_cv": 0.1305,
+      "norm_max_min_ratio": 2.168,
+      "norm_gini": 0.0689,
+      "simulated_session_top15_pct_hits": 67.19,
+      "simulated_session_top20_pct_hits": 78.32,
+      "simulated_session_top25_pct_hits": 85.35,
+      "simulated_session_hits_gini": 0.7502,
+      "simulated_session_inactive_experts": 135,
+      "layer": 25,
+      "name": "blk.25.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.5681,
+      "norm_mean": 0.7313,
+      "norm_max": 1.1567,
+      "norm_cv": 0.1274,
+      "norm_max_min_ratio": 2.036,
+      "norm_gini": 0.0673,
+      "simulated_session_top15_pct_hits": 63.28,
+      "simulated_session_top20_pct_hits": 73.05,
+      "simulated_session_top25_pct_hits": 80.66,
+      "simulated_session_hits_gini": 0.7169,
+      "simulated_session_inactive_experts": 121,
+      "layer": 32,
+      "name": "blk.32.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.4169,
+      "norm_mean": 0.6054,
+      "norm_max": 1.6446,
+      "norm_cv": 0.2537,
+      "norm_max_min_ratio": 3.945,
+      "norm_gini": 0.1165,
+      "simulated_session_top15_pct_hits": 64.06,
+      "simulated_session_top20_pct_hits": 75.2,
+      "simulated_session_top25_pct_hits": 83.4,
+      "simulated_session_hits_gini": 0.7365,
+      "simulated_session_inactive_experts": 133,
+      "layer": 38,
+      "name": "blk.38.ffn_gate_inp.weight"
+    },
+    {
+      "d_model": 2048,
+      "n_experts": 256,
+      "norm_min": 0.5655,
+      "norm_mean": 0.7799,
+      "norm_max": 2.1552,
+      "norm_cv": 0.2746,
+      "norm_max_min_ratio": 3.811,
+      "norm_gini": 0.1036,
+      "simulated_session_top15_pct_hits": 66.6,
+      "simulated_session_top20_pct_hits": 77.34,
+      "simulated_session_top25_pct_hits": 84.96,
+      "simulated_session_hits_gini": 0.7468,
+      "simulated_session_inactive_experts": 136,
+      "layer": 40,
+      "name": "blk.40.ffn_gate_inp.weight"
+    }
+  ],
+  "expert_scale_saliency_profiles": [
+    {
+      "name": "blk.0.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.6e-05,
+      "scale_rms_min": 2e-05,
+      "scale_rms_max": 3e-05,
+      "scale_rms_max_min_ratio": 1.537,
+      "scale_rms_gini": 0.0509,
+      "layer": 0
+    },
+    {
+      "name": "blk.1.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.5e-05,
+      "scale_rms_min": 1.9e-05,
+      "scale_rms_max": 3.5e-05,
+      "scale_rms_max_min_ratio": 1.835,
+      "scale_rms_gini": 0.0746,
+      "layer": 1
+    },
+    {
+      "name": "blk.4.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.4e-05,
+      "scale_rms_min": 2.1e-05,
+      "scale_rms_max": 2.8e-05,
+      "scale_rms_max_min_ratio": 1.316,
+      "scale_rms_gini": 0.0409,
+      "layer": 4
+    },
+    {
+      "name": "blk.10.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.2e-05,
+      "scale_rms_min": 2e-05,
+      "scale_rms_max": 2.6e-05,
+      "scale_rms_max_min_ratio": 1.287,
+      "scale_rms_gini": 0.0379,
+      "layer": 10
+    },
+    {
+      "name": "blk.18.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.4e-05,
+      "scale_rms_min": 1.9e-05,
+      "scale_rms_max": 3e-05,
+      "scale_rms_max_min_ratio": 1.531,
+      "scale_rms_gini": 0.0695,
+      "layer": 18
+    },
+    {
+      "name": "blk.25.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.3e-05,
+      "scale_rms_min": 1.9e-05,
+      "scale_rms_max": 3.6e-05,
+      "scale_rms_max_min_ratio": 1.847,
+      "scale_rms_gini": 0.062,
+      "layer": 25
+    },
+    {
+      "name": "blk.32.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.1e-05,
+      "scale_rms_min": 1.9e-05,
+      "scale_rms_max": 2.4e-05,
+      "scale_rms_max_min_ratio": 1.254,
+      "scale_rms_gini": 0.0281,
+      "layer": 32
+    },
+    {
+      "name": "blk.38.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "expert_mb": 0.5312,
+      "sampled_experts": 32,
+      "scale_rms_mean": 2.6e-05,
+      "scale_rms_min": 2.1e-05,
+      "scale_rms_max": 4.2e-05,
+      "scale_rms_max_min_ratio": 2.028,
+      "scale_rms_gini": 0.0981,
+      "layer": 38
+    },
+    {
+      "name": "blk.40.ffn_gate_exps.weight",
+      "qtype": "Q5_K",
+      "expert_mb": 0.6875,
+      "sampled_experts": 32,
+      "scale_rms_mean": 9.7e-05,
+      "scale_rms_min": 8.2e-05,
+      "scale_rms_max": 0.000125,
+      "scale_rms_max_min_ratio": 1.532,
+      "scale_rms_gini": 0.0446,
+      "layer": 40
+    }
+  ],
+  "ple_profile": {
+    "name": "per_layer_token_embd.weight",
+    "qtype": "IQ4_NL",
+    "dims": [
+      128,
+      160003584
+    ],
+    "size_gib": 10.729,
+    "sampled_mb": 4.0,
+    "raw_entropy_bits_per_byte": 7.8116,
+    "payload_nibble_entropy_bits_per_4b": 3.9119,
+    "rans32_split_savings_pct": 3.8,
+    "projected_gib_if_uniform_iq3_xxs": 7.302,
+    "projected_gib_if_uniform_iq2_xs": 5.514,
+    "projected_gib_if_zipf_myelin_15hot_iq4nl_85cold_iq2xs": 6.296
+  },
+  "myelin_scenarios": {
+    "profiles": {
+      "stock_ud_iq4_xs": {
+        "description": "Current Qwen4-35B-A3B UD-IQ4_XS (as tested on RTX 2070 SUPER)",
+        "magnitude_native_today": true,
+        "core_gib": 2.331,
+        "moe_gib": 16.766,
+        "ple_gib": 10.729,
+        "total_gib": 29.826,
+        "slot_mib": 72.9,
+        "savings_vs_stock_pct": 0.0
+      },
+      "myelin_v1_layer_asym_safe": {
+        "description": "Zero-kernel-change GGUF: boundary layers + all ffn_down @ 4-bit, mid gate/up @ IQ2_XS, PLE @ IQ3_XXS",
+        "magnitude_native_today": true,
+        "core_gib": 2.331,
+        "moe_gib": 13.015,
+        "ple_gib": 7.302,
+        "total_gib": 22.648,
+        "slot_mib": 56.6,
+        "savings_vs_stock_pct": 24.07
+      },
+      "myelin_v1b_layer_asym_compact": {
+        "description": "Zero-kernel-change GGUF: boundary layers @ 4-bit, mid gate/up @ IQ2_XXS, mid down @ IQ3_XXS, PLE @ IQ2_XS",
+        "magnitude_native_today": true,
+        "core_gib": 2.331,
+        "moe_gib": 11.143,
+        "ple_gib": 5.514,
+        "total_gib": 18.987,
+        "slot_mib": 48.4,
+        "savings_vs_stock_pct": 36.34
+      },
+      "myelin_v2_per_expert_vq2_zipf_ple": {
+        "description": "Biomimetic per-expert Hot 20% 4-bit + Cold 80% Myelin-VQ 2-bit + Zipf PLE (15% 4-bit / 85% IQ2_XS)",
+        "magnitude_native_today": false,
+        "core_gib": 2.331,
+        "moe_gib": 9.488,
+        "ple_gib": 6.296,
+        "total_gib": 18.115,
+        "slot_mib": 41.3,
+        "savings_vs_stock_pct": 39.26
+      }
+    },
+    "hardware_residency": {
+      "pc_8gb_16gb_sata": {
+        "stock_ud_iq4_xs": {
+          "vram_expert_slots": 51,
+          "ssd_spill_gib": 14.176,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 78.5
+        },
+        "myelin_v1_layer_asym_safe": {
+          "vram_expert_slots": 66,
+          "ssd_spill_gib": 6.998,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v1b_layer_asym_compact": {
+          "vram_expert_slots": 77,
+          "ssd_spill_gib": 3.337,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v2_per_expert_vq2_zipf_ple": {
+          "vram_expert_slots": 90,
+          "ssd_spill_gib": 2.465,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 100.0
+        }
+      },
+      "pc_8gb_16gb_nvme": {
+        "stock_ud_iq4_xs": {
+          "vram_expert_slots": 51,
+          "ssd_spill_gib": 14.176,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 78.5
+        },
+        "myelin_v1_layer_asym_safe": {
+          "vram_expert_slots": 66,
+          "ssd_spill_gib": 6.998,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v1b_layer_asym_compact": {
+          "vram_expert_slots": 77,
+          "ssd_spill_gib": 3.337,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v2_per_expert_vq2_zipf_ple": {
+          "vram_expert_slots": 90,
+          "ssd_spill_gib": 2.465,
+          "zero_ssd_fit": false,
+          "moe_ram_vram_coverage_pct": 100.0
+        }
+      },
+      "pod_12gb_32gb_nvme": {
+        "stock_ud_iq4_xs": {
+          "vram_expert_slots": 114,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v1_layer_asym_safe": {
+          "vram_expert_slots": 146,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v1b_layer_asym_compact": {
+          "vram_expert_slots": 171,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v2_per_expert_vq2_zipf_ple": {
+          "vram_expert_slots": 201,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        }
+      },
+      "pod_24gb_64gb_nvme": {
+        "stock_ud_iq4_xs": {
+          "vram_expert_slots": 276,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v1_layer_asym_safe": {
+          "vram_expert_slots": 356,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v1b_layer_asym_compact": {
+          "vram_expert_slots": 417,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        },
+        "myelin_v2_per_expert_vq2_zipf_ple": {
+          "vram_expert_slots": 488,
+          "ssd_spill_gib": 0.0,
+          "zero_ssd_fit": true,
+          "moe_ram_vram_coverage_pct": 100.0
+        }
+      }
+    }
+  }
+}

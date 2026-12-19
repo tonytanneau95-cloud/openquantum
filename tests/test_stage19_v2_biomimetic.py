@@ -176,6 +176,47 @@ class TestStage19V2Biomimetic(unittest.TestCase):
         self.assertIn(audit["summary"]["verdict"], ("GO_GPU_RANS", "NO_GO_RAW_IQ4XS_SKIP_TO_MYELIN_2B_AND_VQ"))
         self.assertGreater(audit["total_moe_experts_gb"], 10.0)
 
+    def test_stage3_myelin_moe_ple_profile_and_stage4_hippocampus_ablation(self) -> None:
+        from openquantum.real_harness2_adapter import parse_file_edits
+
+        edits = parse_file_edits(
+            '<file path="context/harness/scripts/summarize.py">print(1)</file>\n'
+            '<file path="harness/systemprompt.md">...</file>\n'
+            '<file path="harness/systemprompt.md">Keep signed totals.</file>'
+        )
+        self.assertEqual(edits["scripts/summarize.py"], "print(1)")
+        self.assertEqual(edits["systemprompt.md"], "Keep signed totals.")
+
+        myelin_path = REPO_ROOT / "benchmarks" / "qwen4_myelin_moe_ple_profile.json"
+        self.assertTrue(myelin_path.is_file())
+        myelin = json.loads(myelin_path.read_text(encoding="utf-8"))
+        self.assertEqual(myelin["profile_type"], "phase2b_biomimetic_myelin_moe_ple_profile")
+        self.assertGreater(myelin["footprint_gib"]["per_layer_token_embd_gib"], 10.0)
+        self.assertGreater(myelin["router_pareto_summary"]["mean_session_top20_pct_expert_hits"], 50.0)
+        self.assertLess(
+            myelin["myelin_scenarios"]["profiles"]["myelin_v1b_layer_asym_compact"]["total_gib"],
+            20.0,
+        )
+
+        hippo_path = REPO_ROOT / "benchmarks" / "openquantum_v2_hippocampus_kv_ablation.json"
+        self.assertTrue(hippo_path.is_file())
+        hippo = json.loads(hippo_path.read_text(encoding="utf-8"))
+        self.assertEqual(hippo["ablation_type"], "openquantum_v2_hippocampus_and_turboquant_lm3")
+        # TurboQuant LM3 must strictly beat Clifford K2 on KL divergence on both W=256 and W=128
+        self.assertLess(
+            hippo["codec_fidelity_w256_qwen4"]["turboquant_lm3_g64"]["mean_attn_kl"],
+            hippo["codec_fidelity_w256_qwen4"]["clifford_k2_g64"]["mean_attn_kl"],
+        )
+        self.assertLess(
+            hippo["codec_fidelity_w128_muse_glimmer"]["turboquant_lm3_g64"]["mean_attn_kl"],
+            hippo["codec_fidelity_w128_muse_glimmer"]["clifford_k2_g64"]["mean_attn_kl"],
+        )
+        self.assertEqual(hippo["hippocampus_page_recall"]["ctx_256k_top64_pages"]["q4_index_needle_recall_pct"], 100.0)
+        self.assertLess(
+            hippo["memory_budget_matrix"]["qwen4_35b_a3b"]["contexts"]["1048576"]["hippocampus_vram_mb"],
+            200.0,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

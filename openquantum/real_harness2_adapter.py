@@ -55,7 +55,12 @@ def parse_file_edits(text: str) -> dict[str, str]:
         clean = raw
         while clean.startswith("./"):
             clean = clean[2:]
+        for prefix in ("context/harness/", "harness/"):
+            if clean.startswith(prefix):
+                clean = clean[len(prefix) :]
         if not clean or clean.startswith("/") or ".." in clean.split("/"):
+            continue
+        if content.strip() in ("", "..."):
             continue
         edits[clean] = content
     return edits
@@ -184,6 +189,96 @@ def _import_google_harness2() -> tuple[Any, Any, Any, Any, Any]:
             "Clone https://github.com/google-research/harness2 into `vendor/harness2` and run "
             "under Python 3.12/3.13 (e.g. `vendor/harness2/.venv/bin/python`)."
         ) from exc
+
+    # Upstream `harness2.core.tree.{read_tree,write_tree}` uses `str(p.relative_to(d))`,
+    # which produces Windows backslashes (`scripts\\summarize.py`, `plugin\\README.md`)
+    # that fail POSIX stub/allowlist matching. Normalize to `.as_posix()` on Windows.
+    if sys.platform == "win32" and not getattr(h2_tree, "_openquantum_posix_patched", False):
+        def _posix_read_tree(surface: Any, d: Any, *, rejected: list[str] | None = None) -> dict[str, str]:
+            d_path = Path(d)
+            out: dict[str, str] = {}
+            if not d_path.is_dir():
+                return out
+            stubs = h2_tree._stub_paths(surface)
+            for p in sorted(d_path.rglob("*")):
+                if not p.is_file() or "__pycache__" in p.parts:
+                    continue
+                rel = p.relative_to(d_path).as_posix()
+                if rel in stubs:
+                    continue
+                if not h2_tree.is_allowed(surface, rel):
+                    if rejected is not None:
+                        rejected.append(rel)
+                    continue
+                out[rel] = p.read_text(encoding="utf-8", errors="replace")
+            return out
+
+        def _posix_write_tree(surface: Any, tree: dict[str, str], dest: Any, *, stubs: bool = True) -> Path:
+            dest_path = Path(dest)
+            dest_path.mkdir(parents=True, exist_ok=True)
+            stub_set = h2_tree._stub_paths(surface)
+            for p in sorted(dest_path.rglob("*"), reverse=True):
+                if not p.is_file():
+                    continue
+                rel = p.relative_to(dest_path).as_posix()
+                if h2_tree.is_allowed(surface, rel) or rel in stub_set:
+                    p.unlink()
+            for a in surface.always_on:
+                p = dest_path / a
+                p.parent.mkdir(parents=True, exist_ok=True)
+                if a not in tree and not p.exists():
+                    p.write_text("", encoding="utf-8")
+            for rel, content in tree.items():
+                p = dest_path / h2_tree.normalize_rel(rel)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(content, encoding="utf-8")
+            if stubs:
+                for rel, body in surface.stubs:
+                    p = dest_path / rel
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    if not p.exists():
+                        p.write_text(body, encoding="utf-8")
+            return dest_path
+
+        h2_tree.read_tree = _posix_read_tree
+        h2_tree.write_tree = _posix_write_tree
+        h2_tree._openquantum_posix_patched = True
+
+    if sys.platform == "win32":
+        import os as _os
+        import shutil as _shutil
+        import stat as _stat
+        import time as _time
+        from harness2.core import context as _h2_context
+
+        if not getattr(_h2_context, "_openquantum_rmtree_patched", False):
+            _orig_rmtree = _shutil.rmtree
+
+            def _win_rmtree(path: Any, ignore_errors: bool = False, onerror: Any = None) -> None:
+                def _handle_ro(func: Any, p: Any, exc: Any) -> None:
+                    try:
+                        _os.chmod(p, _stat.S_IWRITE | _stat.S_IREAD)
+                        func(p)
+                    except Exception:
+                        if onerror is not None:
+                            onerror(func, p, exc)
+
+                for attempt in range(5):
+                    try:
+                        _orig_rmtree(path, ignore_errors=ignore_errors, onerror=_handle_ro)
+                        return
+                    except PermissionError:
+                        if attempt == 4:
+                            if ignore_errors:
+                                return
+                            raise
+                        _time.sleep(0.15 * (attempt + 1))
+
+            _h2_context.shutil = type("_ShutilProxy", (), {
+                "__getattr__": lambda _self, name: _win_rmtree if name == "rmtree" else getattr(_shutil, name)
+            })()
+            _h2_context._openquantum_rmtree_patched = True
+
     return h2_config, h2_schedule, h2_spec, h2_tree, (Proposer, Reply, OpencodeSubstrate)
 
 
@@ -359,12 +454,19 @@ def run_local_harness2_workspace(
                     workspace = ctx / "harness"
                     sys_p = (
                         (system + "\n\n" if system else "")
-                        + "When editing files inside the harness, emit each updated file inside "
-                        '<file path="scripts/summarize.py">...</file> tags.'
+                        + "When editing files inside the harness, emit the COMPLETE updated file body inside "
+                        '<file path="scripts/summarize.py">COMPLETE_PYTHON_OR_MARKDOWN_CONTENT</file> tags. '
+                        'Never emit "..." placeholders. Use harness-relative paths only (e.g. "scripts/summarize.py" '
+                        'or "systemprompt.md").'
                     )
                     user_p = f"{mission}\n\nWorkspace context:\n{bundle}"
                     text = target.complete(sys_p, user_p)
-                    edits = parse_file_edits(text)
+                    surface = adapter.substrate.surface()
+                    edits = {
+                        rel: body
+                        for rel, body in parse_file_edits(text).items()
+                        if h2_tree.is_allowed(surface, rel)
+                    }
                     if edits:
                         apply_harness_file_edits(workspace, edits)
 
@@ -389,6 +491,39 @@ def run_local_harness2_workspace(
     result["editor_calls"] = len(proposer._calls)
     result["dry_run"] = dry_run
     result["google_harness2_official"] = True
+
+    expected_totals = {"ws-ledger-1": "Total: 85.15", "ws-ledger-2": "Total: 25.25"}
+    verified: list[dict[str, Any]] = []
+    for sp in sorted((adapter.spec.runs_root).rglob("summary.json")):
+        try:
+            sdata = json.loads(sp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        tid = str(sdata.get("task_id", ""))
+        exp_txt = expected_totals.get(tid, "")
+        for m_name, sel in (sdata.get("selections") or {}).items():
+            cdir = Path(sel.get("chosen_run_dir", ""))
+            ans = (cdir / "answer.txt").read_text(encoding="utf-8").strip() if (cdir / "answer.txt").is_file() else ""
+            mode_info = (sdata.get("modes") or {}).get(m_name) or {}
+            verified.append(
+                {
+                    "task_id": tid,
+                    "mode": m_name,
+                    "chosen_label": sel.get("chosen_label"),
+                    "chosen_tree_is_base": bool(sel.get("chosen_tree_is_base")),
+                    "fell_back": list(mode_info.get("fell_back") or []),
+                    "deliverable": ans,
+                    "expected": exp_txt,
+                    "correct": bool(exp_txt and exp_txt in ans),
+                    "experience_captured": bool(sel.get("experience")),
+                }
+            )
+    lib_files = sorted(p.relative_to(root / "library").as_posix() for p in (root / "library").rglob("EXPERIENCE.md")) if (root / "library").is_dir() else []
+    result["verified_deliverables"] = verified
+    result["correct_deliverables"] = sum(1 for v in verified if v["correct"])
+    result["total_deliverables"] = len(verified)
+    result["experience_files"] = lib_files
+
     out_json = root / "real_harness2_workspace.json"
     out_json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
