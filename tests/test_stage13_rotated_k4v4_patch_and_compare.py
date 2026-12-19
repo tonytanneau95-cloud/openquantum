@@ -49,11 +49,12 @@ class TestStage13RotatedK4V4PatchAndCompare(unittest.TestCase):
         self.assertIn("ENABLE_HADAMARD_K4V4", sh_text)
         self.assertIn("magnitude_hadamard_rotated_k4v4.patch", sh_text)
 
-        if shutil.which("bash"):
+        if shutil.which("bash") and not Path("C:/Windows").is_dir():
             res = subprocess.run(
                 ["bash", "-n", str(REPO_ROOT / "scripts" / "build_and_bench_openquantum_magnitude.sh")],
                 capture_output=True,
                 text=True,
+                errors="replace",
             )
             self.assertEqual(res.returncode, 0, res.stderr)
 

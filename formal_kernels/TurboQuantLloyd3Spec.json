@@ -1,0 +1,31 @@
+{
+  "name": "TurboQuantLloyd3Spec",
+  "lean_spec": "formal_kernels/TurboQuantLloyd3Spec.lean",
+  "namespace": "OpenQuantum.Kernels",
+  "transform": {
+    "family": "Double-Hadamard Clifford + Gaussian Lloyd-Max 3-bit + FP16 Attention Sinks (TurboQuant)",
+    "block_packing": "8 x 3-bit codes -> 24 bits (32 codes -> 3 x u32, zero word crossing)",
+    "group_size": 64,
+    "key_bytes_per_head_w256": 104,
+    "sink_precision": "FP16 lossless (4..16 tokens, < 1 MiB total on Qwen4-35B-A3B)"
+  },
+  "theorems": [
+    "OpenQuantum.Kernels.pack8Codes3_fits_24bits",
+    "OpenQuantum.Kernels.unpack8Codes3_pack8Codes3",
+    "OpenQuantum.Kernels.codes32_exact_3_u32_words",
+    "OpenQuantum.Kernels.lloyd3_g64_w256_bytes_eq_104",
+    "OpenQuantum.Kernels.lloyd3_saves_over_63pct_vs_k8",
+    "OpenQuantum.Kernels.lloyd3_smaller_than_hadamard_k4",
+    "OpenQuantum.Kernels.lloyd3_v4_saves_over_41pct_total_kv",
+    "OpenQuantum.Kernels.qwen4_fp16_sinks_16_under_1mib",
+    "OpenQuantum.Kernels.dot4_double_clifford_invariant",
+    "OpenQuantum.Kernels.sink_tokens_zero_logit_error",
+    "OpenQuantum.Kernels.qjl_residual_tightens_error",
+    "OpenQuantum.Kernels.phase0_plus_lloyd3_guarantees_32_slots_at_256k",
+    "OpenQuantum.Kernels.phase0_restores_45_slots_at_8k",
+    "OpenQuantum.Kernels.hippocampus_paged_kv_guarantees_38_slots_at_1m"
+  ],
+  "calibrated_hardware": [
+    "Windows 11 RTX 2070 SUPER 8 GB WDDM + 16 GB RAM + SATA SSD (Qwen4-35B-A3B UD-IQ4_XS)"
+  ]
+}

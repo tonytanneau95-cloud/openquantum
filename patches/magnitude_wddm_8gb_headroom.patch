@@ -1,0 +1,88 @@
+diff --git a/inference/engine/executor/src/memory/headroom.rs b/inference/engine/executor/src/memory/headroom.rs
+index 48d9909..52670eb 100644
+--- a/inference/engine/executor/src/memory/headroom.rs
++++ b/inference/engine/executor/src/memory/headroom.rs
+@@ -134,7 +134,24 @@ pub(crate) fn discrete_device_safe_occupancy(
+ /// cards), and scales down proportionally on <=4 GiB adapters.
+ pub(crate) fn wddm_local_cache_reserve(process_budget: u64) -> u64 {
+     const MIB: u64 = 1 << 20;
+-    (1024 * MIB).min(process_budget / 4)
++    const GIB: u64 = 1 << 30;
++    // OpenQuantum Phase 0: On 4-8 GiB WDDM GPUs (process_budget <= 8 GiB),
++    // keep a 512 MiB VidMm reserve (matching 0.3.34 Stock headroom and
++    // recovering ~11-15 MoE expert VRAM slots on RTX 2070 SUPER / RTX 4060 8 GB),
++    // ramping continuously with slope 1/4 from 512 MiB @ 8 GiB to 1024 MiB @ 10 GiB
++    // so both `reserve(b)` and `b - reserve(b)` remain strictly monotone & continuous.
++    // Optional override: `OPENQUANTUM_WDDM_RESERVE_MIB` (clamped to [256, 2048]).
++    if let Some(override_mib) = std::env::var("OPENQUANTUM_WDDM_RESERVE_MIB")
++        .ok()
++        .and_then(|s| s.parse::<u64>().ok())
++    {
++        return (override_mib.clamp(256, 2048) * MIB).min(process_budget / 4);
++    }
++    if process_budget <= 8 * GIB {
++        (512 * MIB).min(process_budget / 4)
++    } else {
++        (1024 * MIB).min((512 * MIB).saturating_add((process_budget - 8 * GIB) / 4))
++    }
+ }
+ 
+ /// Single-owner elastic VRAM cache reserve policy for discrete device stores
+diff --git a/inference/engine/executor/src/memory/supply.rs b/inference/engine/executor/src/memory/supply.rs
+index 1ece157..d766600 100644
+--- a/inference/engine/executor/src/memory/supply.rs
++++ b/inference/engine/executor/src/memory/supply.rs
+@@ -114,11 +114,12 @@ mod m5_supply_derivation_tests {
+     fn wddm_local_cache_reserve_is_monotone_continuous_and_bounded() {
+         const MIB: u64 = 1 << 20;
+         const GIB: u64 = 1 << 30;
+-        // 6-8 GiB WDDM GPU (~5-7.2 GiB DXGI budget): full 1024 MiB VidMm headroom
+-        // so StateStore/module-code allocations never trigger WDDM paging stalls.
+-        assert_eq!(wddm_local_cache_reserve(6 * GIB), 1024 * MIB);
+-        assert_eq!(wddm_local_cache_reserve(7_200 * MIB), 1024 * MIB);
+-        assert_eq!(wddm_local_cache_reserve(8 * GIB), 1024 * MIB);
++        // 6-8 GiB WDDM GPU (~5-7.2 GiB DXGI budget): OpenQuantum Phase 0 keeps
++        // 512 MiB VidMm headroom to recover ~11-15 MoE expert VRAM slots while
++        // ramping continuously to 1024 MiB by 10 GiB for 12-32 GiB desktop GPUs.
++        assert_eq!(wddm_local_cache_reserve(6 * GIB), 512 * MIB);
++        assert_eq!(wddm_local_cache_reserve(7_200 * MIB), 512 * MIB);
++        assert_eq!(wddm_local_cache_reserve(8 * GIB), 512 * MIB);
+         // 16-32 GiB WDDM desktop GPU: capped at 1024 MiB (1 GiB).
+         let dxgi_16g = 14_720_000_000u64;
+         assert_eq!(wddm_local_cache_reserve(dxgi_16g), 1024 * MIB);
+diff --git a/inference/engine/scheduler/src/prefix_cache.rs b/inference/engine/scheduler/src/prefix_cache.rs
+index 7c4989f..3174f5b 100644
+--- a/inference/engine/scheduler/src/prefix_cache.rs
++++ b/inference/engine/scheduler/src/prefix_cache.rs
+@@ -187,9 +187,29 @@ impl PrefixCacheCapacity {
+ 
+     pub fn from_resource_plan(plan: &ResourcePlan) -> Self {
+         let capacity = plan.capacity();
++        // OpenQuantum Phase 0: allow bounding prefix-cache state retention
++        // (`other_cache`) on 8 GB VRAM GPUs so multi-prompt sessions do not
++        // evict MoE expert slots (e.g. OPENQUANTUM_PREFIX_CACHE_MAX_MIB=256).
++        let cap_mib = std::env::var("OPENQUANTUM_PREFIX_CACHE_MAX_MIB")
++            .ok()
++            .and_then(|s| s.parse::<u64>().ok());
++        let cap_entries = std::env::var("OPENQUANTUM_PREFIX_CACHE_MAX_ENTRIES")
++            .ok()
++            .and_then(|s| s.parse::<usize>().ok());
++        let workload_state_bytes = match cap_mib {
++            Some(mib) => capacity.workload_state_bytes.min(mib.saturating_mul(1 << 20)),
++            None => capacity.workload_state_bytes,
++        };
++        let mut max_entries = match cap_entries {
++            Some(n) => capacity.retention_entries.min(n),
++            None => capacity.retention_entries,
++        };
++        if cap_mib == Some(0) {
++            max_entries = 0;
++        }
+         Self {
+-            max_entries: capacity.retention_entries,
+-            workload_state_bytes: capacity.workload_state_bytes,
++            max_entries,
++            workload_state_bytes,
+         }
+     }
+ }

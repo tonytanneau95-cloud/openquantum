@@ -1,0 +1,429 @@
+{
+  "audit_type": "phase2a_moe_entropy_audit",
+  "model_dir": "C:\\Users\\tonyt\\openquantum\\work_win64\\models\\qwen4-heretic-v3-iq4xs",
+  "gguf_shards": [
+    "Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-00001-of-00002.gguf",
+    "Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-00002-of-00002.gguf"
+  ],
+  "total_tensors": 912,
+  "moe_expert_tensors": 123,
+  "total_model_gb": 29.826,
+  "total_moe_experts_gb": 16.766,
+  "moe_share_of_model_pct": 56.21,
+  "moe_qtype_gb": {
+    "IQ4_XS": 10.625,
+    "Q4_K": 5.625,
+    "Q5_K": 0.516
+  },
+  "sampled_tensors": 12,
+  "sampled_total_mb": 24.0,
+  "summary": {
+    "rans32_raw_savings_pct": 2.07,
+    "rans32_split_stream_savings_pct": 3.01,
+    "zlib_savings_pct": 1.78,
+    "lzma_savings_pct": 1.03,
+    "payload_nibble_entropy_bits_per_4b": 3.8833,
+    "payload_nibble_theoretical_savings_pct": 2.92,
+    "projected_moe_gb_after_rans_split": 16.262,
+    "go_threshold_pct": 12.0,
+    "verdict": "NO_GO_RAW_IQ4XS_SKIP_TO_MYELIN_2B_AND_VQ"
+  },
+  "samples": [
+    {
+      "name": "blk.0.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.7899,
+      "raw_theoretical_savings_pct": 2.63,
+      "rans32_raw_savings_pct": 2.28,
+      "rans32_split_stream_savings_pct": 3.03,
+      "zlib_savings_pct": 1.98,
+      "lzma_savings_pct": 1.08,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.3281,
+          "theoretical_savings_pct": 8.4,
+          "rans32_savings_pct": 7.77
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.7527,
+          "theoretical_savings_pct": 3.09,
+          "rans32_savings_pct": 2.73,
+          "nibble_entropy_bits_per_4b": 3.8774,
+          "nibble_theoretical_savings_pct": 3.06
+        }
+      }
+    },
+    {
+      "name": "blk.5.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.8233,
+      "raw_theoretical_savings_pct": 2.21,
+      "rans32_raw_savings_pct": 1.83,
+      "rans32_split_stream_savings_pct": 2.6,
+      "zlib_savings_pct": 1.54,
+      "lzma_savings_pct": 0.73,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.2428,
+          "theoretical_savings_pct": 9.46,
+          "rans32_savings_pct": 8.85
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.7932,
+          "theoretical_savings_pct": 2.58,
+          "rans32_savings_pct": 2.21,
+          "nibble_entropy_bits_per_4b": 3.8974,
+          "nibble_theoretical_savings_pct": 2.56
+        }
+      }
+    },
+    {
+      "name": "blk.12.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.8265,
+      "raw_theoretical_savings_pct": 2.17,
+      "rans32_raw_savings_pct": 1.79,
+      "rans32_split_stream_savings_pct": 2.55,
+      "zlib_savings_pct": 1.5,
+      "lzma_savings_pct": 0.7,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.2294,
+          "theoretical_savings_pct": 9.63,
+          "rans32_savings_pct": 9.02
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.7971,
+          "theoretical_savings_pct": 2.54,
+          "rans32_savings_pct": 2.14,
+          "nibble_entropy_bits_per_4b": 3.8993,
+          "nibble_theoretical_savings_pct": 2.52
+        }
+      }
+    },
+    {
+      "name": "blk.9.ffn_gate_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.8302,
+      "raw_theoretical_savings_pct": 2.12,
+      "rans32_raw_savings_pct": 1.76,
+      "rans32_split_stream_savings_pct": 2.52,
+      "zlib_savings_pct": 1.44,
+      "lzma_savings_pct": 0.66,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.2255,
+          "theoretical_savings_pct": 9.68,
+          "rans32_savings_pct": 9.06
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.8018,
+          "theoretical_savings_pct": 2.48,
+          "rans32_savings_pct": 2.11,
+          "nibble_entropy_bits_per_4b": 3.9016,
+          "nibble_theoretical_savings_pct": 2.46
+        }
+      }
+    },
+    {
+      "name": "blk.20.ffn_up_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.8417,
+      "raw_theoretical_savings_pct": 1.98,
+      "rans32_raw_savings_pct": 1.62,
+      "rans32_split_stream_savings_pct": 2.36,
+      "zlib_savings_pct": 1.28,
+      "lzma_savings_pct": 0.54,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.2075,
+          "theoretical_savings_pct": 9.91,
+          "rans32_savings_pct": 9.29
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.815,
+          "theoretical_savings_pct": 2.31,
+          "rans32_savings_pct": 1.93,
+          "nibble_entropy_bits_per_4b": 3.9081,
+          "nibble_theoretical_savings_pct": 2.3
+        }
+      }
+    },
+    {
+      "name": "blk.25.ffn_up_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.792,
+      "raw_theoretical_savings_pct": 2.6,
+      "rans32_raw_savings_pct": 2.28,
+      "rans32_split_stream_savings_pct": 2.96,
+      "zlib_savings_pct": 2.03,
+      "lzma_savings_pct": 1.19,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.3467,
+          "theoretical_savings_pct": 8.17,
+          "rans32_savings_pct": 7.54
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.7596,
+          "theoretical_savings_pct": 3.0,
+          "rans32_savings_pct": 2.67,
+          "nibble_entropy_bits_per_4b": 3.8816,
+          "nibble_theoretical_savings_pct": 2.96
+        }
+      }
+    },
+    {
+      "name": "blk.30.ffn_up_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.8225,
+      "raw_theoretical_savings_pct": 2.22,
+      "rans32_raw_savings_pct": 1.82,
+      "rans32_split_stream_savings_pct": 2.58,
+      "zlib_savings_pct": 1.55,
+      "lzma_savings_pct": 0.73,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.2635,
+          "theoretical_savings_pct": 9.21,
+          "rans32_savings_pct": 8.58
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.7921,
+          "theoretical_savings_pct": 2.6,
+          "rans32_savings_pct": 2.21,
+          "nibble_entropy_bits_per_4b": 3.8969,
+          "nibble_theoretical_savings_pct": 2.58
+        }
+      }
+    },
+    {
+      "name": "blk.35.ffn_up_exps.weight",
+      "qtype": "IQ4_XS",
+      "dims": [
+        2048,
+        512,
+        256
+      ],
+      "tensor_mb": 136.0,
+      "sampled_bytes": 2097120,
+      "raw_entropy_bits_per_byte": 7.8027,
+      "raw_theoretical_savings_pct": 2.47,
+      "rans32_raw_savings_pct": 2.11,
+      "rans32_split_stream_savings_pct": 2.88,
+      "zlib_savings_pct": 1.82,
+      "lzma_savings_pct": 0.99,
+      "streams": {
+        "headers_scales": {
+          "bytes": 123360,
+          "entropy_bits_per_byte": 7.3092,
+          "theoretical_savings_pct": 8.64,
+          "rans32_savings_pct": 8.02
+        },
+        "quant_payload": {
+          "bytes": 1973760,
+          "entropy_bits_per_byte": 7.7691,
+          "theoretical_savings_pct": 2.89,
+          "rans32_savings_pct": 2.56,
+          "nibble_entropy_bits_per_4b": 3.8856,
+          "nibble_theoretical_savings_pct": 2.86
+        }
+      }
+    },
+    {
+      "name": "blk.2.ffn_down_exps.weight",
+      "qtype": "Q4_K",
+      "dims": [
+        512,
+        2048,
+        256
+      ],
+      "tensor_mb": 144.0,
+      "sampled_bytes": 2097072,
+      "raw_entropy_bits_per_byte": 7.7893,
+      "raw_theoretical_savings_pct": 2.63,
+      "rans32_raw_savings_pct": 2.28,
+      "rans32_split_stream_savings_pct": 3.6,
+      "zlib_savings_pct": 1.98,
+      "lzma_savings_pct": 1.36,
+      "streams": {
+        "headers_scales": {
+          "bytes": 233008,
+          "entropy_bits_per_byte": 7.2916,
+          "theoretical_savings_pct": 8.85,
+          "rans32_savings_pct": 8.45
+        },
+        "quant_payload": {
+          "bytes": 1864064,
+          "entropy_bits_per_byte": 7.7323,
+          "theoretical_savings_pct": 3.35,
+          "rans32_savings_pct": 3.0,
+          "nibble_entropy_bits_per_4b": 3.8662,
+          "nibble_theoretical_savings_pct": 3.35
+        }
+      }
+    },
+    {
+      "name": "blk.14.ffn_down_exps.weight",
+      "qtype": "Q4_K",
+      "dims": [
+        512,
+        2048,
+        256
+      ],
+      "tensor_mb": 144.0,
+      "sampled_bytes": 2097072,
+      "raw_entropy_bits_per_byte": 7.7725,
+      "raw_theoretical_savings_pct": 2.84,
+      "rans32_raw_savings_pct": 2.47,
+      "rans32_split_stream_savings_pct": 3.75,
+      "zlib_savings_pct": 2.17,
+      "lzma_savings_pct": 1.54,
+      "streams": {
+        "headers_scales": {
+          "bytes": 233008,
+          "entropy_bits_per_byte": 7.3655,
+          "theoretical_savings_pct": 7.93,
+          "rans32_savings_pct": 7.51
+        },
+        "quant_payload": {
+          "bytes": 1864064,
+          "entropy_bits_per_byte": 7.7099,
+          "theoretical_savings_pct": 3.63,
+          "rans32_savings_pct": 3.29,
+          "nibble_entropy_bits_per_4b": 3.855,
+          "nibble_theoretical_savings_pct": 3.63
+        }
+      }
+    },
+    {
+      "name": "blk.22.ffn_down_exps.weight",
+      "qtype": "Q4_K",
+      "dims": [
+        512,
+        2048,
+        256
+      ],
+      "tensor_mb": 144.0,
+      "sampled_bytes": 2097072,
+      "raw_entropy_bits_per_byte": 7.7791,
+      "raw_theoretical_savings_pct": 2.76,
+      "rans32_raw_savings_pct": 2.38,
+      "rans32_split_stream_savings_pct": 3.63,
+      "zlib_savings_pct": 2.11,
+      "lzma_savings_pct": 1.49,
+      "streams": {
+        "headers_scales": {
+          "bytes": 233008,
+          "entropy_bits_per_byte": 7.376,
+          "theoretical_savings_pct": 7.8,
+          "rans32_savings_pct": 7.38
+        },
+        "quant_payload": {
+          "bytes": 1864064,
+          "entropy_bits_per_byte": 7.7185,
+          "theoretical_savings_pct": 3.52,
+          "rans32_savings_pct": 3.16,
+          "nibble_entropy_bits_per_4b": 3.8593,
+          "nibble_theoretical_savings_pct": 3.52
+        }
+      }
+    },
+    {
+      "name": "blk.32.ffn_down_exps.weight",
+      "qtype": "Q4_K",
+      "dims": [
+        512,
+        2048,
+        256
+      ],
+      "tensor_mb": 144.0,
+      "sampled_bytes": 2097072,
+      "raw_entropy_bits_per_byte": 7.7895,
+      "raw_theoretical_savings_pct": 2.63,
+      "rans32_raw_savings_pct": 2.27,
+      "rans32_split_stream_savings_pct": 3.61,
+      "zlib_savings_pct": 1.98,
+      "lzma_savings_pct": 1.36,
+      "streams": {
+        "headers_scales": {
+          "bytes": 233008,
+          "entropy_bits_per_byte": 7.2783,
+          "theoretical_savings_pct": 9.02,
+          "rans32_savings_pct": 8.59
+        },
+        "quant_payload": {
+          "bytes": 1864064,
+          "entropy_bits_per_byte": 7.7327,
+          "theoretical_savings_pct": 3.34,
+          "rans32_savings_pct": 2.99,
+          "nibble_entropy_bits_per_4b": 3.8664,
+          "nibble_theoretical_savings_pct": 3.34
+        }
+      }
+    }
+  ]
+}

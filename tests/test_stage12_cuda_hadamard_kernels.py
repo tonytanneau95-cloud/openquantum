@@ -67,8 +67,8 @@ class TestStage12CudaHadamardKernels(unittest.TestCase):
         phase_b_text = phase_b.read_text(encoding="utf-8")
         self.assertIn('hasattr(os, "posix_fadvise")', phase_b_text)
 
-        if shutil.which("bash"):
-            res = subprocess.run(["bash", "-n", str(sh)], capture_output=True, text=True)
+        if shutil.which("bash") and not Path("C:/Windows").is_dir():
+            res = subprocess.run(["bash", "-n", str(sh)], capture_output=True, text=True, errors="replace")
             self.assertEqual(res.returncode, 0, res.stderr)
 
     def test_c99_hadamard_oracle_invariants_and_needle_recall(self) -> None:

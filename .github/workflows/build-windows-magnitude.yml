@@ -18,6 +18,16 @@ on:
         required: false
         default: false
         type: boolean
+      enable_turboquant_lm3:
+        description: Also apply OpenQuantum TurboQuant Double-Hadamard + Centered Gaussian Lloyd-Max 3-bit K3/V4 G64 (CUDA sm_80+ & Vulkan sm_75/AMD/Intel, -61.1% K bytes)
+        required: false
+        default: false
+        type: boolean
+      enable_wddm_8gb_headroom:
+        description: Apply OpenQuantum Phase 0 WDDM 8 GiB headroom (512 MiB reserve on <=8 GiB GPUs + OPENQUANTUM_PREFIX_CACHE_MAX_MIB cap)
+        required: false
+        default: true
+        type: boolean
   push:
     tags:
       - "win-v*"
@@ -77,7 +87,18 @@ jobs:
           git apply --check ..\openquantum\patches\magnitude_laptop8_optimizer.patch
           if ($LASTEXITCODE -ne 0) { throw 'OpenQuantum patch failed --check' }
           git apply ..\openquantum\patches\magnitude_laptop8_optimizer.patch
-          if ("${{ inputs.enable_clifford_k2v4 }}" -eq "true") {
+          if ("${{ inputs.enable_wddm_8gb_headroom }}" -ne "false") {
+            Write-Host "[OpenQuantum] Applying Phase 0 WDDM 8 GiB headroom + prefix-cache cap patch..."
+            git apply --check ..\openquantum\patches\magnitude_wddm_8gb_headroom.patch
+            if ($LASTEXITCODE -ne 0) { throw 'WDDM 8 GiB headroom patch failed --check' }
+            git apply ..\openquantum\patches\magnitude_wddm_8gb_headroom.patch
+          }
+          if ("${{ inputs.enable_turboquant_lm3 }}" -eq "true") {
+            Write-Host "[OpenQuantum] Applying TurboQuant Double-Hadamard Lloyd-Max 3-bit K3/V4 G64 (CUDA sm_80+ & Vulkan) patch..."
+            git apply --check ..\openquantum\patches\magnitude_turboquant_lloyd3_sinks.patch
+            if ($LASTEXITCODE -ne 0) { throw 'TurboQuant LM3 patch failed --check' }
+            git apply ..\openquantum\patches\magnitude_turboquant_lloyd3_sinks.patch
+          } elseif ("${{ inputs.enable_clifford_k2v4 }}" -eq "true") {
             Write-Host "[OpenQuantum] Applying Double-Hadamard Clifford K2/V4 G64 (CUDA sm_80+ & Vulkan) patch..."
             git apply --check ..\openquantum\patches\magnitude_hadamard_clifford_k2v4.patch
             if ($LASTEXITCODE -ne 0) { throw 'Clifford K2V4 patch failed --check' }
@@ -90,13 +111,15 @@ jobs:
           }
           Pop-Location
 
-      - name: Run Magnitude Rust watcher::link unit tests
+      - name: Run Magnitude Rust watcher::link & memory::supply unit tests
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           Push-Location magnitude
           cargo test --release --manifest-path inference\Cargo.toml -p magnitude-executor --lib experts::watcher::link
           if ($LASTEXITCODE -ne 0) { throw 'Rust link unit tests failed' }
+          cargo test --release --manifest-path inference\Cargo.toml -p magnitude-executor --lib memory::supply::m5_supply_derivation_tests
+          if ($LASTEXITCODE -ne 0) { throw 'Rust memory::supply unit tests failed' }
           Pop-Location
 
       - name: Verify Vulkan SPIR-V formation (glslang + uniformity) for affine KV kernels
@@ -125,10 +148,25 @@ jobs:
 
       - name: Package portable Win64 ICN bundle (exe + NVRTC runtime + catalog)
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
           $bundleRoot = Join-Path $PWD "dist\magnitude-openquantum-win64-icn"
           $baseUrl = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev%2Fcli%400.3.34/magnitude-icn-base-windows-x64-msvc.tar.gz"
+          try {
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/magnitudedev/magnitude/releases?per_page=10" -Headers @{ "User-Agent" = "openquantum-ci" }
+            foreach ($r in $rel) {
+              $asset = $r.assets | Where-Object { $_.name -eq "magnitude-icn-base-windows-x64-msvc.tar.gz" } | Select-Object -First 1
+              if ($asset) {
+                $baseUrl = $asset.browser_download_url
+                Write-Host "[OpenQuantum] Resolved latest upstream Win64 ICN base: $($r.tag_name)"
+                break
+              }
+            }
+          } catch {
+            Write-Host "[OpenQuantum] Falling back to pinned 0.3.34 ICN base: $_"
+          }
           New-Item -ItemType Directory -Force -Path $bundleRoot | Out-Null
 
           $tgz = Join-Path $PWD "icn-base-win64.tar.gz"
@@ -136,14 +174,45 @@ jobs:
           tar -xzf $tgz -C $bundleRoot
           Remove-Item $tgz -Force
 
+          # Sync matching planner catalog bundle from upstream catalog-inputs artifact when building main
+          try {
+            $headers = @{ "User-Agent" = "openquantum-ci" }
+            if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
+            $arts = Invoke-RestMethod -Uri "https://api.github.com/repos/magnitudedev/magnitude/actions/artifacts?name=catalog-inputs&per_page=5" -Headers $headers
+            $latestArt = $arts.artifacts | Where-Object { -not $_.expired } | Select-Object -First 1
+            if ($latestArt) {
+              $catZip = Join-Path $PWD "catalog-inputs.zip"
+              $catDir = Join-Path $PWD "catalog-inputs-tmp"
+              Invoke-WebRequest -Uri $latestArt.archive_download_url -Headers $headers -OutFile $catZip
+              Expand-Archive -Path $catZip -DestinationPath $catDir -Force
+              $planner = Get-ChildItem -Path $catDir -Recurse -Filter "model-planner-inputs.bundle" | Select-Object -First 1
+              if ($planner) {
+                $catDst = Join-Path $bundleRoot "catalog"
+                New-Item -ItemType Directory -Force -Path $catDst | Out-Null
+                Copy-Item $planner.FullName (Join-Path $catDst "model-planner-inputs.bundle") -Force
+                Write-Host "[OpenQuantum] Synced latest upstream model-planner-inputs.bundle ($($planner.Length) bytes)"
+              }
+              Remove-Item $catZip, $catDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          } catch {
+            Write-Host "[OpenQuantum] Skipping catalog-inputs artifact sync (non-fatal): $_"
+          }
+
           $exeDst = Join-Path $bundleRoot "bin\magnitude-inference.exe"
           Copy-Item "magnitude\inference\target\release\magnitude-inference.exe" $exeDst -Force
 
           $ver = & $exeDst version --json | ConvertFrom-Json
+          $wddmEnabled = ("${{ inputs.enable_wddm_8gb_headroom }}" -ne "false")
+          $lm3Enabled  = ("${{ inputs.enable_turboquant_lm3 }}" -eq "true")
           $k4v4Enabled = ("${{ inputs.enable_hadamard_k4v4 }}" -eq "true")
           $k2v4Enabled = ("${{ inputs.enable_clifford_k2v4 }}" -eq "true")
           $patchDesc = "magnitude_laptop8_optimizer.patch (2-layer Host->VRAM staging)"
-          if ($k2v4Enabled) {
+          if ($wddmEnabled) {
+            $patchDesc += " + magnitude_wddm_8gb_headroom.patch (512 MiB WDDM <=8 GiB + prefix-cache cap)"
+          }
+          if ($lm3Enabled) {
+            $patchDesc += " + magnitude_turboquant_lloyd3_sinks.patch (CUDA sm_80+ & Vulkan, Double-Hadamard Lloyd-Max 3-bit K3/V4 G64, -61.1% K)"
+          } elseif ($k2v4Enabled) {
             $patchDesc += " + magnitude_hadamard_clifford_k2v4.patch (CUDA sm_80+ & Vulkan sm_75/AMD/Intel, -53.3% KV)"
           } elseif ($k4v4Enabled) {
             $patchDesc += " + magnitude_hadamard_rotated_k4v4.patch (CUDA sm_80+ & Vulkan sm_75/AMD/Intel, -33.3% KV)"
@@ -158,10 +227,14 @@ jobs:
 
           Copy-Item "openquantum\scripts\windows_openquantum_magnitude.ps1" "dist\windows_openquantum_magnitude.ps1" -Force
           Copy-Item "openquantum\patches\magnitude_laptop8_optimizer.patch" "dist\magnitude_laptop8_optimizer.patch" -Force
+          Copy-Item "openquantum\patches\magnitude_wddm_8gb_headroom.patch" "dist\magnitude_wddm_8gb_headroom.patch" -Force
           Copy-Item "openquantum\patches\magnitude_hadamard_rotated_k4v4.patch" "dist\magnitude_hadamard_rotated_k4v4.patch" -Force
           Copy-Item "openquantum\patches\magnitude_hadamard_clifford_k2v4.patch" "dist\magnitude_hadamard_clifford_k2v4.patch" -Force
+          Copy-Item "openquantum\patches\magnitude_turboquant_lloyd3_sinks.patch" "dist\magnitude_turboquant_lloyd3_sinks.patch" -Force
 
-          $zipName = if ($k2v4Enabled) {
+          $zipName = if ($lm3Enabled) {
+            "openquantum-magnitude-win64-patched-turboquant-lm3.zip"
+          } elseif ($k2v4Enabled) {
             "openquantum-magnitude-win64-patched-clifford-k2v4.zip"
           } elseif ($k4v4Enabled) {
             "openquantum-magnitude-win64-patched-k4v4.zip"
@@ -174,7 +247,7 @@ jobs:
       - name: Upload patched Win64 bundle artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.enable_clifford_k2v4 && 'openquantum-magnitude-win64-patched-clifford-k2v4' || (inputs.enable_hadamard_k4v4 && 'openquantum-magnitude-win64-patched-k4v4' || 'openquantum-magnitude-win64-patched') }}
+          name: ${{ inputs.enable_turboquant_lm3 && 'openquantum-magnitude-win64-patched-turboquant-lm3' || (inputs.enable_clifford_k2v4 && 'openquantum-magnitude-win64-patched-clifford-k2v4' || (inputs.enable_hadamard_k4v4 && 'openquantum-magnitude-win64-patched-k4v4' || 'openquantum-magnitude-win64-patched')) }}
           path: |
             dist/openquantum-magnitude-win64-patched*.zip
             dist/windows_openquantum_magnitude.ps1

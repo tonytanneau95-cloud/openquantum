@@ -129,8 +129,45 @@ class OpenAIChatTarget:
         return str(msg.get("content") or msg.get("reasoning_content") or "")
 
 
+def _ensure_windows_fcntl_shim() -> None:
+    """Install a thread-safe `fcntl.flock` shim on Windows where POSIX `fcntl` is absent."""
+    if "fcntl" in sys.modules:
+        return
+    try:
+        import fcntl  # noqa: F401
+        return
+    except ImportError:
+        pass
+    import threading
+    import types
+
+    shim = types.ModuleType("fcntl")
+    shim.LOCK_SH = 1  # type: ignore[attr-defined]
+    shim.LOCK_EX = 2  # type: ignore[attr-defined]
+    shim.LOCK_NB = 4  # type: ignore[attr-defined]
+    shim.LOCK_UN = 8  # type: ignore[attr-defined]
+    _guard = threading.Lock()
+    _locks: dict[int, threading.RLock] = {}
+
+    def _flock(fd: Any, op: int) -> None:
+        key = fd.fileno() if hasattr(fd, "fileno") else int(fd)
+        with _guard:
+            lk = _locks.setdefault(key, threading.RLock())
+        if op & 8:
+            try:
+                lk.release()
+            except RuntimeError:
+                pass
+        else:
+            lk.acquire()
+
+    shim.flock = _flock  # type: ignore[attr-defined]
+    sys.modules["fcntl"] = shim
+
+
 def _import_google_harness2() -> tuple[Any, Any, Any, Any, Any]:
     """Import official `google-research/harness2` modules (from `vendor/harness2` or venv)."""
+    _ensure_windows_fcntl_shim()
     vendor_root = Path(__file__).resolve().parent.parent / "vendor" / "harness2"
     if vendor_root.is_dir() and str(vendor_root) not in sys.path:
         sys.path.insert(0, str(vendor_root))
