@@ -1,5 +1,5 @@
 diff --git a/inference/engine/kernels/kernels/attention.seismic b/inference/engine/kernels/kernels/attention.seismic
-index 0b734dc..986cf9e 100644
+index b9428a48c..12e68d82d 100644
 --- a/inference/engine/kernels/kernels/attention.seismic
 +++ b/inference/engine/kernels/kernels/attention.seismic
 @@ -35,8 +35,9 @@
@@ -14,7 +14,7 @@ index 0b734dc..986cf9e 100644
  const AFFINE_VALUE_BITS = 4
  
  fn affine_encode[W, N, C](x: &tensor[W] f32, codes: &mut tensor[N] u32,
-@@ -57,23 +58,34 @@ fn affine_encode[W, N, C](x: &tensor[W] f32, codes: &mut tensor[N] u32,
+@@ -70,23 +71,34 @@ fn affine_encode[W, N, C](x: &tensor[W] f32, codes: &mut tensor[N] u32,
          if f32(scale) > 0.0:
              inverse = 1.0 / f32(scale)
          for i in group * (2 * W / C)..(group + 1) * (2 * W / C):
@@ -58,10 +58,10 @@ index 0b734dc..986cf9e 100644
                  let word = i / (32 / AFFINE_VALUE_BITS)
                  let group = i / AFFINE_GROUP
 diff --git a/inference/engine/kernels/kernels/cpu/lib/attention/history.rs b/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
-index 1332945..d4ea5d6 100644
+index 1018ebd89..58bbbdde0 100644
 --- a/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
 +++ b/inference/engine/kernels/kernels/cpu/lib/attention/history.rs
-@@ -49,12 +49,55 @@ impl GroupCodec {
+@@ -63,12 +63,55 @@ impl GroupCodec {
  /// The portable `affine_encode` of one vector `x` at `bits` code bits: per
  /// group of GROUP values its codes (`GroupCodec`), packed 32 / bits codes per
  /// word, and its (scale, zero) F16 bits.
@@ -119,7 +119,7 @@ index 1332945..d4ea5d6 100644
      for (group, values) in x.chunks_exact(group_width).enumerate() {
          let codec = GroupCodec::of(values, levels);
          for (offset, value) in values.iter().enumerate() {
-@@ -73,6 +116,20 @@ fn affine_encode(x: &[f32], bits: u32, codes: &mut [u32], mut coefficients: Stor
+@@ -87,6 +130,20 @@ fn affine_encode(x: &[f32], bits: u32, codes: &mut [u32], mut coefficients: Stor
  /// held in between.
  #[inline(always)]
  pub fn affine_round_trip(x: &mut [f32], bits: u32) {
@@ -140,7 +140,7 @@ index 1332945..d4ea5d6 100644
      let levels = (1u32 << bits) - 1;
      for values in x.chunks_exact_mut(GROUP) {
          let codec = GroupCodec::of(values, levels);
-@@ -160,12 +217,32 @@ unsafe fn affine_decode_g32_avx2(codes: &[u32], coefficients: &[u16], bits: u32,
+@@ -174,12 +231,32 @@ unsafe fn affine_decode_g32_avx2(codes: &[u32], coefficients: &[u16], bits: u32,
  /// (`attention::Rows`).
  #[inline(always)]
  fn affine_decode(codes: &[u32], coefficients: &[u16], bits: u32, out: &mut [f32]) {
@@ -175,7 +175,7 @@ index 1332945..d4ea5d6 100644
          let groups = out.len() / GROUP;
          let words_needed = groups * (GROUP * bits as usize) / 32;
          if codes.len() >= words_needed && coefficients.len() >= 2 * groups {
-@@ -227,7 +304,7 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
+@@ -241,7 +318,7 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
  
      #[inline(always)]
      unsafe fn next(&self, walk: &mut SlabWalk, w: usize, coefficients: &mut [f32]) -> *const u8 {
@@ -184,7 +184,7 @@ index 1332945..d4ea5d6 100644
          let index = [walk.index(), self.head, 0];
          let (codes, pairs) = (self.codes.row_at(walk, index), self.coefficients.row_at(walk, index));
          assert!(codes.len() * 32 >= w * BITS as usize && pairs.len() >= coefficients.len());
-@@ -260,8 +337,31 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
+@@ -274,8 +351,31 @@ impl<const BITS: u32, C: Element<Storage = u16>> Rows for AffineRows<'_, BITS, C
          unsafe {
              let codes = if BITS == 8 {
                  F8::bytes(row.add(8 * c))
@@ -218,7 +218,7 @@ index 1332945..d4ea5d6 100644
              zero.fma(codes, scale)
          }
 diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
-index d913b01..449067c 100644
+index d913b01bd..449067cf8 100644
 --- a/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
 +++ b/inference/engine/kernels/kernels/cuda/lib/attention/attention.cuh
 @@ -14,6 +14,7 @@
@@ -274,7 +274,7 @@ index d913b01..449067c 100644
  
  #endif
 diff --git a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
-index 02236a7..71eacf4 100644
+index 3a0921ce4..bd84692d7 100644
 --- a/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
 +++ b/inference/engine/kernels/kernels/cuda/lib/attention/history.cuh
 @@ -123,20 +123,42 @@ constexpr int PAIRS = W / GROUP;
@@ -349,7 +349,7 @@ index 02236a7..71eacf4 100644
      }
  };
  
-@@ -175,41 +204,67 @@ template <int B> struct LaneEncoding {
+@@ -175,58 +204,86 @@ template <int B> struct LaneEncoding {
      float zero;
  };
  
@@ -364,41 +364,38 @@ index 02236a7..71eacf4 100644
      typedef LaneCodes<B> Codes;
 -    float low = x[0];
 -    float high = x[0];
--#pragma unroll
++    LaneEncoding<B> e;
+ #pragma unroll
 -    for (int d = 1; d < DPL; ++d) {
 -        low = fminf(low, x[d]);
 -        high = fmaxf(high, x[d]);
 -    }
 -    // The group's range, over its PAIR_LANES neighbouring lanes.
--#pragma unroll
--    for (int offset = 1; offset < PAIR_LANES; offset *= 2) {
--        low = fminf(low, seismic_shfl_xor_f32(low, offset));
--        high = fmaxf(high, seismic_shfl_xor_f32(high, offset));
--    }
--    const float zero = element::F16::round(low);
--    const float scale = element::F16::round((high - low) / static_cast<float>(Codes::levels));
--    const float inverse = scale > 0.0f ? 1.0f / scale : 0.0f;
-     LaneEncoding<B> e;
- #pragma unroll
-     for (int j = 0; j < Codes::words; ++j) e.codes[j] = 0u;
++    for (int j = 0; j < Codes::words; ++j) e.codes[j] = 0u;
 +    if constexpr (B == 3) {
 +        float sum_x = 0.0f;
- #pragma unroll
--    for (int d = 0; d < DPL; ++d) {
--        const float t = __fmaf_rn(x[d] - zero, inverse, 0.5f);
--        const u32 c = min(static_cast<u32>(fmaxf(t, 0.0f)), Codes::levels);
--        e.codes[d * B / 32] |= c << ((d * B) % 32);
--    }
--    e.scale = scale;
--    e.zero = zero;
--    return e;
++#pragma unroll
 +        for (int d = 0; d < DPL; ++d) sum_x += x[d];
 +#pragma unroll
 +        for (int offset = 1; offset < PAIR_LANES; offset *= 2)
 +            sum_x += seismic_shfl_xor_f32(sum_x, offset);
-+        const float zero = element::F16::round(sum_x / static_cast<float>(GROUP));
++        const float mean = fminf(fmaxf(sum_x / static_cast<float>(GROUP), -65504.0f), 65504.0f);
++        const float zero = element::F16::round(mean);
 +        float sum_sq = 0.0f;
-+#pragma unroll
+ #pragma unroll
+-    for (int offset = 1; offset < PAIR_LANES; offset *= 2) {
+-        low = fminf(low, seismic_shfl_xor_f32(low, offset));
+-        high = fmaxf(high, seismic_shfl_xor_f32(high, offset));
+-    }
+-    float zero, scale;
+-    if (isfinite(low) && isfinite(high)) {
+-        const float clow = fminf(fmaxf(low, -65504.0f), 65504.0f);
+-        const float chigh = fminf(fmaxf(high, -65504.0f), 65504.0f);
+-        zero = element::F16::round(clow);
+-        u16 scale_bits = element::F16::store((chigh - clow) / static_cast<float>(Codes::levels));
+-        scale = element::F16::load(scale_bits);
+-        if (__fmaf_rn(static_cast<float>(Codes::levels), scale, zero) > 65504.0f) {
+-            scale_bits = element::F16::store((65504.0f - zero) / static_cast<float>(Codes::levels));
 +        for (int d = 0; d < DPL; ++d) {
 +            const float diff = x[d] - zero;
 +            sum_sq = __fmaf_rn(diff, diff, sum_sq);
@@ -406,7 +403,8 @@ index 02236a7..71eacf4 100644
 +#pragma unroll
 +        for (int offset = 1; offset < PAIR_LANES; offset *= 2)
 +            sum_sq += seismic_shfl_xor_f32(sum_sq, offset);
-+        const float scale = element::F16::round(sqrtf(sum_sq / static_cast<float>(GROUP)));
++        const float rms = fminf(sqrtf(sum_sq / static_cast<float>(GROUP)), 30400.0f);
++        const float scale = element::F16::round(rms);
 +        const float inverse = scale > 0.0f ? 1.0f / scale : 0.0f;
 +        u32 packed = 0u;
 +#pragma unroll
@@ -429,10 +427,44 @@ index 02236a7..71eacf4 100644
 +            low = fminf(low, seismic_shfl_xor_f32(low, offset));
 +            high = fmaxf(high, seismic_shfl_xor_f32(high, offset));
 +        }
-+        const float zero = element::F16::round(low);
-+        const float scale = element::F16::round((high - low) / static_cast<float>(Codes::levels));
++        float zero, scale;
++        if (isfinite(low) && isfinite(high)) {
++            const float clow = fminf(fmaxf(low, -65504.0f), 65504.0f);
++            const float chigh = fminf(fmaxf(high, -65504.0f), 65504.0f);
++            zero = element::F16::round(clow);
++            u16 scale_bits = element::F16::store((chigh - clow) / static_cast<float>(Codes::levels));
+             scale = element::F16::load(scale_bits);
+             if (__fmaf_rn(static_cast<float>(Codes::levels), scale, zero) > 65504.0f) {
+-                scale_bits = static_cast<u16>(scale_bits - 1u);
++                scale_bits = element::F16::store((65504.0f - zero) / static_cast<float>(Codes::levels));
+                 scale = element::F16::load(scale_bits);
++                if (__fmaf_rn(static_cast<float>(Codes::levels), scale, zero) > 65504.0f) {
++                    scale_bits = static_cast<u16>(scale_bits - 1u);
++                    scale = element::F16::load(scale_bits);
++                }
+             }
++        } else {
++            zero = element::F16::round(low);
++            scale = element::F16::round((high - low) / static_cast<float>(Codes::levels));
+         }
+-    } else {
+-        zero = element::F16::round(low);
+-        scale = element::F16::round((high - low) / static_cast<float>(Codes::levels));
+-    }
+-    const float inverse = scale > 0.0f ? 1.0f / scale : 0.0f;
+-    LaneEncoding<B> e;
 +        const float inverse = scale > 0.0f ? 1.0f / scale : 0.0f;
-+#pragma unroll
+ #pragma unroll
+-    for (int j = 0; j < Codes::words; ++j) e.codes[j] = 0u;
+-#pragma unroll
+-    for (int d = 0; d < DPL; ++d) {
+-        const float t = __fmaf_rn(x[d] - zero, inverse, 0.5f);
+-        const u32 c = min(static_cast<u32>(fmaxf(t, 0.0f)), Codes::levels);
+-        e.codes[d * B / 32] |= c << ((d * B) % 32);
+-    }
+-    e.scale = scale;
+-    e.zero = zero;
+-    return e;
 +        for (int d = 0; d < DPL; ++d) {
 +            const float t = __fmaf_rn(x[d] - zero, inverse, 0.5f);
 +            const u32 c = min(static_cast<u32>(fmaxf(t, 0.0f)), Codes::levels);
@@ -445,7 +477,7 @@ index 02236a7..71eacf4 100644
  }
  
  // Stores a warp's encoding of one vector: its codes at `row` (its code row)
-@@ -218,7 +273,29 @@ template <int B>
+@@ -235,7 +292,29 @@ template <int B>
  __device__ __forceinline__ void store_encoding(const LaneEncoding<B> &e, u32 *row,
                                                 const element::Out<element::F16> &pairs, int lane) {
      typedef LaneCodes<B> Codes;
@@ -476,7 +508,7 @@ index 02236a7..71eacf4 100644
          u32 *dst = row + lane * Codes::words;
          if constexpr (Codes::words % 4 == 0) {
              if ((reinterpret_cast<u64>(dst) & 15u) == 0) {
-@@ -397,7 +474,8 @@ struct AffineHistory {
+@@ -414,7 +493,8 @@ struct AffineHistory {
  // `pair`, rounding once (the F32 fma rounded to F16 gives the same operands on
  // the goldens), two dimensions per instruction. Every affine operand, history
  // or fresh, is decoded here.
@@ -486,7 +518,7 @@ index 02236a7..71eacf4 100644
  
  __device__ __forceinline__ u32 half_decode(u32 biased, u32 pair) {
      const u32 scales = __byte_perm(pair, 0, 0x1010);
-@@ -433,19 +511,53 @@ __device__ __forceinline__ uint4 value_chunk(u32 word, u32 pair) {
+@@ -450,53 +530,118 @@ __device__ __forceinline__ uint4 value_chunk(u32 word, u32 pair) {
                        half_decode(biased[2], pair), half_decode(biased[3], pair));
  }
  
@@ -549,21 +581,20 @@ index 02236a7..71eacf4 100644
      }
  }
  
-@@ -454,28 +566,69 @@ __device__ __forceinline__ void decoded(const LaneEncoding<B> &e, float (&x)[DPL
- // of PIECE columns (PIECES per head, PIECE_CHUNKS 16-byte chunks each); value
- // windows of WINDOW columns (WINDOW_CHUNKS chunks); PRODUCERS producer threads
- // (0 without producer warps); and `swizzled<ROW_CHUNKS>(row, chunk)`, a
+ // Affine history tiles decoded into the swizzled operand tiles of a flash
+-// attention body, whose layout `Tile` supplies: KEYS rows a tile; key pieces
+-// of PIECE columns (PIECES per head, PIECE_CHUNKS 16-byte chunks each); value
+-// windows of WINDOW columns (WINDOW_CHUNKS chunks); PRODUCERS producer threads
+-// (0 without producer warps); and `swizzled<ROW_CHUNKS>(row, chunk)`, a
 -// chunk's byte offset in a tile. A code piece is 16 bytes of one row's codes,
 -// all in one group.
-+// chunk's byte offset in a tile.
++// attention body.
  template <class Tile> struct AffineTiles {
      static constexpr int PRODUCER_STRIDE = Tile::PRODUCERS > 0 ? Tile::PRODUCERS : 1;
 -    // Key code pieces of one staged key piece.
-+    // Key code 16-byte pieces of one staged key piece (6 for W=256 K3, 3 for W=128 K3).
      static constexpr int KEY_PIECES = Tile::PIECE * KEY_BITS / 128;
-+    // Logical decode units per row: 32-code (3 u32 = 12 B) blocks for K3, 16-byte pieces otherwise.
+-    // Value pieces of one output window.
 +    static constexpr int KEY_UNITS = (KEY_BITS == 3) ? (Tile::PIECE / 32) : KEY_PIECES;
-     // Value pieces of one output window.
      static constexpr int VALUE_PIECES = Tile::WINDOW * VALUE_BITS / 128;
 -    static constexpr int KEY_ITEMS = (Tile::KEYS * KEY_PIECES + PRODUCER_STRIDE - 1) / PRODUCER_STRIDE;
 +    static constexpr int KEY_ITEMS = (Tile::KEYS * KEY_UNITS + PRODUCER_STRIDE - 1) / PRODUCER_STRIDE;
@@ -577,7 +608,6 @@ index 02236a7..71eacf4 100644
  
 -    // Key piece p of tile row r (16 codes, `bits`) decoded with its group's
 -    // `pair` into its two operand chunks of key tile `k_tile`.
-+    // Key unit p of tile row r decoded with its group's `pair` into key tile `k_tile`.
      __device__ static __forceinline__ void put_key(u8 *k_tile, int r, int p, const uint4 &bits, u32 pair) {
 -        *reinterpret_cast<uint4 *>(k_tile + Tile::template swizzled<Tile::PIECE_CHUNKS>(r, 2 * p)) =
 -            key_chunk(bits.x, bits.y, pair);
@@ -630,8 +660,17 @@ index 02236a7..71eacf4 100644
 +        }
      }
  
-     // Value piece p of tile row r (32 codes, `bits`) decoded with its group's
-@@ -496,10 +649,18 @@ template <class Tile> struct AffineTiles {
+-    // Value piece p of tile row r (32 codes, `bits`) decoded with its group's
+-    // `pair` into its four operand chunks of value tile `v_tile`.
+     __device__ static __forceinline__ void put_value(u8 *v_tile, int r, int p, const uint4 &bits, u32 pair) {
+         *reinterpret_cast<uint4 *>(v_tile + Tile::template swizzled<Tile::WINDOW_CHUNKS>(r, 4 * p)) =
+             value_chunk(bits.x, pair);
+@@ -508,15 +653,21 @@ template <class Tile> struct AffineTiles {
+             value_chunk(bits.w, pair);
+     }
+ 
+-    // Piece p of tile row r of history vectors `v` decoded into the operand
+-    // tiles: of key piece `piece`, or of the value window from `column0`.
      __device__ static __forceinline__ void produce_piece(const AffineReads::Vectors &v, bool value, int r, int p,
                                                           int piece, int column0, u8 *k_tile, u8 *v_tile) {
          if (!value) {
@@ -654,8 +693,21 @@ index 02236a7..71eacf4 100644
          } else {
              const int code = column0 * VALUE_BITS / 128 + p;
              const uint4 bits = seismic_ld_nc_v4(v.value_codes + code * 4);
-@@ -521,21 +682,28 @@ template <class Tile> struct AffineTiles {
-     // `[first, first + rows)`. Every load is issued before any is used.
+@@ -525,8 +676,6 @@ template <class Tile> struct AffineTiles {
+         }
+     }
+ 
+-    // A producer thread's codes and (scale, zero) pairs of one affine unit,
+-    // held in registers between their loads and their decode.
+     struct ProducedCodes {
+         uint4 key_bits[KEY_ITEMS];
+         u32 key_pairs[KEY_ITEMS];
+@@ -534,25 +683,30 @@ template <class Tile> struct AffineTiles {
+         u32 value_pairs[VALUE_ITEMS];
+     };
+ 
+-    // Producer thread `thread`'s loads of a contiguous affine history slice
+-    // `[first, first + rows)`. Every load is issued before any is used.
      __device__ static __forceinline__ ProducedCodes fetch_produced(const AffineReads &history, int first, int rows,
                                                                     int kv, int piece, int column0, int thread) {
 -        const int key_piece0 = piece * KEY_PIECES;
@@ -689,8 +741,14 @@ index 02236a7..71eacf4 100644
              }
          }
  #pragma unroll
-@@ -560,22 +728,29 @@ template <class Tile> struct AffineTiles {
-     // contiguous `fetch_produced`.
+@@ -571,28 +725,31 @@ template <class Tile> struct AffineTiles {
+         return codes;
+     }
+ 
+-    // Producer thread `thread`'s loads of `rows` affine history tokens held in
+-    // warp lanes (`st` in lane r holds token for row r). Every load is issued
+-    // before any is used, pipelining straddled/selected tiles identically to
+-    // contiguous `fetch_produced`.
      __device__ static __forceinline__ ProducedCodes fetch_produced_tokens(const AffineReads &history, int st, int rows,
                                                                            int kv, int piece, int column0, int thread) {
 -        const int key_piece0 = piece * KEY_PIECES;
@@ -725,7 +783,16 @@ index 02236a7..71eacf4 100644
              }
          }
  #pragma unroll
-@@ -604,8 +779,8 @@ template <class Tile> struct AffineTiles {
+@@ -612,17 +769,14 @@ template <class Tile> struct AffineTiles {
+         return codes;
+     }
+ 
+-    // Producer thread `thread`'s fetched codes of rows [0, rows) decoded into
+-    // the K operand tile (key piece `piece`) and, with the last piece, the V
+-    // operand tile, each code piece with its group's (scale, zero) pair.
+     __device__ static __forceinline__ void store_produced(const ProducedCodes &codes, u8 *k_tile, u8 *v_tile,
+                                                           int rows, int piece, int thread) {
+         const bool values = piece + 1 == Tile::PIECES;
  #pragma unroll
          for (int k = 0; k < KEY_ITEMS; ++k) {
              const int index = thread + k * Tile::PRODUCERS;
@@ -736,7 +803,7 @@ index 02236a7..71eacf4 100644
          }
  #pragma unroll
          for (int k = 0; k < VALUE_ITEMS; ++k) {
-@@ -616,19 +791,9 @@ template <class Tile> struct AffineTiles {
+@@ -633,19 +787,8 @@ template <class Tile> struct AffineTiles {
          }
      }
  
@@ -753,13 +820,12 @@ index 02236a7..71eacf4 100644
 -    // / GROUP] u32.
 -    static constexpr int KEY_PAIR_CHUNKS = Tile::PIECE / GROUP * 4 / 16;
 -    static constexpr int VALUE_PAIR_CHUNKS = Tile::WINDOW / GROUP * 4 / 16;
-+    // Affine history decoded by the MMA warps themselves (no producer warps).
 +    static constexpr int KEY_PAIR_CHUNKS = ((Tile::PIECE / GROUP) * 4 + 15) / 16;
 +    static constexpr int VALUE_PAIR_CHUNKS = ((Tile::WINDOW / GROUP) * 4 + 15) / 16;
      static constexpr int KEY_ROW_CHUNKS = KEY_PIECES + KEY_PAIR_CHUNKS;
      static constexpr int CODE_ROW_CHUNKS = KEY_ROW_CHUNKS + VALUE_PIECES + VALUE_PAIR_CHUNKS;
      static constexpr int CODE_STAGE_BYTES = Tile::KEYS * CODE_ROW_CHUNKS * 16;
-@@ -636,13 +801,7 @@ template <class Tile> struct AffineTiles {
+@@ -653,13 +796,6 @@ template <class Tile> struct AffineTiles {
      static constexpr int VALUE_CODES_AT = KEY_PAIRS_AT + Tile::KEYS * KEY_PAIR_CHUNKS * 16;
      static constexpr int VALUE_PAIRS_AT = VALUE_CODES_AT + Tile::KEYS * VALUE_PIECES * 16;
  
@@ -770,11 +836,10 @@ index 02236a7..71eacf4 100644
 -    // consecutive threads per row, so each locates its row's slab once and a
 -    // row's chunks are copied contiguously. A zero row, or one past `rows`, is
 -    // zero codes and pairs (they decode to exact zeros).
-+    // Copy the affine unit's history rows [0, rows) into code stage `codes`.
      template <class Keys>
      __device__ static __forceinline__ void stage_codes(const AffineReads &history, u8 *codes, const Keys &keys,
                                                         int rows, int kv, int piece, int column0, int thread,
-@@ -652,11 +811,10 @@ template <class Tile> struct AffineTiles {
+@@ -669,11 +805,10 @@ template <class Tile> struct AffineTiles {
          const int raw = keys(min(r, Tile::KEYS - 1));
          const int token = r < rows ? raw : -1;
          const bool live = token >= 0;
@@ -787,13 +852,13 @@ index 02236a7..71eacf4 100644
          const u8 *key_pairs = reinterpret_cast<const u8 *>(v.key_pairs) + piece * Tile::PIECE / GROUP * 4;
          const u8 *value_codes = reinterpret_cast<const u8 *>(v.value_codes) + column0 / 2;
          const u8 *value_pairs = reinterpret_cast<const u8 *>(v.value_pairs) + column0 / GROUP * 4;
-@@ -685,17 +843,24 @@ template <class Tile> struct AffineTiles {
+@@ -701,18 +836,23 @@ template <class Tile> struct AffineTiles {
+         }
      }
  
-     // Decode rows [0, rows) of code stage `codes` into the K operand tile
+-    // Decode rows [0, rows) of code stage `codes` into the K operand tile
 -    // and, with the last piece (`values`), the V operand tile, by `threads`
 -    // threads of which this is `thread`.
-+    // and, with the last piece (`values`), the V operand tile.
      __device__ static __forceinline__ void decode_codes(const u8 *codes, u8 *k_tile, u8 *v_tile, bool values,
                                                          int rows, int thread, int threads) {
 -        for (int index = thread; index < rows * KEY_PIECES; index += threads) {
@@ -822,7 +887,7 @@ index 02236a7..71eacf4 100644
          if (!values) return;
          for (int index = thread; index < rows * VALUE_PIECES; index += threads) {
 diff --git a/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl b/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl
-index 636e793..d458654 100644
+index 636e7930d..d458654d5 100644
 --- a/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl
 +++ b/inference/engine/kernels/kernels/vulkan/lib/attention/attention.glsl
 @@ -24,6 +24,9 @@
@@ -857,7 +922,7 @@ index 636e793..d458654 100644
  
  // Appends lane `lane`'s columns of one kv head row at history row
 diff --git a/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl b/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl
-index 35f9ab0..d6e5f4f 100644
+index 322af6724..2a8acdb2e 100644
 --- a/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl
 +++ b/inference/engine/kernels/kernels/vulkan/lib/attention/history.glsl
 @@ -42,9 +42,13 @@
@@ -912,7 +977,19 @@ index 35f9ab0..d6e5f4f 100644
          const uvec4 words = element_uvec4_at(row + uint64_t(lane) * 16ul);
          [[unroll]] for (uint j = 0u; j < 4u; ++j)
              w[j] = words[j];
-@@ -127,8 +151,10 @@ float history_code_at(const uint b, uint word, const uint shift) {
+@@ -116,10 +140,7 @@ void history_lane_load(const uint b, uint64_t row, uint lane, out uint w[HISTORY
+     }
+ }
+ 
+-// The B-bit code at bit `shift` of `word`, as F32 (exact). The code becomes
+-// the top mantissa bits of 1 + code / 2^B, which one exact FMA rescales:
+-// shifts and a logic op instead of an integer conversion (a quarter-rate
+-// instruction on NVIDIA hardware).
++// The B-bit code at bit `shift` of `word`, as F32 (exact).
+ float history_code_at(const uint b, uint word, const uint shift) {
+     const uint top = 23u - b;
+     const uint placed = shift <= top ? word << (top - shift) : word >> (shift - top);
+@@ -127,96 +148,153 @@ float history_code_at(const uint b, uint word, const uint shift) {
      return seismic_fma_rn(mantissa, float(1u << b), -float(1u << b));
  }
  
@@ -924,17 +1001,22 @@ index 35f9ab0..d6e5f4f 100644
      return history_code_at(b, w[(i * b) / 32u], (i * b) % 32u);
  }
  
-@@ -140,64 +166,122 @@ float history_decoded(const uint b, uint w[HISTORY_LANE_WORDS], vec2 sz, uint i)
+-// Code i of this lane's codes decoded with its group's pair `sz` (scale,
+-// zero): code * scale + zero, one F32 FMA. Every read of an affine element
+-// decodes through it.
++// Code i of this lane's codes decoded with its group's pair `sz` (scale, zero).
+ float history_decoded(const uint b, uint w[HISTORY_LANE_WORDS], vec2 sz, uint i) {
+     return seismic_fma_rn(history_code(b, w, i), sz.x, sz.y);
  }
  
- // The B-bit encoding of one vector held by a subgroup (each lane owns its E
+-// The B-bit encoding of one vector held by a subgroup (each lane owns its E
 -// columns): this lane's codes `w`, code i at bits B * i of word (i * B) / 32
 -// (as `history_lane_load` reads them), and its group's f16-rounded (scale,
 -// zero) pair `sz`. Per group, zero = f16(min), scale = f16((max - min) / L),
 -// code = min(L, u32(fma(x - zero, 1 / scale, 0.5))), 0 when scale is 0. The
 -// whole subgroup calls it.
-+// columns): centered Gaussian Lloyd-Max for B == 3, affine min/max otherwise.
-+// Wave32/Wave64 uniform via `seismic_steer`.
++// The B-bit encoding of one vector held by a subgroup (centered Gaussian Lloyd-Max for B == 3,
++// F16-clamped affine min/max otherwise). Wave32/Wave64 uniform via `seismic_steer`.
  void history_quantize(const uint b, float x[ATTENTION_E], out uint w[HISTORY_LANE_WORDS], out vec2 sz) {
 -    const uint levels = history_levels(b);
 -    float low = x[0], high = x[0];
@@ -947,17 +1029,8 @@ index 35f9ab0..d6e5f4f 100644
 -        if (offset < HISTORY_PAIR_LANES) {
 -            low = min(low, subgroupShuffleXor(low, offset));
 -            high = max(high, subgroupShuffleXor(high, offset));
--        }
--    }
--    const float zero = element_round(ELEMENT_F16, low);
--    const float scale = element_round(ELEMENT_F16, seismic_div_rn(high - low, float(levels)));
--    const float inverse = scale > 0.0 ? seismic_div_rn(1.0, scale) : 0.0;
-     [[unroll]] for (uint j = 0u; j < HISTORY_LANE_WORDS; ++j)
-         w[j] = 0u;
--    [[unroll]] for (uint i = 0u; i < ATTENTION_E; ++i) {
--        const float t = seismic_fma_rn(x[i] - zero, inverse, 0.5);
--        const uint c = min(uint(max(t, 0.0)), levels);
--        w[(i * b) / 32u] |= c << ((i * b) % 32u);
++    [[unroll]] for (uint j = 0u; j < HISTORY_LANE_WORDS; ++j)
++        w[j] = 0u;
 +    sz = vec2(0.0);
 +    bool is_lm3;
 +    if (seismic_steer(is_lm3, b == 3u)) {
@@ -968,7 +1041,7 @@ index 35f9ab0..d6e5f4f 100644
 +            if (offset < HISTORY_PAIR_LANES)
 +                sum_x += subgroupShuffleXor(sum_x, offset);
 +        }
-+        const float zero = element_round(ELEMENT_F16, seismic_div_rn(sum_x, float(HISTORY_GROUP)));
++        const float zero = element_round(ELEMENT_F16, clamp(seismic_div_rn(sum_x, float(HISTORY_GROUP)), -65504.0, 65504.0));
 +        float sum_sq = 0.0;
 +        [[unroll]] for (uint i = 0u; i < ATTENTION_E; ++i) {
 +            const float d = x[i] - zero;
@@ -978,7 +1051,7 @@ index 35f9ab0..d6e5f4f 100644
 +            if (offset < HISTORY_PAIR_LANES)
 +                sum_sq += subgroupShuffleXor(sum_sq, offset);
 +        }
-+        const float scale = element_round(ELEMENT_F16, sqrt(seismic_div_rn(sum_sq, float(HISTORY_GROUP))));
++        const float scale = element_round(ELEMENT_F16, min(sqrt(seismic_div_rn(sum_sq, float(HISTORY_GROUP))), 30400.0));
 +        const float inverse = scale > 0.0 ? seismic_div_rn(1.0, scale) : 0.0;
 +        if (is_lm3) {
 +            uint packed = 0u;
@@ -986,8 +1059,23 @@ index 35f9ab0..d6e5f4f 100644
 +                packed |= history_lm3_quant_scalar((x[i] - zero) * inverse) << (3u * i);
 +            w[0] = packed;
 +            sz = vec2(scale, zero);
-+        }
-+    }
+         }
+     }
+-    float zero, scale;
+-    if (!isinf(low) && !isnan(low) && !isinf(high) && !isnan(high)) {
+-        const float clow = clamp(low, -65504.0, 65504.0);
+-        const float chigh = clamp(high, -65504.0, 65504.0);
+-        zero = element_round(ELEMENT_F16, clow);
+-        scale = element_round(ELEMENT_F16, seismic_div_rn(chigh - clow, float(levels)));
+-        if (seismic_fma_rn(float(levels), scale, zero) > 65504.0) {
+-            scale = element_round(ELEMENT_F16, seismic_div_rn(65504.0 - zero, float(levels)));
+-            if (seismic_fma_rn(float(levels), scale, zero) > 65504.0) {
+-                const uint bits = floatBitsToUint(scale);
+-                const uint exp = (bits >> 23u) & 255u;
+-                const float ulp = (bits & 0x7fffffu) != 0u
+-                    ? uintBitsToFloat((exp - 10u) << 23u)
+-                    : uintBitsToFloat((exp - 11u) << 23u);
+-                scale = element_round(ELEMENT_F16, scale - ulp);
 +    bool is_aff;
 +    if (seismic_steer(is_aff, b != 3u)) {
 +        const uint levels = history_levels(b);
@@ -1000,11 +1088,33 @@ index 35f9ab0..d6e5f4f 100644
 +            if (offset < HISTORY_PAIR_LANES) {
 +                low = min(low, subgroupShuffleXor(low, offset));
 +                high = max(high, subgroupShuffleXor(high, offset));
-+            }
-+        }
+             }
+         }
+-    } else {
+-        zero = element_round(ELEMENT_F16, low);
+-        scale = element_round(ELEMENT_F16, seismic_div_rn(high - low, float(levels)));
 +        if (is_aff) {
-+            const float zero = element_round(ELEMENT_F16, low);
-+            const float scale = element_round(ELEMENT_F16, seismic_div_rn(high - low, float(levels)));
++            float zero, scale;
++            if (!isinf(low) && !isnan(low) && !isinf(high) && !isnan(high)) {
++                const float clow = clamp(low, -65504.0, 65504.0);
++                const float chigh = clamp(high, -65504.0, 65504.0);
++                zero = element_round(ELEMENT_F16, clow);
++                scale = element_round(ELEMENT_F16, seismic_div_rn(chigh - clow, float(levels)));
++                if (seismic_fma_rn(float(levels), scale, zero) > 65504.0) {
++                    scale = element_round(ELEMENT_F16, seismic_div_rn(65504.0 - zero, float(levels)));
++                    if (seismic_fma_rn(float(levels), scale, zero) > 65504.0) {
++                        const uint bits = floatBitsToUint(scale);
++                        const uint exp = (bits >> 23u) & 255u;
++                        const float ulp = (bits & 0x7fffffu) != 0u
++                            ? uintBitsToFloat((exp - 10u) << 23u)
++                            : uintBitsToFloat((exp - 11u) << 23u);
++                        scale = element_round(ELEMENT_F16, scale - ulp);
++                    }
++                }
++            } else {
++                zero = element_round(ELEMENT_F16, low);
++                scale = element_round(ELEMENT_F16, seismic_div_rn(high - low, float(levels)));
++            }
 +            const float inverse = scale > 0.0 ? seismic_div_rn(1.0, scale) : 0.0;
 +            [[unroll]] for (uint i = 0u; i < ATTENTION_E; ++i) {
 +                const float t = seismic_fma_rn(x[i] - zero, inverse, 0.5);
@@ -1014,10 +1124,18 @@ index 35f9ab0..d6e5f4f 100644
 +            sz = vec2(scale, zero);
 +        }
      }
+-    const float inverse = scale > 0.0 ? seismic_div_rn(1.0, scale) : 0.0;
+-    [[unroll]] for (uint j = 0u; j < HISTORY_LANE_WORDS; ++j)
+-        w[j] = 0u;
+-    [[unroll]] for (uint i = 0u; i < ATTENTION_E; ++i) {
+-        const float t = seismic_fma_rn(x[i] - zero, inverse, 0.5);
+-        const uint c = min(uint(max(t, 0.0)), levels);
+-        w[(i * b) / 32u] |= c << ((i * b) % 32u);
+-    }
 -    sz = vec2(scale, zero);
- }
- 
- // This lane's share of a code row's words from its codes `w`
+-}
+-
+-// This lane's share of a code row's words from its codes `w`
 -// (`history_quantize`): the number of words it stores from word
 -// lane * E * B / 32, held in `w`. With E * B >= 32 they are its own E * B / 32
 -// words; else 32 / (E * B) neighbouring lanes share a word, joined into the
@@ -1025,7 +1143,10 @@ index 35f9ab0..d6e5f4f 100644
 -// hardware subgroup calls it; `b` may differ across it (a key and a value
 -// encoded side by side), so each join step runs where any lane shares a
 -// word, and only those lanes take it.
-+// (`history_quantize`), including exact 3-bit packing (32 codes -> 3 u32).
++}
++
++// This lane's share of a code row's words from its codes `w`,
++// including exact 3-bit packing (32 codes -> 3 u32).
  uint history_lane_words(const uint b, inout uint w[HISTORY_LANE_WORDS], uint lane) {
 +    uint out_words = (ATTENTION_E * b) / 32u;
 +    bool is_lm3;
@@ -1093,7 +1214,7 @@ index 35f9ab0..d6e5f4f 100644
  }
  
  // Stores one vector's encoding as its code row at byte address `row` and its
-@@ -362,10 +446,27 @@ vec4 history_unpack_u8(uint word) {
+@@ -381,10 +459,27 @@ vec4 history_unpack_u8(uint word) {
      return uintBitsToFloat(((uvec4(word) >> uvec4(0u, 8u, 16u, 24u)) & 0xffu) | 0x4b000000u) - 8388608.0;
  }
  
@@ -1123,7 +1244,7 @@ index 35f9ab0..d6e5f4f 100644
          const uvec2 pair = element_uvec2_at(word);
          const vec4 lo = history_unpack_u8(pair.x);
          const vec4 hi = history_unpack_u8(pair.y);
-@@ -376,7 +477,8 @@ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uin
+@@ -395,7 +490,8 @@ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uin
              odd[i] = seismic_fma_rn(odd[i], sz.x, sz.y);
          }
          return element_pack8(ELEMENT_F16, even, odd);
@@ -1133,7 +1254,7 @@ index 35f9ab0..d6e5f4f 100644
          const uint w0 = element_u32_at(word);
          vec4 even = history_unpack_u8(w0 & 0x0f0f0f0fu);
          vec4 odd = history_unpack_u8((w0 >> 4u) & 0x0f0f0f0fu);
-@@ -385,6 +487,39 @@ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uin
+@@ -404,6 +500,39 @@ uvec4 history_piece_affine(const uint b, uint64_t code_row, Stored pair_row, uin
              odd[i] = seismic_fma_rn(odd[i], sz.x, sz.y);
          }
          return element_pack8(ELEMENT_F16, even, odd);
@@ -1173,7 +1294,7 @@ index 35f9ab0..d6e5f4f 100644
      }
  }
  #endif
-@@ -501,16 +636,18 @@ uint64_t history_keywise_row(const bool contiguous, uint64_t rows, uint64_t row_
+@@ -520,16 +649,18 @@ uint64_t history_keywise_row(const bool contiguous, uint64_t rows, uint64_t row_
  // holds HISTORY_STAGE_CHUNK key code bytes, or a value's codes
  // (HISTORY_VALUE_PIECES uvec4) then its coefficient pairs, then a pad keeping
  // a quarter subgroup's row reads on distinct banks.
@@ -1198,7 +1319,7 @@ index 35f9ab0..d6e5f4f 100644
  void history_keywise_group(uint group, uvec4 low, uvec4 high, vec2 sz, uint queries, uint sums, uint head0,
      inout float score[ATTENTION_HEADS]) {
      float dot[ATTENTION_HEADS];
-@@ -534,28 +671,113 @@ void history_keywise_group(uint group, uvec4 low, uvec4 high, vec2 sz, uint quer
+@@ -553,28 +684,113 @@ void history_keywise_group(uint group, uvec4 low, uvec4 high, vec2 sz, uint quer
          score[g] = seismic_fma_rn(sz.x, dot[g],
              seismic_fma_rn(sz.y, seismic_shared_f32[sums + (head0 + g) * HISTORY_PAIRS + group], score[g]));
  }
@@ -1317,7 +1438,7 @@ index 35f9ab0..d6e5f4f 100644
          }
          // The tile's previous rows are read.
          subgroupBarrier();
-@@ -565,12 +787,22 @@ void history_keywise_score(const uint last, const bool contiguous, history_sourc
+@@ -584,12 +800,22 @@ void history_keywise_score(const uint last, const bool contiguous, history_sourc
          }
          subgroupMemoryBarrierShared();
          subgroupBarrier();
@@ -1343,7 +1464,7 @@ index 35f9ab0..d6e5f4f 100644
          }
      }
  }
-@@ -755,10 +987,20 @@ void history_keywise_fresh_score(uint key, uint tile, uint queries, uint sums, u
+@@ -774,10 +1000,20 @@ void history_keywise_fresh_score(uint key, uint tile, uint queries, uint sums, u
      [[unroll]] for (uint g = 0u; g < ATTENTION_HEADS; ++g)
          score[g] = 0.0;
      [[unroll]] for (uint group = 0u; group < HISTORY_PAIRS; ++group)
