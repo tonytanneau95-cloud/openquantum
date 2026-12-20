@@ -3666,6 +3666,1211 @@
           ]
         }
       }
+    },
+    {
+      "label": "OpenQuantum TurboQuant LM3 3-bit Vulkan",
+      "slug": "openquantum_turboquant_lm3_3_bit_vulkan",
+      "native_build": "0.1.0+src.8d5cb583389f2182e78e7f43",
+      "peak_vram_mib": {
+        "hard_8k": 6790,
+        "ruler_131072": 6782
+      },
+      "suites": {
+        "mmlu_pro": {
+          "tasks_total": 40,
+          "passed": 30,
+          "pass_rate": 0.75,
+          "wilson_95ci": [
+            0.5981,
+            0.8581
+          ],
+          "mean_decode_tok_s": 6.107,
+          "mean_completion_tokens": 311.6,
+          "tasks": [
+            {
+              "task_id": "mmlupro_3120",
+              "category": "biology",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 380,
+              "decode_tok_s": 8.008,
+              "wall_s": 90.19
+            },
+            {
+              "task_id": "mmlupro_70",
+              "category": "business",
+              "gold": "I",
+              "extracted": "I",
+              "passed": true,
+              "completion_tokens": 103,
+              "decode_tok_s": 4.688,
+              "wall_s": 44.8
+            },
+            {
+              "task_id": "mmlupro_4632",
+              "category": "chemistry",
+              "gold": "G",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 768,
+              "decode_tok_s": 5.701,
+              "wall_s": 158.97
+            },
+            {
+              "task_id": "mmlupro_10710",
+              "category": "computer science",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 193,
+              "decode_tok_s": 7.4,
+              "wall_s": 45.34
+            },
+            {
+              "task_id": "mmlupro_7683",
+              "category": "economics",
+              "gold": "A",
+              "extracted": "A",
+              "passed": true,
+              "completion_tokens": 430,
+              "decode_tok_s": 4.39,
+              "wall_s": 116.75
+            },
+            {
+              "task_id": "mmlupro_6161",
+              "category": "health",
+              "gold": "B",
+              "extracted": "B",
+              "passed": true,
+              "completion_tokens": 129,
+              "decode_tok_s": 6.137,
+              "wall_s": 37.73
+            },
+            {
+              "task_id": "mmlupro_4669",
+              "category": "history",
+              "gold": "D",
+              "extracted": "D",
+              "passed": true,
+              "completion_tokens": 81,
+              "decode_tok_s": 5.942,
+              "wall_s": 33.38
+            },
+            {
+              "task_id": "mmlupro_1592",
+              "category": "law",
+              "gold": "C",
+              "extracted": "E",
+              "passed": false,
+              "completion_tokens": 309,
+              "decode_tok_s": 8.058,
+              "wall_s": 57.97
+            },
+            {
+              "task_id": "mmlupro_7687",
+              "category": "math",
+              "gold": "H",
+              "extracted": "A",
+              "passed": false,
+              "completion_tokens": 373,
+              "decode_tok_s": 6.106,
+              "wall_s": 79.02
+            },
+            {
+              "task_id": "mmlupro_10774",
+              "category": "philosophy",
+              "gold": "A",
+              "extracted": "A",
+              "passed": true,
+              "completion_tokens": 219,
+              "decode_tok_s": 7.517,
+              "wall_s": 47.22
+            },
+            {
+              "task_id": "mmlupro_9189",
+              "category": "physics",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 654,
+              "decode_tok_s": 5.619,
+              "wall_s": 136.28
+            },
+            {
+              "task_id": "mmlupro_3121",
+              "category": "biology",
+              "gold": "B",
+              "extracted": "B",
+              "passed": true,
+              "completion_tokens": 191,
+              "decode_tok_s": 6.466,
+              "wall_s": 48.23
+            },
+            {
+              "task_id": "mmlupro_71",
+              "category": "business",
+              "gold": "F",
+              "extracted": "F",
+              "passed": true,
+              "completion_tokens": 330,
+              "decode_tok_s": 4.81,
+              "wall_s": 85.25
+            },
+            {
+              "task_id": "mmlupro_4633",
+              "category": "chemistry",
+              "gold": "C",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 768,
+              "decode_tok_s": 5.247,
+              "wall_s": 170.89
+            },
+            {
+              "task_id": "mmlupro_10711",
+              "category": "computer science",
+              "gold": "E",
+              "extracted": "E",
+              "passed": true,
+              "completion_tokens": 92,
+              "decode_tok_s": 4.679,
+              "wall_s": 45.62
+            },
+            {
+              "task_id": "mmlupro_7684",
+              "category": "economics",
+              "gold": "I",
+              "extracted": "E",
+              "passed": false,
+              "completion_tokens": 501,
+              "decode_tok_s": 7.351,
+              "wall_s": 89.38
+            },
+            {
+              "task_id": "mmlupro_6162",
+              "category": "health",
+              "gold": "A",
+              "extracted": "A",
+              "passed": true,
+              "completion_tokens": 69,
+              "decode_tok_s": 5.107,
+              "wall_s": 33.19
+            },
+            {
+              "task_id": "mmlupro_4670",
+              "category": "history",
+              "gold": "D",
+              "extracted": "D",
+              "passed": true,
+              "completion_tokens": 140,
+              "decode_tok_s": 6.952,
+              "wall_s": 38.31
+            },
+            {
+              "task_id": "mmlupro_1593",
+              "category": "law",
+              "gold": "D",
+              "extracted": "D",
+              "passed": true,
+              "completion_tokens": 318,
+              "decode_tok_s": 7.606,
+              "wall_s": 60.12
+            },
+            {
+              "task_id": "mmlupro_7688",
+              "category": "math",
+              "gold": "H",
+              "extracted": "C",
+              "passed": false,
+              "completion_tokens": 466,
+              "decode_tok_s": 6.814,
+              "wall_s": 89.23
+            },
+            {
+              "task_id": "mmlupro_10775",
+              "category": "philosophy",
+              "gold": "D",
+              "extracted": "F",
+              "passed": false,
+              "completion_tokens": 768,
+              "decode_tok_s": 6.754,
+              "wall_s": 135.95
+            },
+            {
+              "task_id": "mmlupro_9190",
+              "category": "physics",
+              "gold": "F",
+              "extracted": "F",
+              "passed": true,
+              "completion_tokens": 255,
+              "decode_tok_s": 6.561,
+              "wall_s": 60.8
+            },
+            {
+              "task_id": "mmlupro_3122",
+              "category": "biology",
+              "gold": "H",
+              "extracted": "H",
+              "passed": true,
+              "completion_tokens": 354,
+              "decode_tok_s": 6.481,
+              "wall_s": 72.51
+            },
+            {
+              "task_id": "mmlupro_72",
+              "category": "business",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 149,
+              "decode_tok_s": 6.083,
+              "wall_s": 42.12
+            },
+            {
+              "task_id": "mmlupro_4634",
+              "category": "chemistry",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 615,
+              "decode_tok_s": 5.227,
+              "wall_s": 142.77
+            },
+            {
+              "task_id": "mmlupro_10712",
+              "category": "computer science",
+              "gold": "E",
+              "extracted": "E",
+              "passed": true,
+              "completion_tokens": 452,
+              "decode_tok_s": 4.709,
+              "wall_s": 117.95
+            },
+            {
+              "task_id": "mmlupro_7685",
+              "category": "economics",
+              "gold": "B",
+              "extracted": "A",
+              "passed": false,
+              "completion_tokens": 47,
+              "decode_tok_s": 6.238,
+              "wall_s": 26.72
+            },
+            {
+              "task_id": "mmlupro_6163",
+              "category": "health",
+              "gold": "G",
+              "extracted": "G",
+              "passed": true,
+              "completion_tokens": 118,
+              "decode_tok_s": 6.15,
+              "wall_s": 32.56
+            },
+            {
+              "task_id": "mmlupro_4671",
+              "category": "history",
+              "gold": "C",
+              "extracted": "C",
+              "passed": true,
+              "completion_tokens": 137,
+              "decode_tok_s": 6.184,
+              "wall_s": 41.42
+            },
+            {
+              "task_id": "mmlupro_1594",
+              "category": "law",
+              "gold": "A",
+              "extracted": "A",
+              "passed": true,
+              "completion_tokens": 283,
+              "decode_tok_s": 6.675,
+              "wall_s": 60.67
+            },
+            {
+              "task_id": "mmlupro_7689",
+              "category": "math",
+              "gold": "C",
+              "extracted": "C",
+              "passed": true,
+              "completion_tokens": 301,
+              "decode_tok_s": 5.843,
+              "wall_s": 90.94
+            },
+            {
+              "task_id": "mmlupro_10776",
+              "category": "philosophy",
+              "gold": "I",
+              "extracted": "I",
+              "passed": true,
+              "completion_tokens": 657,
+              "decode_tok_s": 7.721,
+              "wall_s": 100.05
+            },
+            {
+              "task_id": "mmlupro_9191",
+              "category": "physics",
+              "gold": "B",
+              "extracted": "B",
+              "passed": true,
+              "completion_tokens": 261,
+              "decode_tok_s": 6.077,
+              "wall_s": 60.73
+            },
+            {
+              "task_id": "mmlupro_3123",
+              "category": "biology",
+              "gold": "B",
+              "extracted": "B",
+              "passed": true,
+              "completion_tokens": 68,
+              "decode_tok_s": 4.365,
+              "wall_s": 35.38
+            },
+            {
+              "task_id": "mmlupro_73",
+              "category": "business",
+              "gold": "C",
+              "extracted": "H",
+              "passed": false,
+              "completion_tokens": 223,
+              "decode_tok_s": 6.729,
+              "wall_s": 48.05
+            },
+            {
+              "task_id": "mmlupro_4635",
+              "category": "chemistry",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 767,
+              "decode_tok_s": 5.018,
+              "wall_s": 176.33
+            },
+            {
+              "task_id": "mmlupro_10713",
+              "category": "computer science",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 285,
+              "decode_tok_s": 4.894,
+              "wall_s": 81.34
+            },
+            {
+              "task_id": "mmlupro_7686",
+              "category": "economics",
+              "gold": "J",
+              "extracted": "J",
+              "passed": true,
+              "completion_tokens": 86,
+              "decode_tok_s": 7.016,
+              "wall_s": 32.02
+            },
+            {
+              "task_id": "mmlupro_6164",
+              "category": "health",
+              "gold": "A",
+              "extracted": "A",
+              "passed": true,
+              "completion_tokens": 37,
+              "decode_tok_s": 4.714,
+              "wall_s": 22.17
+            },
+            {
+              "task_id": "mmlupro_4672",
+              "category": "history",
+              "gold": "E",
+              "extracted": "I",
+              "passed": false,
+              "completion_tokens": 86,
+              "decode_tok_s": 6.233,
+              "wall_s": 30.74
+            }
+          ]
+        },
+        "humaneval_plus": {
+          "tasks_total": 30,
+          "passed": 29,
+          "pass_rate": 0.9667,
+          "wilson_95ci": [
+            0.8333,
+            0.9941
+          ],
+          "mean_decode_tok_s": 6.329,
+          "mean_completion_tokens": 187.5,
+          "tasks": [
+            {
+              "task_id": "HumanEval/50",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 133,
+              "decode_tok_s": 4.032,
+              "wall_s": 59.39
+            },
+            {
+              "task_id": "HumanEval/51",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 158,
+              "decode_tok_s": 6.463,
+              "wall_s": 40.42
+            },
+            {
+              "task_id": "HumanEval/52",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 100,
+              "decode_tok_s": 6.578,
+              "wall_s": 31.59
+            },
+            {
+              "task_id": "HumanEval/53",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 63,
+              "decode_tok_s": 7.165,
+              "wall_s": 21.33
+            },
+            {
+              "task_id": "HumanEval/54",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 161,
+              "decode_tok_s": 6.357,
+              "wall_s": 40.97
+            },
+            {
+              "task_id": "HumanEval/55",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 110,
+              "decode_tok_s": 6.242,
+              "wall_s": 32.62
+            },
+            {
+              "task_id": "HumanEval/56",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 154,
+              "decode_tok_s": 6.417,
+              "wall_s": 41.09
+            },
+            {
+              "task_id": "HumanEval/57",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 154,
+              "decode_tok_s": 6.977,
+              "wall_s": 40.0
+            },
+            {
+              "task_id": "HumanEval/58",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 142,
+              "decode_tok_s": 7.222,
+              "wall_s": 33.95
+            },
+            {
+              "task_id": "HumanEval/59",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 159,
+              "decode_tok_s": 6.959,
+              "wall_s": 41.12
+            },
+            {
+              "task_id": "HumanEval/60",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 125,
+              "decode_tok_s": 6.549,
+              "wall_s": 35.44
+            },
+            {
+              "task_id": "HumanEval/61",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 153,
+              "decode_tok_s": 7.225,
+              "wall_s": 39.47
+            },
+            {
+              "task_id": "HumanEval/62",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 136,
+              "decode_tok_s": 7.167,
+              "wall_s": 36.2
+            },
+            {
+              "task_id": "HumanEval/63",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 247,
+              "decode_tok_s": 5.965,
+              "wall_s": 58.86
+            },
+            {
+              "task_id": "HumanEval/64",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 193,
+              "decode_tok_s": 5.935,
+              "wall_s": 52.16
+            },
+            {
+              "task_id": "HumanEval/65",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 144,
+              "decode_tok_s": 7.147,
+              "wall_s": 35.41
+            },
+            {
+              "task_id": "HumanEval/66",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 140,
+              "decode_tok_s": 5.493,
+              "wall_s": 43.58
+            },
+            {
+              "task_id": "HumanEval/67",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 261,
+              "decode_tok_s": 6.365,
+              "wall_s": 59.64
+            },
+            {
+              "task_id": "HumanEval/68",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 418,
+              "decode_tok_s": 5.794,
+              "wall_s": 92.69
+            },
+            {
+              "task_id": "HumanEval/69",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 224,
+              "decode_tok_s": 6.494,
+              "wall_s": 55.73
+            },
+            {
+              "task_id": "HumanEval/70",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 225,
+              "decode_tok_s": 6.973,
+              "wall_s": 51.05
+            },
+            {
+              "task_id": "HumanEval/71",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 205,
+              "decode_tok_s": 6.282,
+              "wall_s": 49.48
+            },
+            {
+              "task_id": "HumanEval/72",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 254,
+              "decode_tok_s": 3.245,
+              "wall_s": 100.98
+            },
+            {
+              "task_id": "HumanEval/73",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 210,
+              "decode_tok_s": 6.535,
+              "wall_s": 49.38
+            },
+            {
+              "task_id": "HumanEval/74",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 251,
+              "decode_tok_s": 6.412,
+              "wall_s": 59.17
+            },
+            {
+              "task_id": "HumanEval/75",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 235,
+              "decode_tok_s": 6.621,
+              "wall_s": 49.97
+            },
+            {
+              "task_id": "HumanEval/76",
+              "base_passed": true,
+              "passed": false,
+              "error": "plus[423]: mismatch got=False exp=True",
+              "completion_tokens": 191,
+              "decode_tok_s": 6.96,
+              "wall_s": 46.44
+            },
+            {
+              "task_id": "HumanEval/77",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 146,
+              "decode_tok_s": 6.679,
+              "wall_s": 36.33
+            },
+            {
+              "task_id": "HumanEval/78",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 364,
+              "decode_tok_s": 5.626,
+              "wall_s": 86.81
+            },
+            {
+              "task_id": "HumanEval/79",
+              "base_passed": true,
+              "passed": true,
+              "error": null,
+              "completion_tokens": 170,
+              "decode_tok_s": 5.981,
+              "wall_s": 45.95
+            }
+          ],
+          "base_passed": 30,
+          "base_pass_rate": 1.0
+        },
+        "math500_hard": {
+          "tasks_total": 25,
+          "passed": 14,
+          "pass_rate": 0.56,
+          "wilson_95ci": [
+            0.3707,
+            0.7333
+          ],
+          "mean_decode_tok_s": 6.997,
+          "mean_completion_tokens": 976.3,
+          "tasks": [
+            {
+              "task_id": "math500_L5_000",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "p - q",
+              "extracted": "p - q",
+              "passed": true,
+              "completion_tokens": 457,
+              "decode_tok_s": 6.26,
+              "wall_s": 88.27
+            },
+            {
+              "task_id": "math500_L5_001",
+              "subject": "Prealgebra",
+              "level": 5,
+              "gold": "4",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 7.435,
+              "wall_s": 225.3
+            },
+            {
+              "task_id": "math500_L5_002",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "\\frac{3}{56}",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 7.674,
+              "wall_s": 212.69
+            },
+            {
+              "task_id": "math500_L5_003",
+              "subject": "Number Theory",
+              "level": 5,
+              "gold": "284",
+              "extracted": "284",
+              "passed": true,
+              "completion_tokens": 679,
+              "decode_tok_s": 7.234,
+              "wall_s": 110.41
+            },
+            {
+              "task_id": "math500_L5_004",
+              "subject": "Precalculus",
+              "level": 5,
+              "gold": "6 - 5i",
+              "extracted": "6 - 5i",
+              "passed": true,
+              "completion_tokens": 700,
+              "decode_tok_s": 7.269,
+              "wall_s": 119.08
+            },
+            {
+              "task_id": "math500_L5_005",
+              "subject": "Algebra",
+              "level": 5,
+              "gold": "5",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 477,
+              "decode_tok_s": 6.295,
+              "wall_s": 94.98
+            },
+            {
+              "task_id": "math500_L5_006",
+              "subject": "Algebra",
+              "level": 5,
+              "gold": "x=5",
+              "extracted": "5",
+              "passed": false,
+              "completion_tokens": 468,
+              "decode_tok_s": 6.236,
+              "wall_s": 86.53
+            },
+            {
+              "task_id": "math500_L5_007",
+              "subject": "Algebra",
+              "level": 5,
+              "gold": "10",
+              "extracted": "10",
+              "passed": true,
+              "completion_tokens": 585,
+              "decode_tok_s": 6.407,
+              "wall_s": 109.98
+            },
+            {
+              "task_id": "math500_L5_008",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "1,-2",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 7.224,
+              "wall_s": 224.17
+            },
+            {
+              "task_id": "math500_L5_009",
+              "subject": "Counting & Probability",
+              "level": 5,
+              "gold": "144",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 5.999,
+              "wall_s": 272.17
+            },
+            {
+              "task_id": "math500_L5_010",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "70 \\sqrt{2}",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 7.863,
+              "wall_s": 209.39
+            },
+            {
+              "task_id": "math500_L5_011",
+              "subject": "Prealgebra",
+              "level": 5,
+              "gold": "1.25",
+              "extracted": "1.25",
+              "passed": true,
+              "completion_tokens": 526,
+              "decode_tok_s": 6.317,
+              "wall_s": 99.67
+            },
+            {
+              "task_id": "math500_L5_012",
+              "subject": "Algebra",
+              "level": 5,
+              "gold": "5",
+              "extracted": "5",
+              "passed": true,
+              "completion_tokens": 240,
+              "decode_tok_s": 6.156,
+              "wall_s": 52.44
+            },
+            {
+              "task_id": "math500_L5_013",
+              "subject": "Number Theory",
+              "level": 5,
+              "gold": "203",
+              "extracted": "203",
+              "passed": true,
+              "completion_tokens": 534,
+              "decode_tok_s": 6.648,
+              "wall_s": 99.41
+            },
+            {
+              "task_id": "math500_L5_014",
+              "subject": "Prealgebra",
+              "level": 5,
+              "gold": "12",
+              "extracted": "12",
+              "passed": true,
+              "completion_tokens": 167,
+              "decode_tok_s": 7.389,
+              "wall_s": 35.8
+            },
+            {
+              "task_id": "math500_L5_015",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "(6,31,-1)",
+              "extracted": "(6, 31, -1)",
+              "passed": true,
+              "completion_tokens": 1180,
+              "decode_tok_s": 8.219,
+              "wall_s": 155.03
+            },
+            {
+              "task_id": "math500_L5_016",
+              "subject": "Precalculus",
+              "level": 5,
+              "gold": "4",
+              "extracted": "4",
+              "passed": true,
+              "completion_tokens": 1160,
+              "decode_tok_s": 7.891,
+              "wall_s": 162.38
+            },
+            {
+              "task_id": "math500_L5_017",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "10",
+              "extracted": "10",
+              "passed": true,
+              "completion_tokens": 575,
+              "decode_tok_s": 7.81,
+              "wall_s": 88.84
+            },
+            {
+              "task_id": "math500_L5_018",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "501",
+              "extracted": "501",
+              "passed": true,
+              "completion_tokens": 828,
+              "decode_tok_s": 6.645,
+              "wall_s": 135.2
+            },
+            {
+              "task_id": "math500_L5_019",
+              "subject": "Algebra",
+              "level": 5,
+              "gold": "\\frac{3}{2}",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 6.719,
+              "wall_s": 244.48
+            },
+            {
+              "task_id": "math500_L5_020",
+              "subject": "Algebra",
+              "level": 5,
+              "gold": "2",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 6.798,
+              "wall_s": 242.92
+            },
+            {
+              "task_id": "math500_L5_021",
+              "subject": "Prealgebra",
+              "level": 5,
+              "gold": "80",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 5.881,
+              "wall_s": 284.36
+            },
+            {
+              "task_id": "math500_L5_022",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "1 \\pm \\sqrt{19}",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 1536,
+              "decode_tok_s": 7.784,
+              "wall_s": 210.41
+            },
+            {
+              "task_id": "math500_L5_023",
+              "subject": "Geometry",
+              "level": 5,
+              "gold": "145^\\circ",
+              "extracted": "145",
+              "passed": true,
+              "completion_tokens": 754,
+              "decode_tok_s": 6.019,
+              "wall_s": 146.89
+            },
+            {
+              "task_id": "math500_L5_024",
+              "subject": "Intermediate Algebra",
+              "level": 5,
+              "gold": "850",
+              "extracted": "850",
+              "passed": true,
+              "completion_tokens": 1253,
+              "decode_tok_s": 8.752,
+              "wall_s": 157.31
+            }
+          ]
+        },
+        "aime24": {
+          "tasks_total": 15,
+          "passed": 10,
+          "pass_rate": 0.6667,
+          "wilson_95ci": [
+            0.4171,
+            0.8482
+          ],
+          "mean_decode_tok_s": 7.794,
+          "mean_completion_tokens": 1354.3,
+          "tasks": [
+            {
+              "task_id": "aime24_00_id60",
+              "gold": "204",
+              "extracted": "204",
+              "passed": true,
+              "completion_tokens": 554,
+              "decode_tok_s": 7.638,
+              "wall_s": 92.98
+            },
+            {
+              "task_id": "aime24_01_id61",
+              "gold": "113",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 2048,
+              "decode_tok_s": 8.861,
+              "wall_s": 250.23
+            },
+            {
+              "task_id": "aime24_02_id62",
+              "gold": "371",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 2048,
+              "decode_tok_s": 9.295,
+              "wall_s": 239.2
+            },
+            {
+              "task_id": "aime24_03_id63",
+              "gold": "385",
+              "extracted": "96",
+              "passed": false,
+              "completion_tokens": 1874,
+              "decode_tok_s": 8.474,
+              "wall_s": 238.77
+            },
+            {
+              "task_id": "aime24_04_id64",
+              "gold": "110",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 2048,
+              "decode_tok_s": 8.725,
+              "wall_s": 251.98
+            },
+            {
+              "task_id": "aime24_05_id65",
+              "gold": "104",
+              "extracted": "104",
+              "passed": true,
+              "completion_tokens": 1512,
+              "decode_tok_s": 7.311,
+              "wall_s": 225.0
+            },
+            {
+              "task_id": "aime24_06_id66",
+              "gold": "721",
+              "extracted": "721",
+              "passed": true,
+              "completion_tokens": 1863,
+              "decode_tok_s": 7.535,
+              "wall_s": 262.95
+            },
+            {
+              "task_id": "aime24_07_id67",
+              "gold": "25",
+              "extracted": "25",
+              "passed": true,
+              "completion_tokens": 793,
+              "decode_tok_s": 8.043,
+              "wall_s": 112.62
+            },
+            {
+              "task_id": "aime24_08_id68",
+              "gold": "809",
+              "extracted": "809",
+              "passed": true,
+              "completion_tokens": 929,
+              "decode_tok_s": 6.265,
+              "wall_s": 166.77
+            },
+            {
+              "task_id": "aime24_09_id69",
+              "gold": "116",
+              "extracted": "116",
+              "passed": true,
+              "completion_tokens": 521,
+              "decode_tok_s": 6.765,
+              "wall_s": 96.69
+            },
+            {
+              "task_id": "aime24_10_id70",
+              "gold": "104",
+              "extracted": "104",
+              "passed": true,
+              "completion_tokens": 1551,
+              "decode_tok_s": 7.037,
+              "wall_s": 238.19
+            },
+            {
+              "task_id": "aime24_11_id71",
+              "gold": "294",
+              "extracted": "294",
+              "passed": true,
+              "completion_tokens": 605,
+              "decode_tok_s": 6.92,
+              "wall_s": 104.3
+            },
+            {
+              "task_id": "aime24_12_id72",
+              "gold": "540",
+              "extracted": "540",
+              "passed": true,
+              "completion_tokens": 753,
+              "decode_tok_s": 7.818,
+              "wall_s": 113.16
+            },
+            {
+              "task_id": "aime24_13_id73",
+              "gold": "197",
+              "extracted": null,
+              "passed": false,
+              "completion_tokens": 2048,
+              "decode_tok_s": 7.841,
+              "wall_s": 281.14
+            },
+            {
+              "task_id": "aime24_14_id74",
+              "gold": "480",
+              "extracted": "480",
+              "passed": true,
+              "completion_tokens": 1168,
+              "decode_tok_s": 8.386,
+              "wall_s": 153.53
+            }
+          ]
+        },
+        "ruler_131072": {
+          "context_tokens": 131072,
+          "calibrated_tok_per_line": 67.03,
+          "filler_lines": 1601,
+          "tasks_total": 4,
+          "passed": 4,
+          "pass_rate": 1.0,
+          "mean_decode_tok_s": 1.771,
+          "mean_prefill_tok_s": 214.682,
+          "tasks": [
+            {
+              "task_id": "ruler_131072_niah_multikey_2_t0",
+              "family": "niah_multikey_2",
+              "passed": true,
+              "prompt_tokens": 97284,
+              "completion_tokens": 8,
+              "prompt_per_second": 225.3,
+              "predicted_per_second": 2.339,
+              "wall_s": 436.7783,
+              "error": "",
+              "response_preview": "3640484"
+            },
+            {
+              "task_id": "ruler_131072_niah_multivalue_t0",
+              "family": "niah_multivalue",
+              "passed": true,
+              "prompt_tokens": 97252,
+              "completion_tokens": 96,
+              "prompt_per_second": 215.755,
+              "predicted_per_second": 2.474,
+              "wall_s": 489.6299,
+              "error": "",
+              "response_preview": "**Special magic numbers for `mv-key-186`:**\n\n| # | Value |\n|---|-------|\n| 1 | 6696341 |\n| 2 | 8277858 |\n| 3 | 9602545 |\n| 4 | 2988217 |\n\n**Comma-separated:** 6696341"
+            },
+            {
+              "task_id": "ruler_131072_vt_4hop_t0",
+              "family": "vt_4hop",
+              "passed": true,
+              "prompt_tokens": 97074,
+              "completion_tokens": 25,
+              "prompt_per_second": 211.741,
+              "predicted_per_second": 1.644,
+              "wall_s": 475.0315,
+              "error": "",
+              "response_preview": "VAR_T0_A, VAR_T0_B, VAR_T0_C, VAR_T0_D, VAR_T0_E"
+            },
+            {
+              "task_id": "ruler_131072_qa_multihop_t0",
+              "family": "qa_multihop",
+              "passed": true,
+              "prompt_tokens": 97249,
+              "completion_tokens": 20,
+              "prompt_per_second": 205.933,
+              "predicted_per_second": 0.626,
+              "wall_s": 503.6689,
+              "error": "",
+              "response_preview": "{\"entity\": \"ENT-662\", \"result\": 1857}"
+            }
+          ]
+        }
+      }
     }
   ],
   "paired_comparisons": [
@@ -3848,6 +5053,100 @@
           ],
           "candidate_only_pass_ids": [],
           "mcnemar_exact_p": 0.125
+        },
+        "ruler_131072": {
+          "paired_n": 4,
+          "baseline_passed": 4,
+          "candidate_passed": 4,
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta_pp": 0.0,
+          "both_pass": 4,
+          "both_fail": 0,
+          "stock_only_pass_n": 0,
+          "candidate_only_pass_n": 0,
+          "stock_only_pass_ids": [],
+          "candidate_only_pass_ids": [],
+          "mcnemar_exact_p": 1.0
+        }
+      }
+    },
+    {
+      "baseline": "Stock magnitude 0.1.0 (K8/V4)",
+      "candidate": "OpenQuantum TurboQuant LM3 3-bit Vulkan",
+      "suites": {
+        "aime24": {
+          "paired_n": 15,
+          "baseline_passed": 9,
+          "candidate_passed": 10,
+          "baseline_rate": 0.6,
+          "candidate_rate": 0.6667,
+          "delta_pp": 6.67,
+          "both_pass": 9,
+          "both_fail": 5,
+          "stock_only_pass_n": 0,
+          "candidate_only_pass_n": 1,
+          "stock_only_pass_ids": [],
+          "candidate_only_pass_ids": [
+            "aime24_05_id65"
+          ],
+          "mcnemar_exact_p": 1.0
+        },
+        "humaneval_plus": {
+          "paired_n": 30,
+          "baseline_passed": 29,
+          "candidate_passed": 29,
+          "baseline_rate": 0.9667,
+          "candidate_rate": 0.9667,
+          "delta_pp": 0.0,
+          "both_pass": 29,
+          "both_fail": 1,
+          "stock_only_pass_n": 0,
+          "candidate_only_pass_n": 0,
+          "stock_only_pass_ids": [],
+          "candidate_only_pass_ids": [],
+          "mcnemar_exact_p": 1.0
+        },
+        "math500_hard": {
+          "paired_n": 25,
+          "baseline_passed": 17,
+          "candidate_passed": 14,
+          "baseline_rate": 0.68,
+          "candidate_rate": 0.56,
+          "delta_pp": -12.0,
+          "both_pass": 14,
+          "both_fail": 8,
+          "stock_only_pass_n": 3,
+          "candidate_only_pass_n": 0,
+          "stock_only_pass_ids": [
+            "math500_L5_005",
+            "math500_L5_019",
+            "math500_L5_020"
+          ],
+          "candidate_only_pass_ids": [],
+          "mcnemar_exact_p": 0.25
+        },
+        "mmlu_pro": {
+          "paired_n": 40,
+          "baseline_passed": 33,
+          "candidate_passed": 30,
+          "baseline_rate": 0.825,
+          "candidate_rate": 0.75,
+          "delta_pp": -7.5,
+          "both_pass": 29,
+          "both_fail": 6,
+          "stock_only_pass_n": 4,
+          "candidate_only_pass_n": 1,
+          "stock_only_pass_ids": [
+            "mmlupro_1592",
+            "mmlupro_4632",
+            "mmlupro_7684",
+            "mmlupro_7688"
+          ],
+          "candidate_only_pass_ids": [
+            "mmlupro_10776"
+          ],
+          "mcnemar_exact_p": 0.375
         },
         "ruler_131072": {
           "paired_n": 4,
