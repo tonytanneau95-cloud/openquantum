@@ -1,0 +1,525 @@
+{
+  "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+  "host_hw": {
+    "os": "Windows-10-10.0.26100-SP0",
+    "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+    "vcpu": 6,
+    "cgroup_memory_max": "windows-native",
+    "cpu_model": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel",
+    "work_dir": "C:\\Users\\tonyt\\openquantum\\work_win64\\models"
+  },
+  "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+  "engine": "magnitudedev/magnitude 0.1.0 + OpenQuantum TurboQuant LM3 3-bit + Phase 0 WDDM 512 MiB (Win64 RTX 2070 SUPER 8GB)",
+  "results": [
+    {
+      "name": "laptop8_plain_cold_ssd",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "cold_flush": true,
+      "warm_second_pass": false,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 398.15,
+      "peak_vram_mib": 6874,
+      "peak_vram_gb": 7.208,
+      "laptop8_vram_ok": false,
+      "real8gb_fits_gpu": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+            "modelBytes": 5337194968,
+            "contextBytes": 215382880,
+            "computeBytes": 404878024,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1852706172,
+            "contextBytes": 0,
+            "computeBytes": 231766276,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 46,
+          "floorSlots": 6,
+          "ceilingSlots": 55,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+              "bytes": 3195541792
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 1422360576
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 20,
+            "ceilingSlots": 256,
+            "bytes": 1401520128
+          },
+          "diskBytes": 17197826048,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 4.624,
+      "steady_decode_tok_s": 4.611,
+      "total_completion_tokens": 369,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 81,
+          "wall_s": 40.6616,
+          "predicted_per_second": 4.614,
+          "prompt_per_second": 1.993,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 23079.427,
+            "time_to_first_token_ms": 23130.462600000003,
+            "prompt_per_token_ms": 501.7266739130435,
+            "prompt_per_second": 1.9931170734871364,
+            "predicted_n": 81,
+            "predicted_ms": 17336.9195,
+            "predicted_per_token_ms": 216.71149375,
+            "predicted_per_second": 4.614429916456611,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.0054000000000003
+          },
+          "text_preview": "17 \u00d7 23:\n\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = 391\n\nThen add 41:\n\n- 391 + 41 = 432\n\n**Final answer: 432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 39.069,
+          "predicted_per_second": 3.507,
+          "prompt_per_second": 4.043,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 11625.9938,
+            "time_to_first_token_ms": 11695.3602,
+            "prompt_per_token_ms": 247.36157021276597,
+            "prompt_per_second": 4.0426651526340915,
+            "predicted_n": 96,
+            "predicted_ms": 27091.7466,
+            "predicted_per_token_ms": 285.17627999999996,
+            "predicted_per_second": 3.506603003587816,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.6955
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: lowest fre"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 29.3457,
+          "predicted_per_second": 5.689,
+          "prompt_per_second": 4.189,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 12412.0297,
+            "time_to_first_token_ms": 12455.5958,
+            "prompt_per_token_ms": 238.69287884615383,
+            "prompt_per_second": 4.189484013239189,
+            "predicted_n": 96,
+            "predicted_ms": 16698.9456,
+            "predicted_per_token_ms": 175.7783747368421,
+            "predicted_per_second": 5.688981943865965,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.9253
+          },
+          "text_preview": "\u2022 **Predictive layer loading** \u2014 MoE prefetching anticipates which expert sub-networks the router will activate for upcoming tokens and loads their weights from NVMe into VRAM *bef"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 28.3443,
+          "predicted_per_second": 5.089,
+          "prompt_per_second": 4.978,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 9441.1067,
+            "time_to_first_token_ms": 9506.4974,
+            "prompt_per_token_ms": 200.87461063829787,
+            "prompt_per_second": 4.978229935691755,
+            "predicted_n": 96,
+            "predicted_ms": 18666.8784,
+            "predicted_per_token_ms": 196.49345684210527,
+            "predicted_per_second": 5.08922798789968,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.4477
+          },
+          "text_preview": "# SQL Injection: How It Works & How to Stop It\n\n## The Core Problem: String Concatenation\n\nWhen you build SQL queries by concatenating user input into a string, the database engine"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 20115,
+        "hinted_landings": 23513,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 10
+      }
+    },
+    {
+      "name": "laptop8_plain_warm_ram",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": 6600000000,
+      "host_max_bytes": 10000000000,
+      "load_s": 45.29,
+      "peak_vram_mib": 6874,
+      "peak_vram_gb": 7.208,
+      "laptop8_vram_ok": false,
+      "real8gb_fits_gpu": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+            "modelBytes": 5337194968,
+            "contextBytes": 215382880,
+            "computeBytes": 404878024,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1722453372,
+            "contextBytes": 0,
+            "computeBytes": 231766276,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 46,
+          "floorSlots": 6,
+          "ceilingSlots": 55,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+              "bytes": 3195541792
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 1281687552
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 18,
+            "ceilingSlots": 256,
+            "bytes": 1260847104
+          },
+          "diskBytes": 17199529984,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 3.527,
+      "steady_decode_tok_s": 3.868,
+      "total_completion_tokens": 369,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 81,
+          "wall_s": 43.4548,
+          "predicted_per_second": 2.652,
+          "prompt_per_second": 3.646,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 12615.6418,
+            "time_to_first_token_ms": 12683.652900000001,
+            "prompt_per_token_ms": 274.25308260869565,
+            "prompt_per_second": 3.646267128478553,
+            "predicted_n": 81,
+            "predicted_ms": 30165.1483,
+            "predicted_per_token_ms": 377.06435375,
+            "predicted_per_second": 2.6520671870855677,
+            "sampler_ms": 0.0,
+            "parser_ms": 5.2087
+          },
+          "text_preview": "17 \u00d7 23:\n\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = 391\n\nThen add 41:\n\n- 391 + 41 = 432\n\n**Final answer: 432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 58.6244,
+          "predicted_per_second": 2.19,
+          "prompt_per_second": 3.167,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 14841.8362,
+            "time_to_first_token_ms": 14904.2793,
+            "prompt_per_token_ms": 315.7837489361702,
+            "prompt_per_second": 3.166724074208554,
+            "predicted_n": 96,
+            "predicted_ms": 43380.9905,
+            "predicted_per_token_ms": 456.6420052631579,
+            "predicted_per_second": 2.1898992831894883,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.3611999999999997
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: lowest fre"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 25.3754,
+          "predicted_per_second": 6.403,
+          "prompt_per_second": 5.031,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 10336.1019,
+            "time_to_first_token_ms": 10377.6729,
+            "prompt_per_token_ms": 198.77119038461538,
+            "prompt_per_second": 5.030910153855972,
+            "predicted_n": 96,
+            "predicted_ms": 14836.5892,
+            "predicted_per_token_ms": 156.17462315789473,
+            "predicted_per_second": 6.403088925586752,
+            "sampler_ms": 0.0,
+            "parser_ms": 2.9474
+          },
+          "text_preview": "\u2022 **Predictive layer loading** \u2014 MoE prefetching anticipates which expert sub-networks the router will activate for upcoming tokens and loads their weights from NVMe into VRAM *bef"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 24.4677,
+          "predicted_per_second": 5.85,
+          "prompt_per_second": 5.873,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 8003.0403,
+            "time_to_first_token_ms": 8070.388100000001,
+            "prompt_per_token_ms": 170.27745319148934,
+            "prompt_per_second": 5.8727681278826,
+            "predicted_n": 96,
+            "predicted_ms": 16239.5614,
+            "predicted_per_token_ms": 170.94275157894737,
+            "predicted_per_second": 5.849911685422735,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.1207000000000003
+          },
+          "text_preview": "# SQL Injection: How It Works & How to Stop It\n\n## The Core Problem: String Concatenation\n\nWhen you build SQL queries by concatenating user input into a string, the database engine"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 67719,
+        "hinted_landings": 70820,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 18
+      }
+    },
+    {
+      "name": "real8gb_native_uncapped_warm",
+      "model_id": "local:qwen4-35b-a3b-iq4_xs:177c4638b254",
+      "use_dflash2": false,
+      "cold_flush": false,
+      "warm_second_pass": true,
+      "vram_max_bytes": null,
+      "host_max_bytes": 10000000000,
+      "load_s": 44.67,
+      "peak_vram_mib": 7219,
+      "peak_vram_gb": 7.57,
+      "laptop8_vram_ok": false,
+      "real8gb_fits_gpu": true,
+      "allocation": {
+        "contextWindowTokens": 8192,
+        "memoryDomains": [
+          {
+            "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+            "modelBytes": 6311485912,
+            "contextBytes": 216057520,
+            "computeBytes": 410331000,
+            "auxiliaryBytes": 0
+          },
+          {
+            "memoryDomainId": "system",
+            "modelBytes": 1835339108,
+            "contextBytes": 0,
+            "computeBytes": 231766268,
+            "auxiliaryBytes": 0
+          }
+        ],
+        "promptGroupPlaces": {
+          "held": 1,
+          "capacity": 16
+        },
+        "streaming": {
+          "experts": 256,
+          "slots": 60,
+          "floorSlots": 6,
+          "ceilingSlots": 73,
+          "tiers": [
+            {
+              "memoryDomainId": "device-memory:uuid:75e6a8823a05faa05ae17384e1dcfee2",
+              "bytes": 4169832712
+            },
+            {
+              "memoryDomainId": "system",
+              "bytes": 1352892416
+            }
+          ],
+          "host": {
+            "memoryDomainId": "system",
+            "slots": 19,
+            "ceilingSlots": 256,
+            "bytes": 1333788672
+          },
+          "diskBytes": 17201233920,
+          "tables": []
+        }
+      },
+      "overall_decode_tok_s": 5.39,
+      "steady_decode_tok_s": 5.294,
+      "total_completion_tokens": 369,
+      "prompts": [
+        {
+          "prompt_idx": 0,
+          "prompt_tokens": 46,
+          "completion_tokens": 81,
+          "wall_s": 22.8225,
+          "predicted_per_second": 5.688,
+          "prompt_per_second": 5.412,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 46,
+            "prompt_ms": 8499.5166,
+            "time_to_first_token_ms": 8502.5989,
+            "prompt_per_token_ms": 184.77210000000002,
+            "prompt_per_second": 5.412072493628637,
+            "predicted_n": 81,
+            "predicted_ms": 14064.2789,
+            "predicted_per_token_ms": 175.80348625,
+            "predicted_per_second": 5.688169337995708,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.1822999999999997
+          },
+          "text_preview": "17 \u00d7 23:\n\n- 17 \u00d7 20 = 340\n- 17 \u00d7 3 = 51\n- 340 + 51 = 391\n\nThen add 41:\n\n- 391 + 41 = 432\n\n**Final answer: 432**"
+        },
+        {
+          "prompt_idx": 1,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 30.0442,
+          "predicted_per_second": 5.102,
+          "prompt_per_second": 4.248,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 11065.202,
+            "time_to_first_token_ms": 11068.706900000001,
+            "prompt_per_token_ms": 235.42982978723404,
+            "prompt_per_second": 4.247550112505854,
+            "predicted_n": 96,
+            "predicted_ms": 18619.2985,
+            "predicted_per_token_ms": 195.9926157894737,
+            "predicted_per_second": 5.1022330406271745,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.1805
+          },
+          "text_preview": "```python\nfrom collections import OrderedDict\nfrom typing import Optional\n\n\nclass LFULRUCache:\n    \"\"\"O(1) LFU+LRU hybrid cache with a strict byte budget.\n\n    Eviction: lowest fre"
+        },
+        {
+          "prompt_idx": 2,
+          "prompt_tokens": 52,
+          "completion_tokens": 96,
+          "wall_s": 27.5141,
+          "predicted_per_second": 5.006,
+          "prompt_per_second": 6.295,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 52,
+            "prompt_ms": 8260.1101,
+            "time_to_first_token_ms": 8262.3969,
+            "prompt_per_token_ms": 158.84827115384616,
+            "prompt_per_second": 6.295315603601942,
+            "predicted_n": 96,
+            "predicted_ms": 18976.2085,
+            "predicted_per_token_ms": 199.74956315789476,
+            "predicted_per_second": 5.006268770708332,
+            "sampler_ms": 0.0,
+            "parser_ms": 4.3709999999999996
+          },
+          "text_preview": "\u2022 **Predictive layer loading** \u2014 MoE prefetching anticipates which expert sub-networks the router will activate for upcoming tokens and loads their weights from NVMe into VRAM *bef"
+        },
+        {
+          "prompt_idx": 3,
+          "prompt_tokens": 47,
+          "completion_tokens": 96,
+          "wall_s": 25.6856,
+          "predicted_per_second": 5.654,
+          "prompt_per_second": 5.433,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 47,
+            "prompt_ms": 8650.5291,
+            "time_to_first_token_ms": 8653.1523,
+            "prompt_per_token_ms": 184.05381063829788,
+            "prompt_per_second": 5.433193675979889,
+            "predicted_n": 96,
+            "predicted_ms": 16801.3306,
+            "predicted_per_token_ms": 176.85611157894738,
+            "predicted_per_second": 5.654314069624937,
+            "sampler_ms": 0.0,
+            "parser_ms": 3.5141999999999998
+          },
+          "text_preview": "# SQL Injection: How It Works & How to Stop It\n\n## The Core Problem: String Concatenation\n\nWhen you build SQL queries by concatenating user input into a string, the database engine"
+        }
+      ],
+      "log_telemetry": {
+        "demand_landings": 59529,
+        "hinted_landings": 62043,
+        "evicted": 0,
+        "evicted_reread": 0,
+        "evicted_reread_bytes": 0,
+        "b_wait_ms_mean": 0.0,
+        "ce_tail_file_ms_mean": 0.0,
+        "reactor_file_total": 0,
+        "reactor_ram_total": 0,
+        "log_lines_matched": 18
+      }
+    }
+  ]
+}
