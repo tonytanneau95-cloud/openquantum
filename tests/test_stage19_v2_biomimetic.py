@@ -40,6 +40,7 @@ class TestStage19V2Biomimetic(unittest.TestCase):
             "AFFINE_KEY_BITS = 3",
             "AFFINE_GROUP = 64",
             "OQ_LM3_C",
+            "history_lm3_centroid",
             "history_keywise_group_lm3",
             "chunk_lm3_24",
             "rht_fwht_256_warp",
@@ -153,6 +154,17 @@ class TestStage19V2Biomimetic(unittest.TestCase):
         dot_rot = sum(a * b for a, b in zip(q_rot, k_rot))
         self.assertAlmostEqual(dot_orig, dot_rot, places=5)
         self.assertLess(max(abs(x) for x in k_rot), max(abs(x) for x in k) / 3.0)
+
+    def test_branchless_lm3_centroid_matches_table(self) -> None:
+        ref = [-2.1519457, -1.3439093, -0.7560053, -0.2450942, 0.2450942, 0.7560053, 1.3439093, 2.1519457]
+        for code in range(8):
+            pos = (code & 4) != 0
+            mag = (code & 3) if pos else (3 - code)
+            lo = 0.2450942 if mag == 0 else 0.7560053
+            hi = 1.3439093 if mag == 2 else 2.1519457
+            a = lo if mag < 2 else hi
+            val = a if pos else -a
+            self.assertEqual(val, ref[code])
 
     def test_phase2a_entropy_profiler_and_real_audit_json(self) -> None:
         zeros = bytes(4096)
