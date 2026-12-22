@@ -1,0 +1,56 @@
+{
+  "benchmark_type": "dense_30b_q5_windows_8gb_real",
+  "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+  "host": "Windows 11 / Intel i5-9600K / 15.94 GiB RAM / KINGSTON SA400S3 SATA III SSD",
+  "model": {
+    "repo": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+    "file": "C:\\Opensource\\Muse-Glimmer-1.5-30B-Uncensored-GGUF\\Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M.gguf",
+    "size_bytes": 19811400416,
+    "size_gb": 19.811,
+    "size_gib": 18.451,
+    "architecture": "muse-glimmer (dense, 52 blocks, 27.85B active params, W=128, SWA=2048)",
+    "quant": "Q5_K_M"
+  },
+  "magnitude_probe": {
+    "engine": "OpenQuantum v2 TurboQuant LM3 3-bit W=128 (magnitude 0.1.0)",
+    "recognized_model_id": "local:muse-glimmer-1.5-30b-uncensored-q5_k_m:ec76ca353aac",
+    "status": "HTTP 409 memory_shortage",
+    "required_vram_bytes": 20464307803,
+    "available_vram_bytes": 7571767296,
+    "reason": "Dense 30B model has no MoE expert streaming bank in magnitude; requires 20.5 GB resident VRAM vs 7.6 GB available."
+  },
+  "llama_cpp_cuda_hybrid": {
+    "backend": "llama.cpp build 11457 CUDA (sm_75) + CPU Haswell AVX2 mmap",
+    "fitted_args": "-c 8192 -ngl 14 -fa 1 -t 6",
+    "gpu_layers": 14,
+    "total_layers": 52,
+    "llama_bench": {
+      "metrics_tok_s": {
+        "pp128": 2.62,
+        "tg8": 0.05,
+        "pp512_prior_verified": 4.53
+      },
+      "peak_vram_mib": 6440,
+      "wall_s": 351.18,
+      "returncode": 0
+    },
+    "live_coherence": {
+      "prompt": "Question: Compute 17 * 23 + 41. Reply with ONLY the final integer.\nAnswer:",
+      "output": "Question: Compute 17 * 23 + 41. Reply with ONLY the final integer.\nAnswer: 432<|start|>assistant to=user<|message|>432 [end of text]",
+      "expected": "432",
+      "passed": true,
+      "prompt_tok_s": 0.66,
+      "decode_tok_s": 0.05,
+      "peak_vram_mib": 6802,
+      "wall_s": 369.07,
+      "returncode": 0
+    }
+  },
+  "comparison_same_pc_8gb_sata": {
+    "qwen4_35b_a3b_stock_iq4xs_8k_steady_tok_s": 7.36,
+    "qwen4_35b_a3b_myelin_v1b_lm3_8k_steady_tok_s": 16.92,
+    "qwen4_35b_a3b_myelin_v1b_lm3_aime24_tok_s": 28.87,
+    "qwen4_35b_a3b_myelin_v1b_lm3_256k_decode_tok_s": 3.61,
+    "muse_glimmer_30b_dense_q5km_decode_tok_s": 0.05
+  }
+}

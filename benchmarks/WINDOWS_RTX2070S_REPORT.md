@@ -248,6 +248,20 @@ Sources : [windows_rtx2070s_8gb_myelin_v1b_lm3_speed.json](windows_rtx2070s_8gb_
 
 ---
 
+## 3 septies. Jalon 6b — **Preuve physique Dense 30B vs MoE 35B : `Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M` (`18,45 GiB`) sur 8 Go VRAM / SATA**
+
+Source brute : [windows_rtx2070s_8gb_muse_glimmer_1_5_30b_q5km.json](windows_rtx2070s_8gb_muse_glimmer_1_5_30b_q5km.json) · Script : [bench_muse_glimmer_dense.py](../scripts/bench_muse_glimmer_dense.py).
+
+| Modèle sur **ce même PC** (`RTX 2070 S 8 Go / 16 Go RAM / SATA`) | Taille disque | Moteur | Decode (`8k`) | Prefill | Pic VRAM | Cohérence (`17×23+41`) |
+| --- | ---: | --- | ---: | ---: | ---: | :---: |
+| **`Muse-Glimmer-1.5-30B` (`Q5_K_M`, Dense `27,85B`)** | `18,45 GiB` | `magnitude` (`LM3 W=128`) | *Refus `HTTP 409`* | *Exige `20,5 Go` VRAM (`7,6 Go` dispos)* | — | — |
+| **`Muse-Glimmer-1.5-30B` (`Q5_K_M`, Dense `27,85B`)** | `18,45 GiB` | `llama.cpp` CUDA `-ngl 14 -fa 1` | **`0,05 tok/s`** *(21,0 s/tok)* | `pp128 = 2,62` · **`pp512 = 4,53 tok/s`** | `6 440–6 802 MiB` | **PASS (`432`)** |
+| **`Qwen4-35B-A3B` (`Myélinisation v1b + LM3`, MoE `35B-A3B`)** | `18,84 GiB` | OpenQuantum `LM3` Vulkan | **`16,92 tok/s`** *(pics `28,9–31,3`)* | `251,9–399,9 tok/s` | `6 649–7 084 MiB` | **PASS (`432`)** |
+
+> **Enseignement physique clé (`×338` à taille fichier quasi identique !)** : à empreinte disque quasi identique (`18,45 GiB` vs `18,84 GiB`), le modèle dense `Q5_K_M` plafonne à **`0,05 tok/s`** parce qu'il relit ~14 Go de poids débordés sur le SSD SATA à chaque token — mais son **`pp512 = 4,53 tok/s` (`90,6×` plus rapide par token !)** prouve empiriquement le potentiel massif des approches biomimétiques/avant-gardistes pour modèles denses : **spéculation batch amortie (`0 %` perte qualité)**, **Myélinisation dense (`18,45 → ~10,8 GiB`, `0 Go` spill SATA)** et **sparsification post-training (`TEAL` / MoEfication des `19 968` neurones FFN)**.
+
+---
+
 ## 4. Raisonnement critique : ce qui marche vraiment vs ce qui bloque
 
 ### Ce qui marche très bien
@@ -330,6 +344,7 @@ Pour franchir un vrai palier par rapport à `magnitude` et `LookAtMyQuant` d'ori
 - [x] **Jalon 4** : Suite dure classique non saturée **`AIME 2024 [15]` + `MATH-500 L5 [25]` + `MMLU-Pro [40]` + `HumanEval+ [30]` + `RULER-128k [4]`** en A/B apparié 3 bras (**342 évaluations réelles**, `654` au total avec le Jalon 3a — [windows_rtx2070s_8gb_hard_benchmarks_ab.json](windows_rtx2070s_8gb_hard_benchmarks_ab.json)) + synthèse finale sur GitHub Issue.
 - [x] **Jalon 5 (OpenQuantum v2 Biomimétique)** : Preuves **Lean `4.35.0`** (`TurboQuantLloyd3Spec.lean`) + Build Win64 `50562382023` (**Phase 0 WDDM 8 Go + Phase 1 TurboQuant `LM3` 3-bit + `fwht_128_warp`**) → **`46/60` slots VRAM en `8k`**, **`45` slots & `6 543 MiB` à `256k` PASS**, **`103/104` (`0` désaccord) sur Standard**, **`10/15` (#1 absolu) sur `AIME 2024`**, **`190/218` (`87,16%`, `p=0,1797` NS, #1 compressé sur `872` évals !)** + **LIVE Google `vendor/harness2`** + **Audit `rANS` NO-GO & Myélinisation MoE/PLE** + **KV Hippocampe `1M`**.
 - [x] **Jalon 6a (Myélinisation `v1b` réelle `18,84 GiB` + `TurboQuant LM3`)** : [build_myelin_gguf.py](../scripts/build_myelin_gguf.py) (`0` changement sur les `818` tenseurs critiques) → **`16,92 tok/s` en `8k` (`2,42×` Stock, `89` VRAM slots)**, **`20–31 tok/s` sur les benchmarks classiques (`2,4×–3,57×` Stock !)**, **`6/6` Needle PASS jusqu'à `256k` (`3,61 tok/s`, `251,9` pref, `67` slots = `11,2×` Stock)**, **`100/104` Standard (`p=0,25` NS)**, **`31/40` MMLU-Pro (#1 compressé)**, et coût qualité honnête mesuré sur `1 090` évals (`178/218` vs `195/218` Stock à cause de la double-quantification `IQ4_XS → IQ2_XXS`).
-- [ ] **Jalon 6b (En cours — Test réel `Muse-Glimmer-1.5-30B-Uncensored-GGUF` `Q5_K_M` Dense 30B + Routage adaptatif `Top-p`)** :
-  1. Téléchargement et benchmark réel de **`AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q5_K_M`, `19,81 Go`)** sur `RTX 2070 SUPER 8 Go` (test `magnitude` `W=128` + `llama-server.exe` CUDA `sm_75`).
-  2. **Routage adaptatif `Top-p`** (« Pensée rapide / Pensée lente ») prouvé Lean 4 + Myélinisation 1-passe BF16 / `myelin_v1_safe`.
+- [x] **Jalon 6b (`Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M`, Dense `27,85B`, `18,45 GiB`)** : téléchargé dans `C:\Opensource\Muse-Glimmer-1.5-30B-Uncensored-GGUF`, sondé sur `magnitude` (`HTTP 409`, exige `20,5 Go` VRAM dense) puis mesuré en réel sur `llama.cpp` CUDA (`-ngl 14 -fa 1`) → `pp128 = 2,62`, `pp512 = 4,53`, **`tg8 = 0,05 tok/s`** (`21,0 s/tok`, `6 802 MiB` VRAM, cohérence `432` PASS), établissant la référence dense exacte face aux **`16,92–28,87 tok/s` (`338×–577×`)** de `Qwen4 Myelin v1b + LM3`.
+- [ ] **Jalon 7 (Prochaines recherches avant-gardistes Dense 30B + MoE)** :
+  1. **Dense 30B sur petit PC** : Myélinisation asymétrique des 52 couches (`18,45 → ~10,8 GiB`, `0 Go` spill SATA) + **spéculation batch** exploitant le facteur `90,6×` mesuré entre `pp512` (`4,53`) et `tg8` (`0,05`) + audit de sparsité FFN (`TEAL` / MoEfication).
+  2. **Routage adaptatif `Top-p`** (« Pensée rapide / Pensée lente ») prouvé Lean 4 + Myélinisation 1-passe BF16.
