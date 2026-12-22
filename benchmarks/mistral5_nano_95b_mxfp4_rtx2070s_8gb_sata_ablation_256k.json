@@ -1,0 +1,52 @@
+{
+  "benchmark_type": "mistral5_nano_95b_wddm_kv_ablation_and_256k",
+  "model": "NemoChonk-Nano-95B-A7B-Uncensored-MXFP4_MOE (Mistral-5-Nano-95B-A7B Uncensored)",
+  "reasoning_effort": "max",
+  "host_max_bytes": 7500000000,
+  "hw": {
+    "tier_label": "win_rtx2070s_8gb_16ram_sata",
+    "storage_kind": "sata_ssd",
+    "os": "Windows-10-10.0.26100-SP0",
+    "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+    "cpu_cores": 6,
+    "ram_gib": 15.94,
+    "disk_free_gb": 13.46,
+    "model_dir": "C:\\Opensource\\NemoChonk-Nano-95B-A7B-Uncensored-MXFP4_MOE"
+  },
+  "hadamard_k4v4_default_wddm": [
+    {
+      "arm": "Hadamard K4/V4 Vulkan (Default 1024 MiB WDDM)",
+      "context_tokens": 8192,
+      "status": "error",
+      "error": "RuntimeError: HTTP 409 loading local:nemochonk-nano-95b-a7b-preview-uncensored-mxfp4_moe:1be9e98c354f: {\"error\":{\"message\":\"weight \\\"token_embd.weight\\\" must be a matrix, received [1, 1, 262144, 3072]\",\"type\":\"model_error\",\"code\":\"unsupported_model\"}}",
+      "peak_vram_mib": 900
+    },
+    {
+      "arm": "Hadamard K4/V4 Vulkan (Default 1024 MiB WDDM)",
+      "context_tokens": 131072,
+      "status": "error",
+      "error": "RuntimeError: HTTP 409 loading local:nemochonk-nano-95b-a7b-preview-uncensored-mxfp4_moe:1be9e98c354f: {\"error\":{\"message\":\"weight \\\"token_embd.weight\\\" must be a matrix, received [1, 1, 262144, 3072]\",\"type\":\"model_error\",\"code\":\"unsupported_model\"}}",
+      "peak_vram_mib": 916
+    },
+    {
+      "arm": "Hadamard K4/V4 Vulkan (Default 1024 MiB WDDM)",
+      "context_tokens": 262144,
+      "status": "error",
+      "error": "RuntimeError: HTTP 409 loading local:nemochonk-nano-95b-a7b-preview-uncensored-mxfp4_moe:1be9e98c354f: {\"error\":{\"message\":\"weight \\\"token_embd.weight\\\" must be a matrix, received [1, 1, 262144, 3072]\",\"type\":\"model_error\",\"code\":\"unsupported_model\"}}",
+      "peak_vram_mib": 931
+    }
+  ],
+  "turboquant_lm3_256k_needle": {
+    "arm": "OpenQuantum v2 TurboQuant LM3 3-bit (Phase 0 512 MiB WDDM)",
+    "context_tokens": 262144,
+    "status": "error",
+    "error": "TimeoutError: timed out",
+    "model_id": "local:nemochonk-nano-95b-a7b-preview-uncensored-mxfp4_moe:1be9e98c354f",
+    "load_s": 359.78,
+    "planned_gpu_slots": 9,
+    "gpu_slots": 18,
+    "host_slots": null,
+    "kv_codec": "CodecSpec { key: Affine { bits: 3, group: 64, scale_dtype: F16 }, key_width: 256, value: Own { codec: Affine { bits: 4, group: 64, scale_dtype: F16 }, width: 256 }, packing: 1 }",
+    "peak_vram_mib": 7779
+  }
+}

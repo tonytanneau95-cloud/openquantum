@@ -1,0 +1,359 @@
+{
+  "benchmark_type": "mistral5_nano_95b_effort_max_matrix",
+  "model": "NemoChonk-Nano-95B-A7B-Uncensored-MXFP4_MOE (Mistral-5-Nano-95B-A7B Uncensored)",
+  "reasoning_effort": "max",
+  "context_tokens": 8192,
+  "vram_max_bytes": null,
+  "host_max_bytes": 7500000000,
+  "hw": {
+    "tier_label": "win_rtx2070s_8gb_16ram_sata",
+    "storage_kind": "sata_ssd",
+    "os": "Windows-10-10.0.26100-SP0",
+    "gpu": "NVIDIA GeForce RTX 2070 SUPER, 8192 MiB, 610.88",
+    "cpu_cores": 6,
+    "ram_gib": 15.94,
+    "disk_free_gb": 13.31,
+    "model_dir": "C:\\Opensource\\NemoChonk-Nano-95B-A7B-Uncensored-MXFP4_MOE"
+  },
+  "arms": [
+    {
+      "label": "OpenQuantum v2 TurboQuant LM3 3-bit",
+      "binary": "C:\\Users\\tonyt\\openquantum\\work_win64\\turboquant_lm3_extract\\magnitude-openquantum-win64-icn\\bin\\magnitude-inference.exe",
+      "reasoning_effort": "max",
+      "status": "ok",
+      "error": null,
+      "speed_8k": {
+        "model_id": "local:nemochonk-nano-95b-a7b-preview-uncensored-mxfp4_moe:1be9e98c354f",
+        "load_s": 51.36,
+        "gpu_slots": 19,
+        "host_slots": 73,
+        "total_experts": 512,
+        "slot_bytes": 94502912,
+        "kv_codec": "CodecSpec { key: Affine { bits: 3, group: 64, scale_dtype: F16 }, key_width: 256, value: Own { codec: Affine { bits: 4, group: 64, scale_dtype: F16 }, width: 256 }, packing: 1 }",
+        "disk_bytes": null,
+        "allocation": {},
+        "mean_decode_tok_s": 0.973,
+        "prompts": [
+          {
+            "content": "17 \u00d7 23 = 391, and 391 + 41 = 432.\n\nVerification: 432 \u2212 41 = 391, and 391 \u00f7 17 = 23.\n\nFinal answer: 432",
+            "reasoning_content": "I need compute 17*23+41. 17*23 = 391? 17*20=340, *3=51, sum391. +41=432. Should verify arithmetic perhaps alternative: 23*17 = 23*(16+1)=368+23=391; +41=432. Or 17*23+41 = 391+41=432. Check 432-41=391, 391/17=23. End exact Final answer: 432. Should be concise but include verification. Ensure final line. Could say \"17 \u00d7 23 = 391, and 391 + 41 = 432. Verification: 432 \u2212 41 = 391 = 17 \u00d7 23.\\n\\nFinal answer: 432\". That's enough. Should have no complications.",
+            "reasoning_chars": 458,
+            "content_chars": 103,
+            "finish_reason": "stop",
+            "prompt_tokens": 47,
+            "completion_tokens": 218,
+            "prompt_per_second": 1.198,
+            "predicted_per_second": 0.977,
+            "wall_s": 263.844,
+            "prompt_id": "arith_reasoning"
+          },
+          {
+            "content": "",
+            "reasoning_content": "I need respond to user: \"Write a concise Python O(1) LRU cache class with a strict byte budget (methods get and put). Keep it clean and complete.\"\n\nShould interpret strict byte budget. Should design concise Python O(1) LRU cache class with get and put, strict byte budget. Should decide semantics: capacity in bytes, values bytes? Should track sizes, evict until total <= capacity. O(1) get/put? If put value size > capacity? Should handle. Strict byte budget means sum of value sizes never exceeds capacity, perhaps include keys? Should clarify in code docstring. Should have concise complete class using OrderedDict? O(1) get/put average, but eviction while loop could be O(k), not strictly O(1) if multiple evictions. User asks O(1) LRU cache class with strict byte budget. Should think carefully: typical LRU cache O(1) get/put with capacity count; byte budget requires evict possibly multiple entries, so put can be O(k) where k evicted. Could design each put evicts only one? Not sufficient if new value large. Could define put only accepts values that fit? Or strict byte budget with each entry fixed size? Should produce clean complete and honest about complexity. Perhaps use OrderedDict and while, claim O(1) amortized? Each entry evicted once, but a single put can evict many, so not O(1) worst-case. Could say get O(1), put O(1) amortized? Actually OrderedDict operations O(1), while eviction total across sequence O(n) but each put can O(n). Amortized O(1) per put? Each put can cause many evictions, each entry evicted once after insertion, so total evictions O(number of puts), hence amortized O(1) per put if each put inserts one entry. But if replacing existing key, etc. Still each entry inserted once and evicted once, so total evictions <= inserts, so amortized O(1). However if put same key updates size and value, old entry removed and new inserted; each put one insertion. So total evictions O(P), amortized O(1). But strict worst-case O(1) not. Could mention \"get is O(1); put is O(1) amortized (a single put may evict several entries).\" User specifically asks O(1) LRU cache class; perhaps acceptable to state. But perhaps User expects simple code with OrderedDict and size tracking. Should decide best response.\n\nCould implement manual doubly linked list + dict for true O(1) get and put? Byte budget eviction multiple entries still issue. Could define put evicts exactly one LRU entry before insertion and if value too big? Strict budget may require multiple. Could reject put if not enough after one eviction? That would be weird and not standard LRU. Could use fixed-size entries? \"strict byte budget\" likely means capacity in bytes and values have sizes. Should evict until fits. Many coding challenge responses ignore multi-eviction complexity and call O(1) because OrderedDict. I should be precise per instructions \"precise reasoning assistant.\" Should include note about amortized vs worst-case. Could perhaps design true worst-case O(1) put by defining byte budget as maximum number of bytes per entry? No.\n\nI'll parse wording: \"Write a concise Python O(1) O(1) LRU cache class with a strict byte budget (methods get and put). Keep it clean and complete.\" User likely wants code only or short intro. Should provide class LRUCache with capacity bytes, get(key), put(key, value: bytes). Use OrderedDict. Strict byte budget: total size of stored values <= capacity. get returns bytes or None. put stores bytes, updates recency, evicts LRU until fits. If value larger than capacity, perhaps don't cache it (or raise ValueError). Should choose. Clean complete: raise ValueError if len(value)>capacity? Or simply don't cache and remove key? Should define. Could raise ValueError, leaving cache unchanged? Strict budget maintained. Better: if len(value) > capacity: raise ValueError(\"value exceeds byte capacity\"). But then put not always successful. Could instead evict all and not store oversized value, perhaps get returns None. Common cache behavior: if item too large, don't cache. Should be explicit.\n\nPotential implementation:\n\nfrom collections import OrderedDict\n\nclass ByteLRUCache:\n    def __init__(self, capacity: int):\n        if capacity < 0:\n            raise ValueError(\"capacity must be non-negative\")\n        self.capacity = capacity\n        self._items = OrderedDict()  # key -> (value, size)\n        self._size = 0\n\n    def get(self, key):\n        item = self._items.get(key)\n        if item is None:\n            return None\n        self._items.move_to_end(key)\n        return item[0]\n\n    def put(self, key, value: bytes):\n        size = len(value)\n        if size > self.capacity:\n            # An oversized value cannot be cached; remove any old version?\n            if key in self._items:\n                old_value, old_size = self._items.pop(key)\n                self._size -= old_size\n            return\n        if key in self._items:\n            _, old_size = self._items.pop(key)\n            self._size -= old_size\n        self._items[key] = (value, size)\n        self._size += size\n        while self._size > self.capacity:\n            _, (_, old_size) = self._items.popitem(last=False)\n            self._size -= old_size\n\nBut bug if capacity=0 and value=b'': size 0, stores zero-byte entries indefinitely, total size 0 <= 0. Strict byte budget okay but unbounded count memory, not strict actual memory. Could ignore. If value oversized and key existing, should I remove old? Could simply raise before modifying. Simpler:\n\n    def put(self, key, value: bytes) -> None:\n        n = len(value)\n        if n > self.capacity:\n            raise ValueError(\"value larger than cache capacity\")\n        if key in self._items:\n            self._size -= self._items.pop(key)[1]\n        self._items[key] = (value, n)\n        self._size += n\n        while self._size > self.capacity:\n            self._size -= self._items.popitem(last=False)[1]\n\nget:\n    entry = self._items.get(key)\n    if entry is None: return None\n    self._items.move_to_end(key)\n    return entry[0]\n\nIssue using .get with entry None: values tuple never None, fine. Keys can be any hashable. Values bytes-like? len works. Type hints perhaps `bytes`. Could store just value and use len(value) on eviction, no need tuple. `OrderedDict[key, bytes]`; `_size` sum len. On eviction `_, value = popitem(last=False); self._size -= len(value)`. Simpler. get returns value. put:\n```\n    def put(self, key, value: bytes) -> None:\n        if len(value) > self.capacity:\n            raise ValueError(\"value exceeds capacity\")\n        if key in self._items:\n            self._size -= len(self._items.pop(key))\n        self._items[key] = value\n        self._size += len(value)\n        while self._size > self.capacity:\n            _, old = self._items.popitem(last=False)\n            self._size -= len(old)\n```\nThis is concise. But if value is bytearray, mutable length could change after insertion, breaking budget. Type bytes ensures immutable. Could accept bytes only. Good.\n\nO(1) claim: `get` O(1), `put` amortized O(1), but worst-case O(k) evictions. If user strictly wants O(1), perhaps need implement differently or note. Could say \"Uses `OrderedDict` for O(1) recency updates; `get` is O(1), and `put` is O(1) amortized (one call may evict several entries to enforce the byte budget).\" This is honest. But is put amortized O(1) with OrderedDict? Should examine potential worst-case sequence and amortized analysis. Each put can insert one entry and evict many. Each entry can be evicted once. But updates: if key exists, pop and reinsert; old entry removed without eviction, new entry inserted. Each put creates at most one new entry. Total evictions <= total insertions <= number of puts. So total while iterations O(P). Each put also O(1) dict operations. So total O(P), amortized O(1). Good. However `OrderedDict.popitem(last=False)` O(1). `move_to_end` O(1). Hashing keys/values? len bytes O(1), hashing key depends key length but assume O(1). Fine.\n\nCould I make put worst-case O(1) by using a different eviction policy? Strict byte budget and LRU recency: To insert value of size s, need evict all LRU entries until enough space. If many tiny entries, must evict many. Cannot do in worst-case O(1) unless you precompute or maintain data structure to find enough? Even finding total size of k smallest? LRU order fixed, need remove prefix until sum enough. Could perhaps maintain prefix sums and use something? Ordered list with prefix sums not easy under updates. But information-theoretic output? You don't need return evicted entries, just remove them from dict; each removal O(1), so k. Could defer evictions lazily? Strict budget",
+            "reasoning_chars": 8646,
+            "content_chars": 0,
+            "finish_reason": "length",
+            "prompt_tokens": 53,
+            "completion_tokens": 2048,
+            "prompt_per_second": 1.523,
+            "predicted_per_second": 0.989,
+            "wall_s": 2105.89,
+            "prompt_id": "code_cache"
+          },
+          {
+            "content": "",
+            "reasoning_content": "I need craft response to user: \"In 5 crisp bullet points, explain why a 95B sparse MoE (6.7B active) streams efficiently from SSD+RAM on a consumer GPU whereas a 30B dense model stalls.\"\n\nShould reason carefully. Should understand context likely model weights sizes, memory bandwidth, active params, MoE routing, disk streaming, consumer GPU. Should explain why 95B sparse MoE with 6.7B active streams efficiently from SSD+RAM whereas 30B dense stalls. Should have 5 crisp bullet points. Should be precise, avoid overclaim. Should consider weights precision, total storage vs active per token, batching, routing, memory bandwidth, compute, SSD+RAM caching, dense 30B all weights needed each token, MoE only subset experts per token, but across tokens all experts may be needed, so not automatically efficient; need assumptions (routing locality, batching, caching, precision). Should mention 95B total at e.g. 4-bit ~47.5GB, 6.7B active ~3.35GB per token? Actually per forward pass for a batch, active weights are shared across batch if same experts? MoE routing per token can select different experts, so active weights per token 6.7B, but for a batch potentially more experts. Dense 30B at 4-bit ~15GB, at 16-bit ~60GB. Consumer GPU VRAM maybe 12-24GB. SSD+RAM streaming. Why MoE streams efficiently? Should parse likely question from some article or benchmark: 95B sparse MoE (6.7B active) vs 30B dense model on consumer GPU with SSD+RAM. Could be about \"MoE models can be run on consumer hardware because only active experts need to be loaded; dense models require all weights\". Should explain in 5 bullets: total vs active weights; per-token memory traffic; SSD/RAM bandwidth and caching; dense model stalls due to full weight fetch each step and VRAM capacity; caveats about routing/batching and precision. Should be crisp.\n\nI'll think deeply to ensure technical correctness.\n\nA 95B sparse MoE with 6.7B active: total parameters 95B, but each token only uses 6.7B (e.g., top-k experts). If weights stored in 4-bit, total ~47.5GB (plus overhead), active per token ~3.35GB. A 30B dense model at 4-bit ~15GB total, which is less than MoE total but all 30B active per token, ~15GB memory traffic per token (or per forward pass if weights reused across batch). On a consumer GPU with limited VRAM, dense model may not fit, requiring streaming all weights from RAM/SSD each forward pass. MoE can load only selected experts, reducing bytes moved and allowing caching of hot experts in RAM/VRAM. However, if each token routes to different experts, a batch may activate many experts, and over time all experts are used; total storage still must fit in SSD/RAM, and random expert access can cause SSD seeks. Efficient streaming requires expert-level granularity, enough batch size/routing locality, and fast storage. Also compute: 6.7B active FLOPs per token vs 30B dense, so less compute and memory bandwidth. Dense 30B has 4.5x active params, so ~4.5x memory traffic and compute per token. But total MoE weights 95B means storage ~3.17x dense 30B, so initial storage bigger. Yet active working set smaller. Should mention weight precision same assumption. If 95B MoE at 4-bit and 30B dense at 16-bit? Could be different. I can state \"at the same precision\". Perhaps user expects no caveat? User asks \"explain why ... streams efficiently ... whereas ... stalls.\" I can include caveat in fifth bullet.\n\nI'll formulate 5 crisp bullets:\n\n- **Working set, not total size, drives streaming:** a 95B MoE stores all experts, but each token activates only ~6.7B parameters; a 30B dense model activates all 30B every forward pass.\n- **Less memory traffic:** at equal precision, the MoE moves roughly 6.7/30 \u2248 22% as many weight bytes per token (about 4.5\u00d7 less), so SSD/RAM\u2192GPU transfers and VRAM pressure drop.\n- **Selective loading/caching:** the router can fetch only chosen experts; hot experts can stay in RAM/VRAM, while cold experts remain on SSD, avoiding a full-model reload each step.\n- **Dense stalls:** the dense model must stream its entire weight set (or repeatedly evict/reload it) to feed every layer, so limited PCIe/SSD bandwidth and VRAM capacity become the bottleneck; MoE also does less compute per token.\n- **Caveat:** this holds with expert-granular I/O, good routing locality/batching, and enough RAM/SSD capacity; random per-token expert access can activate much of the MoE and erase the advantage.\n\nShould check \"per token\" vs \"per forward pass\" and batching. Weight memory traffic per token isn't exactly because weights can be reused across batch. If batch size B, dense weights loaded once per forward pass and used for B tokens, so per-token traffic decreases with B. MoE active experts per token but union across batch can be larger. Better phrase \"per forward pass for a given token/routing pattern\" or \"for a single token (or a batch with similar routing)\". User likely wants simple explanation, not too nuanced. Could say \"For comparable routing/batching, the MoE needs only the selected experts\u2019 bytes, roughly 6.7/30 \u2248 22% of the dense model\u2019s active-weight traffic.\" This avoids overclaim. But crisp bullet maybe too detailed. Should decide.\n\nPerhaps there is another angle: MoE total 95B but active 6.7B means GPU only needs 6.7B weights at a time, so can fit in RAM? 6.7B at 4-bit = 3.35GB, at 8-bit = 6.7GB, at 16-bit = 13.4GB. Consumer GPU maybe 24GB, so active weights fit in VRAM? But if all experts needed across tokens, not necessarily. Dense 30B at 4-bit = 15GB, might fit in 24GB but not with KV cache etc. At 16-bit = 60GB, doesn't fit. The question likely from a specific context: \"In 5 crisp bullet points, explain why a 95B sparse MoE (6.7B active) streams efficiently from SSD+RAM on a consumer GPU whereas a 30B dense model stalls.\" User wants conceptual comparison. Could mention \"active parameters determine per-step bandwidth, not total parameter count\". Should not assume exact precision. Perhaps include example at 4-bit to make concrete: 95B total ~48GB on disk, 6.7B active ~3.4GB; 30B dense ~15GB on disk but all 15GB active. If consumer GPU has e.g. 12GB VRAM, dense 30B 4-bit might fit? 15GB > 12GB, so stalls; MoE active 3.4GB fits. But if 30B dense at 4-bit and 24GB GPU, it fits, so not universally stalls. The question asserts it stalls, so explain under their setup. Could say \"when the full dense weight set cannot remain resident\". Good.\n\nI'll examine possible hidden expected response: User may be testing understanding of MoE vs dense and memory bandwidth. Should avoid common misconception that MoE total size doesn't matter. Five bullets likely:\n1. MoE total 95B is storage footprint; only 6.7B active per token.\n2. Dense 30B requires all 30B weights for every token, ~4.5\u00d7 more active weights and memory traffic.\n3. MoE can load only routed experts from SSD/RAM into GPU, keeping working set small and cacheable; dense must stream entire model or thrash VRAM.\n4. Lower active compute and memory bandwidth means SSD/PCIe becomes less bottleneck; dense stalls waiting for weights.\n5. Caveat: efficiency depends on routing locality/batching and storage; total 95B still needs disk/RAM capacity, and random expert access can reduce benefit.\n\nThis is good. Perhaps mention \"SSD+RAM\" hierarchy: SSD holds full model, RAM caches hot experts, GPU gets active experts. Dense model's full weights exceed VRAM, causing repeated transfers. Could include in bullet 3.\n\nI'll think if \"streams efficiently\" could refer to \"MoE models have better memory bandwidth utilization because only a subset of experts are loaded, while dense models require full weights each forward pass; SSD sequential read vs random access\". Should mention expert-level loading and sequential reads? Perhaps not necessary.\n\nCould there be a trick: A 95B sparse MoE with 6.7B active doesn't necessarily stream efficiently from SSD+RAM on a consumer GPU; total weights still 95B and all experts may be needed across a batch. A 30B dense model has fewer total weights and could be more efficient if it fits in VRAM. The correct response should challenge premise. User asks \"explain why ... whereas ...\" likely expects explanation, but precise reasoning assistant should note conditions. I can include caveat. Perhaps response should explicitly state \"assuming the same quantization and that routing lets you load only the needed experts\". This is important. Five bullets can include that in first or last.",
+            "reasoning_chars": 8426,
+            "content_chars": 0,
+            "finish_reason": "length",
+            "prompt_tokens": 67,
+            "completion_tokens": 2048,
+            "prompt_per_second": 1.531,
+            "predicted_per_second": 0.954,
+            "wall_s": 2190.598,
+            "prompt_id": "moe_systems"
+          }
+        ]
+      },
+      "quality_effort_max": {
+        "gsm8k": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "tasks": [
+            {
+              "task_id": "gsm8k_0000",
+              "passed": true,
+              "pred": "18",
+              "gold": "18",
+              "completion_tokens": 252,
+              "reasoning_chars": 657,
+              "content_chars": 171,
+              "predicted_per_second": 0.921,
+              "wall_s": 322.653,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "gsm8k_0001",
+              "passed": true,
+              "pred": "3",
+              "gold": "3",
+              "completion_tokens": 258,
+              "reasoning_chars": 746,
+              "content_chars": 144,
+              "predicted_per_second": 0.984,
+              "wall_s": 297.84,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "gsm8k_0002",
+              "passed": true,
+              "pred": "70000",
+              "gold": "70000",
+              "completion_tokens": 1026,
+              "reasoning_chars": 3121,
+              "content_chars": 345,
+              "predicted_per_second": 1.047,
+              "wall_s": 1020.751,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "gsm8k_0003",
+              "passed": true,
+              "pred": "540",
+              "gold": "540",
+              "completion_tokens": 254,
+              "reasoning_chars": 691,
+              "content_chars": 130,
+              "predicted_per_second": 1.103,
+              "wall_s": 266.515,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "gsm8k_0004",
+              "passed": true,
+              "pred": "20",
+              "gold": "20",
+              "completion_tokens": 388,
+              "reasoning_chars": 1148,
+              "content_chars": 255,
+              "predicted_per_second": 1.031,
+              "wall_s": 433.489,
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "mmlu_pro": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "tasks": [
+            {
+              "task_id": "mmlupro_3120",
+              "passed": true,
+              "pred": "J",
+              "gold": "J",
+              "completion_tokens": 380,
+              "reasoning_chars": 1045,
+              "content_chars": 305,
+              "predicted_per_second": 1.028,
+              "wall_s": 434.782,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "mmlupro_70",
+              "passed": true,
+              "pred": "I",
+              "gold": "I",
+              "completion_tokens": 333,
+              "reasoning_chars": 1478,
+              "content_chars": 181,
+              "predicted_per_second": 1.019,
+              "wall_s": 386.197,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "mmlupro_4632",
+              "passed": true,
+              "pred": "G",
+              "gold": "G",
+              "completion_tokens": 1185,
+              "reasoning_chars": 2258,
+              "content_chars": 767,
+              "predicted_per_second": 1.114,
+              "wall_s": 1136.908,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "mmlupro_10710",
+              "passed": true,
+              "pred": "J",
+              "gold": "J",
+              "completion_tokens": 2048,
+              "reasoning_chars": 6353,
+              "content_chars": 0,
+              "predicted_per_second": 1.044,
+              "wall_s": 2040.843,
+              "finish_reason": "length"
+            },
+            {
+              "task_id": "mmlupro_7683",
+              "passed": true,
+              "pred": "A",
+              "gold": "A",
+              "completion_tokens": 272,
+              "reasoning_chars": 1096,
+              "content_chars": 327,
+              "predicted_per_second": 0.933,
+              "wall_s": 347.21,
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "math500_hard": {
+          "passed": 1,
+          "total": 3,
+          "rate": 0.3333,
+          "tasks": [
+            {
+              "task_id": "math500_L5_000",
+              "passed": true,
+              "pred": "p-q",
+              "gold": "p - q",
+              "completion_tokens": 1036,
+              "reasoning_chars": 2452,
+              "content_chars": 340,
+              "predicted_per_second": 0.982,
+              "wall_s": 1105.498,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "math500_L5_001",
+              "passed": false,
+              "pred": null,
+              "gold": "4",
+              "completion_tokens": 2048,
+              "reasoning_chars": 6636,
+              "content_chars": 0,
+              "predicted_per_second": 1.089,
+              "wall_s": 1941.778,
+              "finish_reason": "length"
+            },
+            {
+              "task_id": "math500_L5_002",
+              "passed": false,
+              "pred": null,
+              "gold": "\\frac{3}{56}",
+              "completion_tokens": 2048,
+              "reasoning_chars": 4491,
+              "content_chars": 0,
+              "predicted_per_second": 1.335,
+              "wall_s": 1577.149,
+              "finish_reason": "length"
+            }
+          ]
+        },
+        "aime24": {
+          "passed": 1,
+          "total": 3,
+          "rate": 0.3333,
+          "tasks": [
+            {
+              "task_id": "aime24_00_id60",
+              "passed": true,
+              "pred": "204",
+              "gold": "204",
+              "completion_tokens": 1581,
+              "reasoning_chars": 3738,
+              "content_chars": 570,
+              "predicted_per_second": 1.072,
+              "wall_s": 1533.595,
+              "finish_reason": "stop"
+            },
+            {
+              "task_id": "aime24_01_id61",
+              "passed": false,
+              "pred": null,
+              "gold": "113",
+              "completion_tokens": 4096,
+              "reasoning_chars": 10191,
+              "content_chars": 0,
+              "predicted_per_second": 1.263,
+              "wall_s": 3299.368,
+              "finish_reason": "length"
+            },
+            {
+              "task_id": "aime24_02_id62",
+              "passed": false,
+              "pred": null,
+              "gold": "371",
+              "completion_tokens": 4096,
+              "reasoning_chars": 13300,
+              "content_chars": 0,
+              "predicted_per_second": 1.168,
+              "wall_s": 3560.228,
+              "finish_reason": "length"
+            }
+          ]
+        }
+      },
+      "needle": [
+        {
+          "context_tokens": 32768,
+          "status": "ok",
+          "error": null,
+          "load_s": 78.29,
+          "gpu_slots": 19,
+          "host_slots": 71,
+          "kv_codec": "CodecSpec { key: Affine { bits: 3, group: 64, scale_dtype: F16 }, key_width: 256, value: Own { codec: Affine { bits: 4, group: 64, scale_dtype: F16 }, width: 256 }, packing: 1 }",
+          "needle_pass": true,
+          "prompt_tokens": 11831,
+          "completion_tokens": 169,
+          "reasoning_chars": 563,
+          "prompt_per_second": 23.025,
+          "predicted_per_second": 0.792,
+          "wall_s": 727.969,
+          "answer_snippet": "OQ-M5N-95B-7391",
+          "peak_vram_mib": 7458
+        },
+        {
+          "context_tokens": 65536,
+          "status": "ok",
+          "error": null,
+          "load_s": 62.55,
+          "gpu_slots": 19,
+          "host_slots": 69,
+          "kv_codec": "CodecSpec { key: Affine { bits: 3, group: 64, scale_dtype: F16 }, key_width: 256, value: Own { codec: Affine { bits: 4, group: 64, scale_dtype: F16 }, width: 256 }, packing: 1 }",
+          "needle_pass": true,
+          "prompt_tokens": 23573,
+          "completion_tokens": 128,
+          "reasoning_chars": 430,
+          "prompt_per_second": 23.186,
+          "predicted_per_second": 0.817,
+          "wall_s": 1173.83,
+          "answer_snippet": "OQ-M5N-95B-7391",
+          "peak_vram_mib": 7475
+        },
+        {
+          "context_tokens": 131072,
+          "status": "ok",
+          "error": null,
+          "load_s": 65.86,
+          "gpu_slots": 18,
+          "host_slots": 66,
+          "kv_codec": "CodecSpec { key: Affine { bits: 3, group: 64, scale_dtype: F16 }, key_width: 256, value: Own { codec: Affine { bits: 4, group: 64, scale_dtype: F16 }, width: 256 }, packing: 1 }",
+          "needle_pass": true,
+          "prompt_tokens": 47065,
+          "completion_tokens": 138,
+          "reasoning_chars": 476,
+          "prompt_per_second": 22.501,
+          "predicted_per_second": 0.889,
+          "wall_s": 2247.485,
+          "answer_snippet": "OQ-M5N-95B-7391",
+          "peak_vram_mib": 7484
+        }
+      ],
+      "peak_vram_mib": 7621
+    }
+  ]
+}

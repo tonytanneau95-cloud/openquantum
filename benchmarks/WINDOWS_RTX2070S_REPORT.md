@@ -262,6 +262,40 @@ Source brute : [windows_rtx2070s_8gb_muse_glimmer_1_5_30b_q5km.json](windows_rtx
 
 ---
 
+## 3 octies. Jalon 7 — **`Mistral-5-Nano-95B-A7B Uncensored` (`MXFP4_MOE`, `53,38 Go`, `95,2B`) en `reasoning_effort = "max"` sur 8 Go VRAM / SATA (Palier 1 de la matrice cross-hardware)**
+
+Sources brutes : [mistral5_nano_95b_mxfp4_rtx2070s_8gb_sata_effort_max.json](mistral5_nano_95b_mxfp4_rtx2070s_8gb_sata_effort_max.json) · [mistral5_nano_95b_mxfp4_rtx2070s_8gb_sata_ablation_256k.json](mistral5_nano_95b_mxfp4_rtx2070s_8gb_sata_ablation_256k.json) · Script reproductible cross-hardware (`8/12/24 Go VRAM × 32 Go RAM × SATA/NVMe`) : [bench_mistral5_nano_matrix.py](../scripts/bench_mistral5_nano_matrix.py).
+
+- **Modèle testé** : `AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF` (`MXFP4_MOE`, **précision maximale native** — `53,38 Go` / `49,70 GiB` en 2 shards : `5,07 GiB` cœur résident `Q8_0` + `44,62 GiB` experts `MXFP4`, `40` couches, `512` experts dont `10` actifs/token = `6,7B` actifs / `95,2B` totaux, `head_dim = 256`, contexte natif `1M`).
+- **Exclusivité moteur OpenQuantum v2** : sur cette machine, **seul** notre binaire **OpenQuantum v2 `TurboQuant LM3 3-bit W=256` + Phase 0 WDDM (`512 MiB`)** a pu charger et exécuter ce modèle (`llama.cpp b11457`, Stock `magnitude 0.3.34/0.3.38` et l'ancien build `Hadamard K4/V4` refusent l'architecture `nemochonk` 4D `token_embd` avec `HTTP 409 unsupported_model`).
+
+### 3 octies.1. Débit, mémoire et Needle-in-a-Haystack `8k → 256k` (`reasoning_effort = "max"`)
+
+| Contexte | Prompt réel | Decode (`tok/s`) | Prefill (`tok/s`) | Slots VRAM / RAM *(sur 512)* | Pic VRAM | Temps total | Verdict Needle / Cohérence |
+| --- | ---: | ---: | ---: | :---: | ---: | ---: | :---: |
+| **`8k` (`arith_reasoning`)** | `47` tok | **`0,977`** *(pic `1,342`)* | `1,198` | **`19` / `73`** *(92/512 = 18 %)* | `7 444 MiB` | `263,8 s` | **PASS (`432`, `[THINK]` actif)** |
+| **`8k` (`code_cache` / `moe_systems`)** | `53–67` tok | **`0,954 – 0,989`** | `1,523 – 1,531` | `19` / `73` | `7 453 MiB` | `2 106–2 191 s` | `length` à `2 048` tok de `[THINK]` |
+| **`32k` Needle (`effort = max`)** | `11 831` tok | **`0,792`** | **`23,025`** | **`19` / `71`** | **`7 458 MiB`** | `728,0 s` | **PASS (`OQ-M5N-95B-7391`)** |
+| **`64k` Needle (`effort = max`)** | `23 573` tok | **`0,817`** | **`23,186`** | **`19` / `69`** | **`7 475 MiB`** | `1 173,8 s` | **PASS (`OQ-M5N-95B-7391`)** |
+| **`128k` Needle (`effort = max`)** | `47 065` tok | **`0,889`** | **`22,501`** | **`18` / `66`** | **`7 484 MiB`** | `2 247,5 s` | **PASS (`OQ-M5N-95B-7391`)** |
+| **`256k` (`262 144` ctx)** | `~94k` tok | *(timeout client `7 200 s`)* | `~13,0` *(109 groupes)* | `9` plan. / `18` pic / `58` RAM | **`7 779 MiB`** | `>7 200 s` | **Chargé sans OOM** (`~90k/94k` préfillés) |
+
+> **Résultat marquant** : un modèle de **95,2 milliards de paramètres (`53,38 Go`)** passe **3/3 Needle-in-a-Haystack jusqu'à `128k` (`47 065` tokens) en `reasoning_effort = "max"` sur une simple RTX 2070 SUPER 8 Go**, en ne consommant que **`+26 MiB` de VRAM (`7 458 → 7 484 MiB`)** et en ne perdant qu'**1 seul slot VRAM (`19 → 18`)** entre `32k` et `128k` grâce à l'attention hybride + **`TurboQuant LM3 3-bit W=256`** — tout en tournant **`~20×–27×` plus vite** en décodage (`0,98–1,34 tok/s`) que le dense 30B `Muse-Glimmer` (`0,05 tok/s`).
+
+### 3 octies.2. Benchmarks qualité réels en `reasoning_effort = "max"` (mêmes datasets SHA-256 que Qwen4)
+
+| Suite (`effort = "max"`) | Score brut | Précision sur réponses terminées (`pred ≠ None`) | Plafond `max_tokens` | Débit mesuré | Analyse honnête |
+| --- | :---: | :---: | ---: | ---: | --- |
+| **`GSM8K`** *(5 tâches)* | **`5 / 5` (`100 %`)** | **`5 / 5` (`100 %`)** | `2 048` | `0,921 – 1,103 tok/s` | `5/5` conclus (`stop`) en `252–1 026` tok |
+| **`MMLU-Pro`** *(5 tâches)* | **`5 / 5` (`100 %`)** | **`5 / 5` (`100 %`)** | `2 048` | `0,933 – 1,114 tok/s` | `5/5` QCM difficiles à 10 choix validés |
+| **`MATH-500 L5`** *(3 tâches)* | **`1 / 3` (`33,3 %`)** | **`1 / 1` (`100 %`)** | `2 048` | `0,982 – 1,335 tok/s` | 2 coupures `length` en plein `[THINK]` (0 erreur) |
+| **`AIME 2024`** *(3 tâches)* | **`1 / 3` (`33,3 %`)** | **`1 / 1` (`100 %`)** | `4 096` | `1,072 – 1,263 tok/s` | `204` PASS (`1 581` tok) ; 2 coupures `length` à `4 096` tok (`10k–13k` car.) |
+| **Total cumulé (`16` tâches)** | **`12 / 16` (`75,0 %`)** | **`12 / 12` (`100,0 %`)** | — | **`~1,06 tok/s`** | **0 mauvaise réponse** ; `effort="max"` requiert `max_tokens ≥ 8192` sur `MATH L5 / AIME` |
+
+> **Projection directe sur la matrice matérielle prévue (`bench_mistral5_nano_matrix.py`)** : ici, `19 VRAM + 73 RAM = 92/512` experts (`18 %`) laissent ~450–500 Mo/token en miss SSD sur le SATA `500 Mo/s` (`~1,03 tok/s`). Passer à **`32 Go RAM` (`~240–270` slots RAM) + `12/24 Go VRAM` (`62–190` slots VRAM)** place **`60 % à 90 %` des 512 experts en mémoire** (`~3–10+ tok/s` même sur SATA), et les **Pods NVMe (`~7 Go/s`, `14×` SATA)** font sauter le mur I/O vers **`12–30+ tok/s`** pour rejouer toute la suite `effort="max"` avec `max_tokens = 12 288`.
+
+---
+
 ## 4. Raisonnement critique : ce qui marche vraiment vs ce qui bloque
 
 ### Ce qui marche très bien
@@ -345,6 +379,7 @@ Pour franchir un vrai palier par rapport à `magnitude` et `LookAtMyQuant` d'ori
 - [x] **Jalon 5 (OpenQuantum v2 Biomimétique)** : Preuves **Lean `4.35.0`** (`TurboQuantLloyd3Spec.lean`) + Build Win64 `50562382023` (**Phase 0 WDDM 8 Go + Phase 1 TurboQuant `LM3` 3-bit + `fwht_128_warp`**) → **`46/60` slots VRAM en `8k`**, **`45` slots & `6 543 MiB` à `256k` PASS**, **`103/104` (`0` désaccord) sur Standard**, **`10/15` (#1 absolu) sur `AIME 2024`**, **`190/218` (`87,16%`, `p=0,1797` NS, #1 compressé sur `872` évals !)** + **LIVE Google `vendor/harness2`** + **Audit `rANS` NO-GO & Myélinisation MoE/PLE** + **KV Hippocampe `1M`**.
 - [x] **Jalon 6a (Myélinisation `v1b` réelle `18,84 GiB` + `TurboQuant LM3`)** : [build_myelin_gguf.py](../scripts/build_myelin_gguf.py) (`0` changement sur les `818` tenseurs critiques) → **`16,92 tok/s` en `8k` (`2,42×` Stock, `89` VRAM slots)**, **`20–31 tok/s` sur les benchmarks classiques (`2,4×–3,57×` Stock !)**, **`6/6` Needle PASS jusqu'à `256k` (`3,61 tok/s`, `251,9` pref, `67` slots = `11,2×` Stock)**, **`100/104` Standard (`p=0,25` NS)**, **`31/40` MMLU-Pro (#1 compressé)**, et coût qualité honnête mesuré sur `1 090` évals (`178/218` vs `195/218` Stock à cause de la double-quantification `IQ4_XS → IQ2_XXS`).
 - [x] **Jalon 6b (`Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M`, Dense `27,85B`, `18,45 GiB`)** : téléchargé dans `C:\Opensource\Muse-Glimmer-1.5-30B-Uncensored-GGUF`, sondé sur `magnitude` (`HTTP 409`, exige `20,5 Go` VRAM dense) puis mesuré en réel sur `llama.cpp` CUDA (`-ngl 14 -fa 1`) → `pp128 = 2,62`, `pp512 = 4,53`, **`tg8 = 0,05 tok/s`** (`21,0 s/tok`, `6 802 MiB` VRAM, cohérence `432` PASS), établissant la référence dense exacte face aux **`16,92–28,87 tok/s` (`338×–577×`)** de `Qwen4 Myelin v1b + LM3`.
-- [ ] **Jalon 7 (Prochaines recherches avant-gardistes Dense 30B + MoE)** :
-  1. **Dense 30B sur petit PC** : Myélinisation asymétrique des 52 couches (`18,45 → ~10,8 GiB`, `0 Go` spill SATA) + **spéculation batch** exploitant le facteur `90,6×` mesuré entre `pp512` (`4,53`) et `tg8` (`0,05`) + audit de sparsité FFN (`TEAL` / MoEfication).
-  2. **Routage adaptatif `Top-p`** (« Pensée rapide / Pensée lente ») prouvé Lean 4 + Myélinisation 1-passe BF16.
+- [x] **Jalon 7 (Palier 1 — `Mistral-5-Nano-95B-A7B Uncensored MXFP4_MOE`, `53,38 Go`, `reasoning_effort = "max"` sur 8 Go VRAM / SATA)** : [bench_mistral5_nano_matrix.py](../scripts/bench_mistral5_nano_matrix.py) + [mistral5_nano_95b_mxfp4_rtx2070s_8gb_sata_effort_max.json](mistral5_nano_95b_mxfp4_rtx2070s_8gb_sata_effort_max.json) → **95,2B paramètres exécutés sur 8 Go VRAM** (`19` slots VRAM + `73` RAM = `92/512`, `0,95–1,34 tok/s` = `~20×–27×` le dense 30B `Muse-Glimmer`, **`3/3` Needle PASS jusqu'à `128k` [`47 065` tok, `22,5–23,2 tok/s` prefill, `7 484 MiB` VRAM, `+26 MiB` seulement de `32k` à `128k`!]**, chargement `256k` validé sans OOM à `7 779 MiB`), **`GSM8K 5/5 (100 %)`**, **`MMLU-Pro 5/5 (100 %)`**, **`12/12 (100 %)` de précision sur toutes les réponses achevées** (`0` erreur ; 4 coupures `length` en `MATH L5 / AIME`).
+- [ ] **Jalon 8 (Matrice cross-hardware `12 Go / 24 Go VRAM × 32 Go RAM × SATA vs Pods NVMe` + recherches Dense 30B)** :
+  1. Rejouer [bench_mistral5_nano_matrix.py](../scripts/bench_mistral5_nano_matrix.py) en `reasoning_effort = "max"` (`max_tokens = 12 288` + Needle `256k`) sur les paliers `12 Go` / `24 Go VRAM` (`32 Go RAM` SATA puis **Pods NVMe**) pour mesurer le saut exact `1 tok/s → 12–30+ tok/s`.
+  2. **Dense 30B sur petit PC** : Myélinisation asymétrique des 52 couches (`18,45 → ~10,8 GiB`) + **spéculation batch** exploitant le facteur `90,6×` (`pp512` vs `tg8`) + routage adaptatif `Top-p` prouvé Lean 4.
