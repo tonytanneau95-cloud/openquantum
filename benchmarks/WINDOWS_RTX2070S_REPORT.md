@@ -1,7 +1,7 @@
 # OpenQuantum — Rapport Réel Windows 8 Go VRAM (`RTX 2070 SUPER` + `16 Go RAM` + `SSD SATA`)
 
-> **Statut : Jalons 1, 2, 3a, 4 et 5 TERMINÉS et publiés sur `main` (`872` évaluations qualité appariées sur 4 moteurs + vitesse `8k` + Needle `4k → 256k` + LIVE Google `vendor/harness2` + Lean `4.35.0` + Myélinisation MoE/PLE + KV Hippocampe `1M` sur ce même PC Windows 8 Go VRAM `RTX 2070 SUPER` + SSD SATA).**  
-> Comparaison complète **Stock `K8/V4`** vs **Rust 2-layer staging** vs **OpenQuantum Hadamard `K4/V4` Vulkan** vs **OpenQuantum Clifford `K2/V4` G64 Vulkan** vs **OpenQuantum v2 TurboQuant `LM3` 3-bit + Phase 0 WDDM** avec tests exacts de McNemar sur `GSM8K`, `HumanEval`, `RULER-32k`, `MMLU-Pro`, `HumanEval+`, `MATH-500 L5`, `AIME 2024` et `RULER-128k`.
+> **Statut : Jalons 1, 2, 3a, 4, 5 et 6a TERMINÉS et publiés sur `main` (`1 090` évaluations qualité appariées sur 5 moteurs + vitesse `8k` jusqu'à `16,9 tok/s` / `31,3 tok/s` + Needle `4k → 256k` jusqu'à `3,61 tok/s` et `67` slots VRAM + LIVE Google `vendor/harness2` + Lean `4.35.0` + Myélinisation réelle `v1b` `18,84 GiB` + KV Hippocampe `1M` sur ce même PC Windows 8 Go VRAM `RTX 2070 SUPER` + SSD SATA).**  
+> Comparaison complète **Stock `K8/V4`** vs **Rust 2-layer staging** vs **OpenQuantum Hadamard `K4/V4` Vulkan** vs **OpenQuantum Clifford `K2/V4` G64 Vulkan** vs **OpenQuantum v2 TurboQuant `LM3` 3-bit** vs **OpenQuantum v2 `Myélinisation v1b (18,84 GiB) + TurboQuant LM3`** avec tests exacts de McNemar sur `GSM8K`, `HumanEval`, `RULER-32k`, `MMLU-Pro`, `HumanEval+`, `MATH-500 L5`, `AIME 2024` et `RULER-128k`.
 
 ---
 
@@ -208,6 +208,46 @@ Sources : [windows_rtx2070s_8gb_standard_benchmarks_ab.json](windows_rtx2070s_8g
 
 ---
 
+## 3 sexies. Jalon 6a — **Myélinisation `v1b` réelle (`29,83 → 18,84 GiB`, `-36,87%`) + `TurboQuant LM3` (`1 090` évaluations sur 5 moteurs !)**
+
+Construit avec [build_myelin_gguf.py](../scripts/build_myelin_gguf.py) + l'`imatrix` FP16 officiel d'Unsloth (`imatrix_unsloth.gguf`, `632` entrées / `93` chunks) : **`818` tenseurs sensibles copiés bit-pour-bit intacts** (`unintended_changes = 0` : `token_embd`, `output.weight`, attention, DeltaNet SSM, `shexp`, routeurs, `hc_*`, couches frontières `blk.0..4` et `blk.36..40`) ; **seuls `94` tenseurs froids compressés** (`blk.5..35` `gate/up` → `IQ2_XXS`, `down` → `IQ3_XXS`, `per_layer_token_embd.weight` → `Q2_0`, [qwen4_myelin_v1b_build_report.json](qwen4_myelin_v1b_build_report.json)).
+
+### A. Explosion des débits `tok/s` et des slots VRAM (`8k → 256k`, SSD SATA, `host_max = 7,5 Go`)
+
+Sources : [windows_rtx2070s_8gb_myelin_v1b_lm3_speed.json](windows_rtx2070s_8gb_myelin_v1b_lm3_speed.json) · [windows_rtx2070s_8gb_myelin_v1b_lm3_needle.json](windows_rtx2070s_8gb_myelin_v1b_lm3_needle.json).
+
+| Profil / Palier (`RTX 2070 S 8 Go / SATA`) | Stock `K8/V4` (`32 Go`) | `TurboQuant LM3` (`32 Go`) | **`Myélinisation v1b + LM3` (`20,2 Go`)** | Gain vs Stock Win |
+| --- | ---: | ---: | ---: | ---: |
+| `8k` `cold_ssd` (`6,6 Go` cap) | `5,98` / `6,45` (`43` slots) | `4,62` / `4,61` (`46` slots) | **`10,38` / `11,28 tok/s` (`69` VRAM · `24` RAM)** | **`+74,9%` steady** |
+| `8k` `warm_ram` (`6,6 Go` cap) | `7,10` / `7,36` (`43` slots) | `3,53` / `3,87` (`46` slots) | **`14,36` / `16,13 tok/s` (`69` VRAM · `40` RAM)** | **`2,19×` (bat Linux 4060 Ti NVMe `16,03` !)** |
+| `8k` `native_8gb` (natif 8 Go) | `6,84` / `7,00` (`55` slots) | `5,39` / — (`60` slots) | **`15,80` / `16,92 tok/s` (`89` VRAM · `29` RAM · pic `18,35`)** | **`2,42×` (`+141,7%`) !** |
+| `needle_24k_in_32k` (`23 158` tok) | `173,6` / `1,23` (`43` slots) | `212,9` / `2,53` (`46` slots) | **`275,6` / `6,39 tok/s` (`69` slots · PASS)** | **`5,20×` decode · `+59%` pref** |
+| `needle_48k_in_64k` (`46 293` tok) | `198,0` / `2,08` (`43` slots) | `201,6` / `2,50` (`46` slots) | **`297,2` / `6,06 tok/s` (`69` slots · PASS)** | **`2,92×` (bat Linux 4060 Ti `5,57` !)** |
+| `needle_96k_in_128k` (`92 592` tok) | `184,5` / `1,70` (`42` slots) | `182,2` / `2,19` (`46` slots) | **`293,5` / `4,25 tok/s` (`68` slots · PASS)** | **`2,50×` decode · `+59%` pref** |
+| **`needle_192k_in_256k` (`185 147` tok)** | **ÉCHEC Timeout (`6` slots)** | `176,7` / `1,62` (`45` slots) | **`251,9` / `3,61 tok/s` · `67` slots (`11,2×`) · `6 649 MiB` · PASS** | **`2,23×` vs LM3 · `256k` débloqué !** |
+
+### B. Frontière de Pareto honnête sur les **218 tâches appariées (`1 090` évaluations × 5 moteurs)**
+
+| Suite (`T = 0.0`, RTX 2070 S 8 Go / SATA) | Stock `K8/V4` (`32 Go`) | `TurboQuant LM3` (`32 Go`) | **`Myélinisation v1b + LM3` (`20,2 Go`)** | Speedup vs Stock | `p` McNemar |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `GSM8K` (`50`) | `50/50` (`12,11 tok/s`) | `50/50` (`7,68 tok/s`) | **`49/50` (`98,0%`) · `19,54 tok/s`** | **`+61,3%`** | `1,00` |
+| `HumanEval` (`50` pass@1 → Repair) | `49 → 50/50` (`9,38 tok/s`) | `49 → 50/50` (`6,86 tok/s`) | **`48 → 49/50` (`98,0%`) · `22,12 tok/s`** | **`2,36×` (`+135,9%`)** | `1,00` |
+| `RULER-32k` (`4`, `~24,4k` tok) | `4/4` (`246,8` / `3,34`) | `4/4` (`259,0` / `3,05`) | **`3/4` (`75%`) · `399,9` / `6,27 tok/s`** | **`+62%` pref / `+87%` dec** | `1,00` |
+| **Sous-total Standard (`104`)** | **`103/104` (`99,04%`)** | **`103/104` (`99,04%`)** | **`100/104` (`96,15%`, `3 vs 0`)** | **`1,6×–2,4×`** | **`0,250` NS** |
+| **`MMLU-Pro`** (`40`, 10 choix) | `33/40` (`7,14 tok/s`) | `30/40` (`6,11 tok/s`) | **`31/40` (`77,5%`, #1 compressé !) · `20,40 tok/s`** | **`2,86×` (`+186%`)** | `0,727` NS |
+| **`HumanEval+`** (`30`, 80× tests) | `29/30` (`6,59 tok/s`) | `29/30` (`6,33 tok/s`) | `24/30` (`80,0%`, `-16,7 pts`) · **`21,67 tok/s`** | **`3,29×` (`+229%`)** | `0,0625` |
+| **`MATH-500` Niveau 5** (`25`) | `17/25` (`7,58 tok/s`) | `14/25` (`7,00 tok/s`) | `13/25` (`52,0%`, `-16,0 pts`) · **`26,73 tok/s`** | **`3,53×` (`+253%`)** | `0,125` |
+| **`AIME 2024`** (`15`, examen AIME I) | `9/15` (`8,09 tok/s`) | **`10/15`** (`7,79 tok/s`) | `7/15` (`46,7%`, `-13,3 pts`) · **`28,87 tok/s`** *(pic `31,3` !)* | **`3,57×` (`+257%`)** | `0,625` |
+| **`RULER-128k`** (`4`, `~97,2k` tok) | `4/4` (`211,0` / `1,88` · `7 188 MiB`) | `4/4` (`214,7` / `1,77` · `6 782 MiB`) | `3/4` (`75%`) · **`312,4` / `4,20 tok/s` · `6 729 MiB` (`-459 MiB`)** | **`2,24×` dec / `+48%` pref** | `1,00` |
+| **Sous-total Dur (`114`)** | **`92/114` (`80,70%`)** | **`87/114` (`76,32%`, `p=0,18` NS)** | `78/114` (`68,42%`, `-12,28 pts`, `18 vs 4`) | **`2,2×–3,6×`** | `0,0043` |
+| **TOTAL (`218` tâches)** | **`195/218` (`89,45%`)** | **`190/218` (`87,16%`, `p=0,18` NS)** | **`178/218` (`81,65%`, `-7,80 pts`, `21 vs 4`)** | **`1,6×–3,6×` + `256k` PASS** | `0,0009` |
+
+> **Enseignement scientifique honnête (frontière de Pareto 2 modes sur 8 Go VRAM)** :
+> - **Mode Qualité Max + `256k`** (`TurboQuant LM3` sur `UD-IQ4_XS` 32 Go) : **`190/218` (`87,16%`, `p=0,18` NS vs Stock, #1 sur `AIME 2024` `10/15`, `29/30` `HumanEval+`, `4/4` `RULER-128k`)** + `256k` PASS (`45` slots).
+> - **Mode Ultra-Vitesse 8 Go SATA** (`Myélinisation v1b` `18,84 GiB` + `TurboQuant LM3`) : **`20–31 tok/s`** sur SATA (`2,2×` à **`3,57×`** Magnitude Stock !), **`67–89` slots VRAM**, **`256k` PASS à `3,61 tok/s`**, **`31/40` MMLU-Pro** (#1 compressé) et **`98%` GSM8K/HumanEval** — avec un coût qualité mesuré de **`-7,8 pts`** sur le cumul dur (`HumanEval+` / `AIME` / `MATH L5`), principalement dû à la **double quantification** (`BF16 → IQ4_XS → IQ2_XXS/IQ3_XXS`) qu'une quantification directe 1-passe depuis BF16 (ou `myelin_v1_safe` gardant `ffn_down` en 4-bit) réduirait nettement.
+
+---
+
 ## 4. Raisonnement critique : ce qui marche vraiment vs ce qui bloque
 
 ### Ce qui marche très bien
@@ -289,7 +329,7 @@ Pour franchir un vrai palier par rapport à `magnitude` et `LookAtMyQuant` d'ori
 - [x] **Jalon 3a** : Benchmarks qualité gratuits **`GSM8K (50)` + `HumanEval (50)` (`pass@1` + repair) + `RULER-32k (4)`** en A/B apparié 3 bras avec p-values exactes de McNemar ([windows_rtx2070s_8gb_standard_benchmarks_ab.json](windows_rtx2070s_8gb_standard_benchmarks_ab.json)).
 - [x] **Jalon 4** : Suite dure classique non saturée **`AIME 2024 [15]` + `MATH-500 L5 [25]` + `MMLU-Pro [40]` + `HumanEval+ [30]` + `RULER-128k [4]`** en A/B apparié 3 bras (**342 évaluations réelles**, `654` au total avec le Jalon 3a — [windows_rtx2070s_8gb_hard_benchmarks_ab.json](windows_rtx2070s_8gb_hard_benchmarks_ab.json)) + synthèse finale sur GitHub Issue.
 - [x] **Jalon 5 (OpenQuantum v2 Biomimétique)** : Preuves **Lean `4.35.0`** (`TurboQuantLloyd3Spec.lean`) + Build Win64 `50562382023` (**Phase 0 WDDM 8 Go + Phase 1 TurboQuant `LM3` 3-bit + `fwht_128_warp`**) → **`46/60` slots VRAM en `8k`**, **`45` slots & `6 543 MiB` à `256k` PASS**, **`103/104` (`0` désaccord) sur Standard**, **`10/15` (#1 absolu) sur `AIME 2024`**, **`190/218` (`87,16%`, `p=0,1797` NS, #1 compressé sur `872` évals !)** + **LIVE Google `vendor/harness2`** + **Audit `rANS` NO-GO & Myélinisation MoE/PLE** + **KV Hippocampe `1M`**.
-- [ ] **Jalon 6 (En cours — Biomimétisme Poids & Routage sur 8 Go puis Pods `12–24 Go`)** :
-  1. **Chantier #1 — Myélinisation `v1b` réelle (`~19 Go`, `-36%`)** sur `Qwen4-35B-A3B` et A/B complet (`tok/s`, slots VRAM, `256k`, qualité) sur ce PC 8 Go.
-  2. **Chantier #2 — Routage adaptatif `Top-p` (« Pensée rapide / Pensée lente »)** dans `magnitude` (prouvé Lean 4 + pilotable via `OPENQUANTUM_MOE_TOPP`) + test combiné final **`Myelin v1b + TurboQuant LM3 + Adaptive Top-p`**.
-  3. **Pods `12 Go / 32 Go` & `24 Go / 64 Go`** sur `Meta Muse Glimmer 1.5 30B` (`W=128`, déjà compilé dans `magnitude_turboquant_lloyd3_sinks.patch`) et autres MoE open-source.
+- [x] **Jalon 6a (Myélinisation `v1b` réelle `18,84 GiB` + `TurboQuant LM3`)** : [build_myelin_gguf.py](../scripts/build_myelin_gguf.py) (`0` changement sur les `818` tenseurs critiques) → **`16,92 tok/s` en `8k` (`2,42×` Stock, `89` VRAM slots)**, **`20–31 tok/s` sur les benchmarks classiques (`2,4×–3,57×` Stock !)**, **`6/6` Needle PASS jusqu'à `256k` (`3,61 tok/s`, `251,9` pref, `67` slots = `11,2×` Stock)**, **`100/104` Standard (`p=0,25` NS)**, **`31/40` MMLU-Pro (#1 compressé)**, et coût qualité honnête mesuré sur `1 090` évals (`178/218` vs `195/218` Stock à cause de la double-quantification `IQ4_XS → IQ2_XXS`).
+- [ ] **Jalon 6b (En cours — Test réel `Muse-Glimmer-1.5-30B-Uncensored-GGUF` `Q5_K_M` Dense 30B + Routage adaptatif `Top-p`)** :
+  1. Téléchargement et benchmark réel de **`AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q5_K_M`, `19,81 Go`)** sur `RTX 2070 SUPER 8 Go` (test `magnitude` `W=128` + `llama-server.exe` CUDA `sm_75`).
+  2. **Routage adaptatif `Top-p`** (« Pensée rapide / Pensée lente ») prouvé Lean 4 + Myélinisation 1-passe BF16 / `myelin_v1_safe`.

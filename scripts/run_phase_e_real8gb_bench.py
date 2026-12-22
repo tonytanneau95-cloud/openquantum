@@ -342,7 +342,7 @@ def run_part_a(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
         args.out_speed.write_text(json.dumps({
             "gpu": hw["gpu"],
             "host_hw": hw,
-            "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+            "model": args.model_label,
             "engine": engine_str,
             "results": results,
         }, indent=2) + "\n")
@@ -480,7 +480,7 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
             "benchmark_type": "real8gb_needle_kv",
             "gpu": hw["gpu"],
             "host_hw": hw,
-            "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+            "model": args.model_label,
             "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} ({hw['gpu']})",
             "vram_max_bytes": 6_600_000_000,
             "host_max_bytes": args.host_max_bytes,
@@ -502,7 +502,7 @@ def run_part_b(args: argparse.Namespace, engine_ver: str, hw: dict[str, Any]) ->
                 "benchmark_type": "real8gb_needle_kv",
                 "gpu": hw["gpu"],
                 "host_hw": hw,
-                "model": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)",
+                "model": args.model_label,
                 "engine": args.engine_label or f"magnitudedev/magnitude {engine_ver} ({hw['gpu']})",
                 "vram_max_bytes": 6_600_000_000,
                 "host_max_bytes": args.host_max_bytes,
@@ -534,6 +534,7 @@ def main() -> None:
     p.add_argument("--append-needle", action="store_true")
     p.add_argument("--host-max-bytes", type=int, default=10_000_000_000)
     p.add_argument("--engine-label", type=str, default=None)
+    p.add_argument("--model-label", type=str, default="OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF (UD-IQ4_XS, 32.04 GB)")
     p.add_argument("--out-speed", type=Path, default=Path("/workspace/work/vastai_rtx4060ti_8gb_real_magnitude.json"))
     p.add_argument("--out-needle", type=Path, default=Path("/workspace/work/vastai_rtx4060ti_8gb_needle_kv.json"))
     args = p.parse_args()

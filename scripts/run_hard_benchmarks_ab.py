@@ -964,6 +964,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--clifford-inst", type=Path, default=None)
     p.add_argument("--turboquant-bin", type=Path, default=None)
     p.add_argument("--turboquant-inst", type=Path, default=None)
+    p.add_argument("--turboquant-label", type=str, default="OpenQuantum TurboQuant LM3 3-bit Vulkan")
     p.add_argument("--model-dir", type=Path, default=Path("work_win64/models/qwen4-heretic-v3-iq4xs"))
     p.add_argument("--store", type=Path, default=Path("work_win64/mag_store_k4v4_vk"))
     p.add_argument("--cache", type=Path, default=Path("work_win64/mag_cache_k4v4_vk"))
@@ -1040,7 +1041,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.clifford_bin and args.clifford_inst:
             arms_spec.append(("OpenQuantum Clifford K2/V4 G64 Vulkan", args.clifford_bin, args.clifford_inst))
         if args.turboquant_bin and args.turboquant_inst:
-            arms_spec.append(("OpenQuantum TurboQuant LM3 3-bit Vulkan", args.turboquant_bin, args.turboquant_inst))
+            arms_spec.append((args.turboquant_label, args.turboquant_bin, args.turboquant_inst))
 
     existing_engines: list[dict[str, Any]] = []
     if args.resume and args.out.exists():

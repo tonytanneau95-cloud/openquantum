@@ -1179,6 +1179,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--clifford-inst", type=Path, default=Path("/workspace/work/magnitude-openquantum-clifford-icn/installation.json"))
     p.add_argument("--turboquant-bin", type=Path, default=None)
     p.add_argument("--turboquant-inst", type=Path, default=None)
+    p.add_argument("--turboquant-label", type=str, default="OpenQuantum TurboQuant LM3 3-bit Vulkan")
     p.add_argument("--base-url", type=str, default=None, help="Run against an already-running OpenAI-compatible Magnitude server.")
     p.add_argument("--arm-label", type=str, default="External Magnitude", help="Label for --base-url arm.")
     p.add_argument("--model-id", type=str, default=None, help="Optional override modelId for --base-url mode.")
@@ -1247,7 +1248,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.skip_clifford:
             arms_spec.append(("OpenQuantum Clifford K2/V4 G64 (+21.2% staging)", args.clifford_bin, args.clifford_inst, None))
         if args.turboquant_bin and args.turboquant_inst:
-            arms_spec.append(("OpenQuantum TurboQuant LM3 3-bit Vulkan", args.turboquant_bin, args.turboquant_inst, None))
+            arms_spec.append((args.turboquant_label, args.turboquant_bin, args.turboquant_inst, None))
 
     existing_engines: list[dict[str, Any]] = []
     if args.resume and args.out.exists():

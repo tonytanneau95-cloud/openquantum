@@ -1,0 +1,36 @@
+{
+  "profile": "myelin_v1b",
+  "description": "Biomimetic Myelin v1b: core + blk.0..4 + blk.36..40 untouched; blk.5..35 gate/up=iq2_xxs, down=iq3_xxs; PLE=q2_0",
+  "total_tensors": 912,
+  "recompressed_tensors": 94,
+  "preserved_tensors": 818,
+  "recompressed_by_target": {
+    "iq2_xxs": 62,
+    "iq3_xxs": 31,
+    "q2_0": 1
+  },
+  "original_bytes": 32025533952,
+  "projected_bytes": 20219315712,
+  "original_gib": 29.826,
+  "projected_gib": 18.831,
+  "savings_pct": 36.87,
+  "dry_run": false,
+  "returncode": 0,
+  "wall_s": 3016.55,
+  "imatrix_used": "C:\\Users\\tonyt\\openquantum\\work_win64\\imatrix\\imatrix_unsloth.gguf",
+  "recompressed_matched": 92,
+  "unintended_changes_count": 0,
+  "unintended_sample": [],
+  "output_shards": [
+    {
+      "name": "Qwen4-35B-A3B-Uncensored-Heretic-v3-myelin_v1b-00001-of-00002.gguf",
+      "bytes": 14470193280
+    },
+    {
+      "name": "Qwen4-35B-A3B-Uncensored-Heretic-v3-myelin_v1b-00002-of-00002.gguf",
+      "bytes": 5760129216
+    }
+  ],
+  "actual_total_bytes": 20230322496,
+  "actual_total_gib": 18.841
+}
